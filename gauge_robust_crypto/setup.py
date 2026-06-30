@@ -2,10 +2,23 @@
 Setup script for Gauge-Robust Quantum Cryptography package.
 """
 
+import os
+
 from setuptools import setup, find_packages
 
-with open("README.md", "r", encoding="utf-8") as fh:
-    long_description = fh.read()
+# README now lives at the repository root (one level above this file); fall back
+# to a local copy if present so the build works from either location.
+_here = os.path.dirname(os.path.abspath(__file__))
+_readme_candidates = [
+    os.path.join(_here, "README.md"),
+    os.path.join(_here, os.pardir, "README.md"),
+]
+long_description = ""
+for _path in _readme_candidates:
+    if os.path.exists(_path):
+        with open(_path, "r", encoding="utf-8") as fh:
+            long_description = fh.read()
+        break
 
 with open("requirements.txt", "r", encoding="utf-8") as fh:
     requirements = [

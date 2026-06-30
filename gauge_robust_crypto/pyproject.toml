@@ -6,7 +6,8 @@ build-backend = "setuptools.build_meta"
 name = "gauge-robust-quantum-crypto"
 version = "0.1.0"
 description = "Gauge-Robust Quantum Cryptography: One-Way Functions and Pseudorandom Unitaries from Encoding-Invariant Quantum Resources"
-readme = "README.md"
+# README lives at the repository root; long_description is supplied by setup.py.
+dynamic = ["readme"]
 authors = [
     {name = "Abdullah Al Shafin", email = "abdullah.alshafin@bracu.ac.bd"},
     {name = "S.M. Yousuf Iqbal Tomal", email = "yousuf.tomal@bracu.ac.bd"},
