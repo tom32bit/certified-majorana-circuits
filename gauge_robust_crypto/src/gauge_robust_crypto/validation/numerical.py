@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import numpy as np
 from dataclasses import dataclass, field
-from typing import List, Dict, Optional, Tuple, Callable, Any
+from typing import List, Dict, Optional, Tuple, Union, Callable, Any
 from enum import Enum
 import json
 import time
@@ -22,30 +22,15 @@ from ..core import (
     EncodingType,
     EncodingFamily,
     JordanWignerEncoding,
-    BravyiKitaevEncoding,
-    ParityEncoding,
-    TernaryTreeEncoding,
     CliffordUnitary,
-    clifford_unitary_from_cnot_network,
-    compute_dla_dimension,
-    compute_dla_dimension_from_paulis,
-    compute_dla_basis,
-    is_su_algebra,
     compute_m2,
-    pauli_weight,
-    DLABasis,
 )
+from ..core.encodings import _unpack_pauli
 from ..circuits import (
     VQACircuit,
-    CircuitFamily,
     FermiHubbardHVA,
     RandomKLocalFermionHamiltonian,
     analyze_circuit_family,
-)
-from ..crypto import (
-    QuantumComputableOWF,
-    GaugeRobustPRU,
-    estimate_security_parameters,
 )
 
 
@@ -54,7 +39,15 @@ from ..crypto import (
 # infeasible (and unbounded loops here are what cause out-of-memory crashes).
 # Exact validation is meant to confirm the small-n trends; cryptographic-scale
 # parameters are extrapolated, not brute-forced.
-MAX_EXACT_QUBITS = 10
+#
+# This is deliberately conservative (n=6, i.e. n_sites<=3 for Fermi-Hubbard):
+# the CORRECT Hubbard DLA requires the grouped-generator (PauliSum) closure,
+# which is far more expensive than the single-Pauli closure used for the
+# random k-local family -- measured runtimes: n=4 ~0.1s, n=6 ~50s, n=8 >900s
+# (still climbing when capped). Raise this only if you are prepared for
+# minutes-to-hours of runtime at n=8+; the random k-local family alone is
+# cheap up to much larger n if you want to push that family further.
+MAX_EXACT_QUBITS = 6
 
 
 class ValidationTask(Enum):
@@ -93,11 +86,16 @@ class GaugeInvarianceValidator:
 
     def __init__(self, circuit: VQACircuit):
         self.circuit = circuit
-        self.encoding_family = EncodingFamily(circuit.n_qubits)
 
     def validate(self, reference_state: np.ndarray, encodings: Optional[List[EncodingType]] = None) -> Dict[str, Any]:
         """
         Validate gauge invariance for a given circuit and reference state.
+
+        Delegates to ``circuit.verify_gauge_invariance()``, the single source
+        of truth for this check: it dispatches between the fast symbolic
+        Clifford-conjugation path (singleton generators) and the exact dense
+        conjugation path (grouped generators, e.g. Fermi-Hubbard HVA), which
+        matters for correctness -- see ``VQACircuit.verify_gauge_invariance``.
 
         Returns:
             Dictionary with validation results
@@ -119,33 +117,10 @@ class GaugeInvarianceValidator:
             "invariance": {},
         }
 
-        # Canonical (Jordan-Wigner) physics, fixed once. Lemma 1 asserts
-        # invariance under the Clifford C_E relating each encoding E to JW, so we
-        # conjugate the canonical generators/state by C_E rather than rebuilding
-        # independent (and only approximate) encodings.
-        n_qubits = self.circuit.n_qubits
-        original_encoding = self.circuit.encoding
-        original_encoding_type = self.circuit.encoding_type
-        self.circuit.encoding = JordanWignerEncoding(n_qubits)
-        self.circuit.encoding_type = EncodingType.JORDAN_WIGNER
-        base_generators = self.circuit.build_generators()
-        base_output = self.circuit.apply_to_state(reference_state)
-        self.circuit.encoding = original_encoding
-        self.circuit.encoding_type = original_encoding_type
-
+        gauge_results = self.circuit.verify_gauge_invariance(reference_state, encodings)
         for enc_type in encodings:
-            cnot_network = self.encoding_family.get(enc_type).get_cnot_network()
-            clifford = CliffordUnitary.from_cnot_network(n_qubits, cnot_network)
-
-            # dim(C 𝔤 C†)
-            conj_generators = [clifford.conjugate_pauli(g) for g in base_generators]
-            dla_dim = compute_dla_dimension_from_paulis(conj_generators)
-            results["dla_dimensions"][enc_type.value] = dla_dim
-
-            # M₂(C|ψ⟩)
-            clifford_mat = clifford_unitary_from_cnot_network(n_qubits, cnot_network)
-            m2 = compute_m2(clifford_mat @ base_output, n_qubits)
-            results["m2_values"][enc_type.value] = m2
+            results["dla_dimensions"][enc_type.value] = gauge_results[enc_type]["dla_dim"]
+            results["m2_values"][enc_type.value] = gauge_results[enc_type]["m2"]
 
         # Check invariance
         dla_dims = list(results["dla_dimensions"].values())
@@ -172,16 +147,31 @@ class DLAScalingAnalyzer:
     """
     Analyze DLA dimension scaling with system size.
 
-    For Fermi-Hubbard HVA at strong coupling, DLA should scale as su(2ⁿ).
-    For random k-local with k≥3, DLA = su(2ⁿ) with probability 1.
+    Fermi-Hubbard HVA conserves spin-up/spin-down particle number separately,
+    so its DLA is PROVABLY confined to a symmetry sector and cannot reach
+    su(2^n) (see ``FermiHubbardHVA.symmetry_dla_upper_bound``); exact data at
+    n=4,6 (24/35, 343/399) shows it is not even a fixed fraction of that bound.
+    For the random k-local family with mixed Majorana degree (default), DLA
+    reaches the full su(2^n) exactly at every tested size (n=5,6,7,8).
     """
 
     def __init__(
         self,
         circuit_factory: Callable[[int, int], VQACircuit],
         max_qubits: int = 20,
-        step: int = 2,
+        step: int = 1,
     ):
+        """
+        Args:
+            circuit_factory: (size_param, n_layers) -> VQACircuit. size_param is
+                whatever the family's constructor calls its first argument
+                (n_sites for Fermi-Hubbard, n_modes for random k-local) -- its
+                relationship to n_qubits is family-dependent and NOT assumed
+                here; we read the real ``circuit.n_qubits`` after construction.
+            max_qubits: stop once a constructed circuit's n_qubits exceeds this.
+            step: increment of size_param between successive circuits (NOT an
+                n_qubits step -- families differ in qubits-per-size_param).
+        """
         self.circuit_factory = circuit_factory
         self.max_qubits = max_qubits
         self.step = step
@@ -194,18 +184,16 @@ class DLAScalingAnalyzer:
             List of results for each system size
         """
         results = []
-        for n_qubits in range(4, self.max_qubits + 1, self.step):
-            if n_qubits % 2 != 0:
-                continue  # Fermi-Hubbard requires even number of qubits
-            if n_qubits > MAX_EXACT_QUBITS:
-                break  # stay within the exact-simulation ceiling
+        size_param = 2
+        while True:
+            circuit = self.circuit_factory(size_param, n_layers)
+            n_qubits = circuit.n_qubits
+            if n_qubits > self.max_qubits or n_qubits > MAX_EXACT_QUBITS:
+                break
 
             try:
-                circuit = self.circuit_factory(n_qubits // 2, n_layers)
-                generators = circuit.build_generators()
-
                 start = time.time()
-                dla_dim = compute_dla_dimension_from_paulis(generators)
+                dla_dim = circuit.compute_dla_dimension()
                 runtime = time.time() - start
 
                 full_su = 4**n_qubits - 1
@@ -226,6 +214,8 @@ class DLAScalingAnalyzer:
                     "n_qubits": n_qubits,
                     "error": str(e),
                 })
+
+            size_param += self.step
 
         return results
 
@@ -255,8 +245,11 @@ class M2ScalingAnalyzer:
         self,
         circuit_factory: Callable[[int, int], VQACircuit],
         max_qubits: int = 16,
-        step: int = 2,
+        step: int = 1,
     ):
+        """See ``DLAScalingAnalyzer.__init__`` for the meaning of
+        ``size_param`` / ``step`` (family-agnostic: n_qubits is read from the
+        constructed circuit, not assumed from the size parameter)."""
         self.circuit_factory = circuit_factory
         self.max_qubits = max_qubits
         self.step = step
@@ -273,14 +266,15 @@ class M2ScalingAnalyzer:
             List of results
         """
         results = []
-        for n_qubits in range(4, self.max_qubits + 1, self.step):
-            if n_qubits % 2 != 0:
-                continue
-            if n_qubits > MAX_EXACT_QUBITS:
-                break  # exact magic enumerates 4^n Paulis; stay within ceiling
+        size_param = 2
+        while True:
+            probe_circuit = self.circuit_factory(size_param, n_layers_list[0])
+            n_qubits = probe_circuit.n_qubits
+            if n_qubits > self.max_qubits or n_qubits > MAX_EXACT_QUBITS:
+                break
 
             for n_layers in n_layers_list:
-                circuit = self.circuit_factory(n_qubits // 2, n_layers)
+                circuit = self.circuit_factory(size_param, n_layers)
                 reference_state = circuit.get_reference_state()
 
                 m2_values = []
@@ -302,6 +296,8 @@ class M2ScalingAnalyzer:
                     "ratio_to_max": float(np.mean(m2_values) / n_qubits),
                 })
                 print(f"n={n_qubits}, L={n_layers}: M2 = {np.mean(m2_values):.3f} +/- {np.std(m2_values):.3f}")
+
+            size_param += self.step
 
         return results
 
@@ -337,22 +333,27 @@ class SecurityParameterEstimator:
             circuit = self.circuit_factory(n_sites, n_layers)
             reference_state = circuit.get_reference_state()
 
-            # Analyze circuit
-            analysis = analyze_circuit_family(circuit, reference_state)
-            security = estimate_security_parameters(circuit, reference_state)
+            # Analyze circuit. Gauge invariance is skipped here (expensive per
+            # size for grouped generators) -- it is checked once elsewhere
+            # (GaugeInvarianceValidator / run_full_validation) at a fixed size.
+            analysis = analyze_circuit_family(circuit, reference_state, check_gauge_invariance=False)
 
             # Estimate required n for target security levels
             dla_dim = analysis["dla_dimension"]
             m2 = analysis["m2_output"]
             classical_cost = min(dla_dim, 2**int(m2))
 
-            # Classical security
+            # Classical security (applies regardless of full_su)
             classical_bits = int(np.log2(classical_cost)) if classical_cost > 0 else 0
 
-            # Quantum security
-            quantum_bits = circuit.n_qubits // 2
+            # Quantum security: only claimed when dim(g) reaches the full
+            # su(2^n) -- a symmetry-restricted circuit (e.g. Fermi-Hubbard HVA)
+            # cannot approximate a full-space Haar design at any depth.
+            quantum_applicable = analysis["is_full_su"]
+            quantum_bits = circuit.n_qubits // 2 if quantum_applicable else None
 
-            # Required qubits for each security level
+            # Required qubits for each security level (only meaningful when a
+            # full-su(2^n) family is assumed to be used)
             required_qubits = {}
             for level in self.SECURITY_LEVELS:
                 required_qubits[f"classical_{level}bit"] = max(2 * level, int(2**level))  # Approximate
@@ -365,16 +366,18 @@ class SecurityParameterEstimator:
                 "dla_dimension": dla_dim,
                 "m2_value": m2,
                 "classical_security_bits": classical_bits,
+                "quantum_security_applicable": quantum_applicable,
                 "quantum_security_bits": quantum_bits,
                 "classical_cost_estimate": int(classical_cost),
-                "quantum_inversion_bound": 2**quantum_bits,
+                "quantum_inversion_bound": 2**quantum_bits if quantum_bits is not None else None,
                 "required_qubits": required_qubits,
                 "is_full_su": analysis["is_full_su"],
                 "gauge_invariant": analysis["gauge_invariant_dla"] and analysis["gauge_invariant_m2"],
             }
             results.append(result)
 
-            print(f"n={circuit.n_qubits}: Classical {classical_bits} bits, Quantum {quantum_bits} bits")
+            qbits_str = str(quantum_bits) if quantum_bits is not None else "N/A (not full su(2^n))"
+            print(f"n={circuit.n_qubits}: Classical {classical_bits} bits, Quantum {qbits_str}")
 
         return results
 
@@ -406,17 +409,18 @@ class SecurityParameterEstimator:
             if circuit.n_qubits > MAX_EXACT_QUBITS:
                 break
             reference_state = circuit.get_reference_state()
-            analysis = analyze_circuit_family(circuit, reference_state)
+            analysis = analyze_circuit_family(circuit, reference_state, check_gauge_invariance=False)
 
             dla_dim = analysis["dla_dimension"]
             m2 = analysis["m2_output"]
             classical_cost = min(dla_dim, 2**int(m2))
             classical_bits = int(np.log2(classical_cost)) if classical_cost > 0 else 0
-            quantum_bits = circuit.n_qubits // 2
+            # Quantum security only applies when dim(g) = su(2^n) (see estimate_for_sizes).
+            quantum_bits = circuit.n_qubits // 2 if analysis["is_full_su"] else None
 
             if min_classical is None and classical_bits >= target_classical_bits:
                 min_classical = circuit.n_qubits
-            if min_quantum is None and quantum_bits >= target_quantum_bits:
+            if min_quantum is None and quantum_bits is not None and quantum_bits >= target_quantum_bits:
                 min_quantum = circuit.n_qubits
 
             if min_classical is not None and min_quantum is not None:
@@ -458,12 +462,24 @@ class NumericalValidator:
         """
         # Clamp everything to the exact-simulation ceiling so the suite cannot
         # try to allocate a 2^n matrix for an infeasible n (the usual cause of
-        # out-of-memory crashes).
+        # out-of-memory crashes). The size_param -> n_qubits relationship is
+        # family-dependent (Hubbard: n_qubits=2*n_sites; k-local: n_qubits=
+        # n_modes), so we probe actual circuit.n_qubits rather than assume it.
         effective_max_qubits = min(self.max_qubits, MAX_EXACT_QUBITS)
         if n_sites_list is None:
-            n_sites_list = list(range(2, effective_max_qubits // 2 + 1))
+            n_sites_list = []
+            size_param = 2
+            while True:
+                probe = self.circuit_factory(size_param, n_layers)
+                if probe.n_qubits > effective_max_qubits:
+                    break
+                n_sites_list.append(size_param)
+                size_param += 1
         else:
-            n_sites_list = [ns for ns in n_sites_list if 2 * ns <= MAX_EXACT_QUBITS]
+            n_sites_list = [
+                ns for ns in n_sites_list
+                if self.circuit_factory(ns, n_layers).n_qubits <= MAX_EXACT_QUBITS
+            ]
 
         report = {
             "circuit_family": self.circuit_factory.__name__,
@@ -480,12 +496,19 @@ class NumericalValidator:
         print("GAUGE INVARIANCE VALIDATION")
         print("=" * 60)
 
-        # Gauge invariance at largest size
-        max_sites = max(n_sites_list)
-        circuit = self.circuit_factory(max_sites, n_layers)
+        # Gauge invariance is checked at the SMALLEST available size, not the
+        # largest: it is a qualitative demonstration of Lemma 1 (which holds at
+        # every size, proved), not a scaling study. For grouped generators
+        # (Fermi-Hubbard HVA) this check uses exact dense Clifford conjugation,
+        # whose cost grows quickly with dim(g) -- e.g. dense conjugation at
+        # n=6 (dim(g)=343) took several minutes in testing, so we deliberately
+        # do not run it at the largest swept size.
+        gauge_check_sites = min(n_sites_list)
+        circuit = self.circuit_factory(gauge_check_sites, n_layers)
         reference_state = circuit.get_reference_state()
         validator = GaugeInvarianceValidator(circuit)
         gauge_results = validator.validate(reference_state)
+        gauge_results["n_qubits_checked"] = circuit.n_qubits
         report["gauge_invariance"] = gauge_results
 
         print(f"DLA invariance: {gauge_results['invariance']['dla_dimension']['invariant']}")
@@ -581,9 +604,11 @@ def run_hubbard_validation(
 def run_random_k_local_validation(
     max_modes: int = 12,
     n_layers: int = 2,
-    k_local: int = 3,
+    k_local: Union[int, Tuple[int, ...]] = (3, 4),
 ) -> Dict[str, Any]:
-    """Run validation for random k-local Hamiltonians."""
+    """Run validation for random k-local Hamiltonians. The default mixed
+    Majorana degree (3, 4) is required for the DLA to reach the full
+    su(2^n); see ``RandomKLocalFermionHamiltonian``."""
 
     def factory(n_modes: int, n_layers: int) -> RandomKLocalFermionHamiltonian:
         return RandomKLocalFermionHamiltonian(
@@ -605,6 +630,14 @@ def compare_encodings(
     """
     Compare resource invariance of a circuit across all standard encodings.
 
+    dim(g) and M2 (gauge-INVARIANT) are obtained via
+    ``circuit.verify_gauge_invariance()``, the single correct source for that
+    check (it dispatches to exact dense conjugation for grouped generators,
+    e.g. Fermi-Hubbard HVA, and fast symbolic conjugation otherwise). Pauli
+    weight (gauge-COVARIANT -- expected to differ across encodings) is
+    computed separately, per grouped generator, as the max weight among its
+    constituent Pauli terms.
+
     Returns detailed comparison table.
     """
     encodings = [
@@ -617,38 +650,35 @@ def compare_encodings(
     n_qubits = circuit.n_qubits
     family = EncodingFamily(n_qubits)
 
-    # Canonical (Jordan-Wigner) generators and output state, fixed once.
-    orig_encoding = circuit.encoding
-    orig_encoding_type = circuit.encoding_type
-    circuit.encoding = JordanWignerEncoding(n_qubits)
-    circuit.encoding_type = EncodingType.JORDAN_WIGNER
-    base_generators = circuit.build_generators()
-    base_output = circuit.apply_to_state(reference_state)
-    circuit.encoding = orig_encoding
-    circuit.encoding_type = orig_encoding_type
+    gauge_results = circuit.verify_gauge_invariance(reference_state, encodings)
+
+    # Canonical (Jordan-Wigner) grouped generators, for the (covariant) weight
+    # comparison. Support-only conjugation is fine for weight regardless of
+    # any relative-sign subtlety in grouped generators (weight ignores sign).
+    orig_encoding, orig_encoding_type = circuit.encoding, circuit.encoding_type
+    circuit.encoding, circuit.encoding_type = JordanWignerEncoding(n_qubits), EncodingType.JORDAN_WIGNER
+    base_grouped = circuit.build_grouped_generators()
+    circuit.encoding, circuit.encoding_type = orig_encoding, orig_encoding_type
 
     comparison = {}
     for enc_type in encodings:
         cnot_network = family.get(enc_type).get_cnot_network()
         clifford = CliffordUnitary.from_cnot_network(n_qubits, cnot_network)
 
-        # Generators in this encoding's representation: C g C† (Pauli weight is
-        # gauge-covariant and so generally differs across encodings).
-        conj_generators = [clifford.conjugate_pauli(g) for g in base_generators]
-
-        # DLA dimension (invariant) and M₂ of the re-encoded state (invariant).
-        dla_dim = compute_dla_dimension_from_paulis(conj_generators)
-        clifford_mat = clifford_unitary_from_cnot_network(n_qubits, cnot_network)
-        m2 = compute_m2(clifford_mat @ base_output, n_qubits)
-
-        weights = [pauli_weight(g) for g in conj_generators]
+        weights = []
+        for g in base_grouped:
+            term_weights = [
+                clifford.conjugate_pauli(_unpack_pauli(x, z, n_qubits)).weight()
+                for (x, z) in g.keys()
+            ]
+            weights.append(max(term_weights) if term_weights else 0)
 
         comparison[enc_type.value] = {
-            "dla_dimension": dla_dim,
-            "m2_value": m2,
-            "avg_pauli_weight": np.mean(weights) if weights else 0,
+            "dla_dimension": gauge_results[enc_type]["dla_dim"],
+            "m2_value": gauge_results[enc_type]["m2"],
+            "avg_pauli_weight": float(np.mean(weights)) if weights else 0,
             "max_pauli_weight": max(weights) if weights else 0,
-            "generator_count": len(conj_generators),
+            "generator_count": len(base_grouped),
         }
 
     # Check invariance

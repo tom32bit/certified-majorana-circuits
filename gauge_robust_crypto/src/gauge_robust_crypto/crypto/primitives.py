@@ -2,10 +2,24 @@
 Quantum Cryptographic Primitives for Gauge-Robust Quantum Cryptography.
 
 This module implements:
-1. Quantum-Computable One-Way Functions (QC-OWFs)
+1. A one-way construction (``QuantumComputableOWF``) evaluating a gauge-robust
+   VQA circuit on classical input and measuring a classical output.
 2. Pseudorandom Unitaries (PRUs) with Gauge-Robustness
 
-Based on the framework from Kretschmer, Qian & Tal (STOC 2025).
+Security framing (v4.0): the primary target primitive for (1) is a **one-way
+puzzle** in the sense of Khurana & Tomer ("Founding Quantum Cryptography on
+Quantum Advantage," arXiv:2409.15248, STOC 2025) — find *any* valid key
+reproducing the recorded output(s), not necessarily the original one — whose
+hardness is grounded in the same worst-case-hardness-of-approximate-sampling
+paradigm as this package's gauge floor (Proposition 1). Kretschmer, Qian & Tal's
+quantum-computable one-way function (QC-OWF, STOC 2025) is a strictly stronger,
+single-preimage primitive; it remains a legitimate related definition, but its
+existence proof is oracle-relativized and supplies no reduction technique this
+module's security argument relies on. See the research document
+(``gauge_robust_quantum_crypto_finalized.md``, §4.2) for the full discussion.
+The class name ``QuantumComputableOWF`` is retained for API stability; it
+should be read as implementing the one-way-puzzle security game described
+there, not the single-preimage QC-OWF game.
 """
 
 from __future__ import annotations
@@ -26,9 +40,6 @@ from ..core import (
     JordanWignerEncoding,
     clifford_unitary_from_cnot_network,
     compute_m2,
-    compute_dla_dimension,
-    compute_dla_dimension_from_paulis,
-    is_su_algebra,
 )
 from ..circuits import (
     VQACircuit,
@@ -49,15 +60,30 @@ class SecurityGame(Enum):
 
 @dataclass
 class QCParameters:
-    """Parameters for QC-OWF security."""
+    """Parameters for one-way-puzzle / QC security.
+
+    ``quantum_security_applicable`` / ``quantum_security_bits`` report whether
+    the *necessary DLA precondition* for the quantum-adversary argument is met
+    (full su(2^n)), NOT that quantum-adversary security is proven. The
+    2-design/unitary-inversion argument requires the family to approximate a
+    Haar-random unitary on the *whole* Hilbert space, which a symmetry-
+    restricted DLA (e.g. Fermi-Hubbard HVA) provably cannot do (see
+    ``FermiHubbardHVA.symmetry_dla_upper_bound``); reaching full su(2^n) is
+    necessary but, on its own, not sufficient — the full quantum-adversary
+    claim additionally rests on an anticoncentration property that is an open
+    item in the research document (Section 11.1). Treat a True value as "the
+    circuit clears the DLA bar for quantum security," not "quantum security
+    established."
+    """
 
     security_parameter: int  # n
     classical_security_bits: int
-    quantum_security_bits: int
+    quantum_security_bits: Optional[int]
     n_qubits: int
     n_layers: int
     dla_dimension: int
     m2_value: float
+    quantum_security_applicable: bool = False
     encoding: EncodingType = EncodingType.JORDAN_WIGNER
 
 
@@ -139,9 +165,14 @@ class QuantumComputableOWF:
     - U(θ): VQA circuit with gauge-invariant hardness (large DLA dim, large M₂)
     - Output: Measurement outcome m ∈ {0,1}ⁿ
 
-    Security:
-    - Classical adversary: Blocked by gauge floor (Prop 1 of encoding gauge paper)
-    - Quantum adversary: Blocked by unitary inversion lower bound (2-design property)
+    Security (v4.0 framing — see module docstring):
+    - Classical adversary: blocked by the gauge floor (Prop 1 of the encoding gauge
+      paper), under the one-way-puzzle "find any valid key" security game.
+    - Quantum adversary: conjectured blocked via the Khurana-Tomer P^#P-hardness /
+      anticoncentration route for circuits reaching the full dim(g)=su(2^n)
+      (Family B); this precondition is verified for the DLA but the
+      anticoncentration property itself is not yet established (open item,
+      see the research document's Section 11.1).
     """
 
     def __init__(
@@ -179,10 +210,11 @@ class QuantumComputableOWF:
 
     def _validate_circuit_hardness(self):
         """Verify circuit satisfies gauge-robust hardness conditions."""
-        generators = self.circuit.build_generators()
-
-        # Generators are Pauli strings -> use the fast sparse Pauli Lie closure.
-        self.dla_dim = compute_dla_dimension_from_paulis(generators)
+        # Delegate to the circuit's own compute_dla_dimension(), which dispatches
+        # to the correct closure (grouped generators for Fermi-Hubbard HVA,
+        # single-Pauli for the random k-local family) -- this is the single
+        # source of truth for "what is dim(g) for this circuit".
+        self.dla_dim = self.circuit.compute_dla_dimension()
         self.is_full_su = self.dla_dim == 4**self.n_qubits - 1
 
         # Test M₂ on a sample output state
@@ -309,13 +341,20 @@ class QuantumComputableOWF:
         )
 
     def get_security_parameters(self) -> QCParameters:
-        """Get estimated security parameters."""
-        # Classical security from gauge floor
+        """Get estimated security parameters.
+
+        Classical security follows from the gauge floor regardless of whether
+        dim(g) is the full su(2^n). Quantum security (2-design/unitary-
+        inversion) additionally requires dim(g) = su(2^n); when it does not
+        (e.g. Fermi-Hubbard HVA, symmetry-restricted by construction), we
+        report quantum_security_bits=None rather than a number the
+        construction does not support.
+        """
         classical_cost = min(self.dla_dim, 2 ** int(self.m2_value))
         classical_bits = int(np.log2(classical_cost)) if classical_cost > 0 else 0
 
-        # Quantum security from 2-design inversion bound
-        quantum_bits = self.n_qubits // 2  # Ω(2^{n/2}) query lower bound
+        quantum_applicable = self.is_full_su
+        quantum_bits = self.n_qubits // 2 if quantum_applicable else None  # Ω(2^{n/2}) query lower bound
 
         return QCParameters(
             security_parameter=self.n,
@@ -325,6 +364,7 @@ class QuantumComputableOWF:
             n_layers=self.circuit.n_layers,
             dla_dimension=self.dla_dim,
             m2_value=self.m2_value,
+            quantum_security_applicable=quantum_applicable,
             encoding=self.circuit.encoding_type,
         )
 
@@ -363,11 +403,22 @@ class GaugeRobustPRU:
         self._verify_2_design()
 
     def _verify_2_design(self):
-        """Check if circuit depth is sufficient for approximate 2-design."""
-        # Based on Brandão-Harrow-Horodecki: depth O(n³) for local circuits
-        # For HVA with all-to-all connectivity, depth O(n) may suffice
+        """Check whether the circuit can plausibly form an approximate 2-design
+        on the FULL 2^n-dimensional space.
+
+        This requires BOTH: (a) the generating Lie algebra is the full
+        su(2^n) -- a symmetry-restricted DLA (e.g. Fermi-Hubbard HVA) can only
+        ever approximate a design *within its sector*, never on the full
+        space, regardless of depth; and (b) sufficient depth (Brandão-Harrow-
+        Horodecki: O(n^3) for local circuits; the bound used here is a
+        conservative placeholder, not derived for this specific ansatz).
+        """
+        self.dla_dim = self.circuit.compute_dla_dimension()
+        self.dla_is_full_su = self.dla_dim == 4 ** self.n_qubits - 1
+
         required_depth = self.n_qubits**3  # Conservative bound
-        self.is_2_design_depth = self.circuit.n_layers >= required_depth
+        self.has_sufficient_depth = self.circuit.n_layers >= required_depth
+        self.is_2_design_depth = self.dla_is_full_su and self.has_sufficient_depth
         self.required_depth_for_2_design = required_depth
 
     def sample_unitary(self, key: bytes) -> np.ndarray:
@@ -488,9 +539,11 @@ class GaugeRobustPRU:
             "key_length": self.key_length,
             "n_qubits": self.n_qubits,
             "circuit_depth": self.circuit.n_layers,
+            "dla_dimension": self.dla_dim,
+            "dla_is_full_su": self.dla_is_full_su,
+            "has_sufficient_depth": self.has_sufficient_depth,
             "is_2_design_depth": self.is_2_design_depth,
             "required_depth": self.required_depth_for_2_design,
-            "dla_dimension": self.circuit.dla_dim if hasattr(self.circuit, "dla_dim") else None,
             "gauge_robust": True,
         }
 
@@ -502,23 +555,34 @@ def estimate_security_parameters(
     """
     Estimate security parameters for a given circuit.
 
+    The classical (gauge-floor) estimate only requires dim(g) and M2 to be
+    large; it applies regardless of whether dim(g) reaches the full su(2^n).
+    The quantum (2-design / unitary-inversion) estimate is only meaningful
+    when the circuit's DLA reaches the full su(2^n) -- a necessary
+    precondition for the circuit family to approximate a Haar-random design
+    on the whole Hilbert space (see Fermi-Hubbard HVA, which is PROVABLY
+    confined to a symmetry sector and can never satisfy this: quantum security
+    is reported as not applicable for such circuits, rather than silently
+    stating a number that would not be justified).
+
     Returns:
         Dictionary with classical and quantum security estimates
     """
-    generators = circuit.build_generators()
-
-    dla_dim = compute_dla_dimension_from_paulis(generators)
+    dla_dim = circuit.compute_dla_dimension()
     full_su = dla_dim == 4**circuit.n_qubits - 1
 
     output_state = circuit.apply_to_state(reference_state)
     m2 = compute_m2(output_state, circuit.n_qubits)
 
-    # Classical security: gauge floor bound
+    # Classical security: gauge floor bound (applies regardless of full_su).
     classical_cost = min(dla_dim, 2**int(m2))
     classical_bits = int(np.log2(classical_cost)) if classical_cost > 0 else 0
 
-    # Quantum security: 2-design inversion bound
-    quantum_bits = circuit.n_qubits // 2
+    # Quantum security: 2-design inversion bound. Only claimed when dim(g)
+    # reaches the full su(2^n) -- otherwise the circuit is confined to a
+    # symmetry sector and cannot approximate a full-space Haar design.
+    quantum_security_applicable = full_su
+    quantum_bits = circuit.n_qubits // 2 if quantum_security_applicable else None
 
     return {
         "n_qubits": circuit.n_qubits,
@@ -526,9 +590,10 @@ def estimate_security_parameters(
         "full_su": full_su,
         "m2_value": m2,
         "classical_security_bits": classical_bits,
+        "quantum_security_applicable": quantum_security_applicable,
         "quantum_security_bits": quantum_bits,
         "gauge_floor": classical_cost,
-        "inversion_bound": 2**quantum_bits,
+        "inversion_bound": 2**quantum_bits if quantum_bits is not None else None,
     }
 
 
@@ -564,7 +629,10 @@ def generate_qc_owf_family(
         circuit = RandomKLocalFermionHamiltonian(
             n_modes=n_sites,
             n_layers=n_layers,
-            k_local=kwargs.get("k_local", 3),
+            # Default matches RandomKLocalFermionHamiltonian's own default:
+            # mixed odd+even Majorana degree, required to reach the full
+            # su(2^n) (a single degree is confined by parity superselection).
+            k_local=kwargs.get("k_local", (3, 4)),
             encoding=kwargs.get("encoding", EncodingType.JORDAN_WIGNER),
             seed=kwargs.get("seed", None),
         )
@@ -606,7 +674,10 @@ def generate_gauge_robust_pru(
         circuit = RandomKLocalFermionHamiltonian(
             n_modes=n_sites,
             n_layers=n_layers,
-            k_local=kwargs.get("k_local", 3),
+            # Default matches RandomKLocalFermionHamiltonian's own default:
+            # mixed odd+even Majorana degree, required to reach the full
+            # su(2^n) (a single degree is confined by parity superselection).
+            k_local=kwargs.get("k_local", (3, 4)),
             encoding=kwargs.get("encoding", EncodingType.JORDAN_WIGNER),
             seed=kwargs.get("seed", None),
         )

@@ -32,6 +32,12 @@ from gauge_robust_crypto.core import (
     DLABasis,
     DynamicalLieAlgebra,
     SparseDLASolver,
+    pauli_sum_from_terms,
+    pauli_sum_bracket,
+    pauli_sum_lie_closure,
+    compute_dla_dimension_from_pauli_sums,
+    pauli_sum_to_dense,
+    clifford_unitary_from_cnot_network,
 )
 from gauge_robust_crypto.circuits import (
     CircuitFamily,
@@ -193,6 +199,116 @@ class TestDLA:
         assert dim == 15
 
 
+class TestPauliSumClosure:
+    """Tests for the PauliSum (grouped-generator) Lie closure.
+
+    This is the machinery needed because Fermi-Hubbard HVA Trotter factors
+    share ONE parameter across several Pauli terms (a Hermitian sum), unlike
+    the random k-local family where each Pauli monomial has its own parameter.
+    """
+
+    def test_pauli_sum_from_terms_combines_and_is_real(self):
+        p = PauliString.from_string("XI")
+        result = pauli_sum_from_terms([(0.5, p), (0.5, p)])
+        assert result == {(1, 0): 1.0}  # x=1 (bit 0 set), z=0 -> packed (1, 0)
+
+    def test_pauli_sum_from_terms_rejects_non_hermitian(self):
+        p = PauliString.from_string("XI")
+        with pytest.raises(ValueError):
+            pauli_sum_from_terms([(1j, p)])  # i*X is anti-Hermitian
+
+    def test_bracket_matches_dense_commutator(self):
+        # {A,B} := i(AB-BA) for A=X1, B=Z1 (single-qubit): compare against the
+        # dense matrix formula directly.
+        n = 2
+        A = pauli_sum_from_terms([(1.0, PauliString.from_string("XI"))])
+        B = pauli_sum_from_terms([(1.0, PauliString.from_string("ZI"))])
+        bracket = pauli_sum_bracket(A, B, n)
+        bracket_dense = pauli_sum_to_dense(bracket, n)
+
+        A_dense = pauli_sum_to_dense(A, n)
+        B_dense = pauli_sum_to_dense(B, n)
+        expected = 1j * (A_dense @ B_dense - B_dense @ A_dense)
+        assert np.allclose(bracket_dense, expected)
+
+    def test_closure_matches_dense_for_grouped_generators(self):
+        # A genuinely grouped (multi-term) generator set: sums of X/Z pairs on
+        # each of 2 qubits. Cross-check the sparse PauliSum closure dimension
+        # against the dense closure of the same (materialized) generators.
+        n = 2
+        g1 = pauli_sum_from_terms([
+            (1.0, PauliString.from_string("XI")), (1.0, PauliString.from_string("IX")),
+        ])
+        g2 = pauli_sum_from_terms([
+            (1.0, PauliString.from_string("ZI")), (1.0, PauliString.from_string("IZ")),
+        ])
+        g3 = pauli_sum_from_terms([(1.0, PauliString.from_string("XY"))])
+        assert any(len(g) > 1 for g in (g1, g2, g3))  # genuinely grouped
+
+        dim_sparse = compute_dla_dimension_from_pauli_sums([g1, g2, g3], n)
+
+        dense_gens = [pauli_sum_to_dense(g, n) for g in (g1, g2, g3)]
+        dim_dense = compute_dla_dimension(n, [1j * G for G in dense_gens])
+
+        assert dim_sparse == dim_dense
+
+    def test_closure_singleton_matches_single_pauli_closure(self):
+        # For singleton PauliSums, the general closure must agree with the
+        # fast single-Pauli closure (SparseDLASolver) used for Family B.
+        paulis = [
+            PauliString.from_string("XI"), PauliString.from_string("IX"),
+            PauliString.from_string("YI"), PauliString.from_string("IY"),
+            PauliString.from_string("XY"),
+        ]
+        from gauge_robust_crypto.core.encodings import _pack_pauli
+        singleton_sums = [{_pack_pauli(p): 1.0} for p in paulis]
+
+        dim_general = compute_dla_dimension_from_pauli_sums(singleton_sums, 2)
+        solver = SparseDLASolver(2)
+        _, dim_fast = solver.compute_dla_pauli(paulis)
+
+        assert dim_general == dim_fast == 15  # su(4)
+
+
+class TestCliffordComposition:
+    """Regression tests for CNOT-network symplectic composition."""
+
+    def test_multi_gate_cnot_network_is_symplectic(self):
+        # A Clifford built from a MULTI-gate CNOT network must satisfy
+        # M^T Omega M = Omega (the defining property of Sp(2n, F2)). An
+        # earlier implementation toggled individual tableau entries instead of
+        # composing row operations, which broke this for networks with more
+        # than one gate.
+        n = 4
+        network = [(0, 1), (1, 2), (2, 3)]
+        clifford = CliffordUnitary.from_cnot_network(n, network)
+        M = clifford.symplectic_matrix.astype(int)
+        I = np.eye(n, dtype=int)
+        Z = np.zeros((n, n), dtype=int)
+        Omega = np.block([[Z, I], [I, Z]])
+        assert np.array_equal((M.T @ Omega @ M) % 2, Omega)
+
+    def test_clifford_conjugation_preserves_dla_dimension(self):
+        # Lemma 1 sanity check via dense conjugation: dim(C g C^dagger) = dim(g)
+        # for a genuinely multi-gate Clifford (single-gate networks passed
+        # trivially even under the old, buggy composition).
+        n = 4
+        gens = [
+            pauli_sum_from_terms([(1.0, PauliString.from_string("XIII")), (1.0, PauliString.from_string("IXII"))]),
+            pauli_sum_from_terms([(1.0, PauliString.from_string("ZIII")), (1.0, PauliString.from_string("IIZI"))]),
+            pauli_sum_from_terms([(1.0, PauliString.from_string("XYII"))]),
+        ]
+        dim_base = compute_dla_dimension_from_pauli_sums(gens, n)
+
+        network = [(0, 1), (1, 2), (2, 3)]
+        C = clifford_unitary_from_cnot_network(n, network)
+        dense_gens = [pauli_sum_to_dense(g, n) for g in gens]
+        conj_gens = [C @ G @ C.conj().T for G in dense_gens]
+        dim_conj = compute_dla_dimension(n, [1j * G for G in conj_gens])
+
+        assert dim_base == dim_conj
+
+
 class TestMagic:
     """Tests for Stabilizer Rényi Entropy (M₂) computation."""
 
@@ -247,6 +363,45 @@ class TestFermiHubbardHVA:
         gens = circuit.build_generators()
         assert len(gens) > 0
         assert all(isinstance(g, PauliString) for g in gens)
+
+    def test_correct_dla_dimension(self):
+        # Regression pin: the true DLA (grouped generators: one PauliSum per
+        # hopping bond / interaction site, matching one shared circuit
+        # parameter each) is 24 at n=4 -- NOT 60, which is what you get by
+        # (incorrectly) treating each individual Pauli term as its own
+        # generator. Cross-checked against a dense closure of the same
+        # grouped generators.
+        circuit = FermiHubbardHVA(n_sites=2, n_layers=1, t=1.0, U=4.0)
+        assert circuit.compute_dla_dimension() == 24
+
+    def test_grouped_generators_are_multi_term(self):
+        circuit = FermiHubbardHVA(n_sites=2, n_layers=1)
+        grouped = circuit.build_grouped_generators()
+        assert len(grouped) > 0
+        # Hopping/interaction generators are sums of several Pauli terms
+        # (unlike the random k-local family, where each is a singleton).
+        assert any(len(g) > 1 for g in grouped)
+
+    def test_symmetry_dla_upper_bound(self):
+        # C(2*n_sites, n_sites)^2 - 1; the exact DLA (24) must not exceed it.
+        circuit = FermiHubbardHVA(n_sites=2, n_layers=1)
+        bound = FermiHubbardHVA.symmetry_dla_upper_bound(n_sites=2)
+        assert bound == 35
+        assert circuit.compute_dla_dimension() <= bound
+        # The bound itself is proved (not saturated): exact DLA is strictly below it.
+        assert circuit.compute_dla_dimension() < bound
+
+    def test_charge_conservation(self):
+        # Hypothesis behind symmetry_dla_upper_bound: every grouped generator
+        # commutes with total spin-up and spin-down particle number.
+        circuit = FermiHubbardHVA(n_sites=2, n_layers=1)
+        assert circuit.verify_charge_conservation()
+
+    def test_cannot_reach_full_su(self):
+        # Consequence of charge conservation: dim(g) < su(2^n) - 1 always.
+        circuit = FermiHubbardHVA(n_sites=2, n_layers=1)
+        full_su = 4 ** circuit.n_qubits - 1
+        assert circuit.compute_dla_dimension() < full_su
 
     def test_parameter_count(self):
         circuit = FermiHubbardHVA(n_sites=3, n_layers=2)
@@ -312,11 +467,135 @@ class TestRandomKLocal:
         assert U.shape == (16, 16)
         assert np.allclose(U @ U.conj().T, np.eye(16))
 
-    def test_verify_dla_su(self):
-        circuit = RandomKLocalFermionHamiltonian(n_modes=4, k_local=3, n_layers=1, seed=42)
+    def test_verify_dla_su_single_degree_confined(self):
+        # A SINGLE Majorana degree (pure k=3, odd) confines the DLA to
+        # (at most) roughly half of su(2^n) -- fermion parity is a conserved
+        # superselection sector for any single-parity generator set.
+        circuit = RandomKLocalFermionHamiltonian(n_modes=6, k_local=3, n_layers=1, seed=42)
         is_su, dim = circuit.verify_dla_su()
-        # For k=3 and n=4, should generate su(16) with high probability
-        # (may not always be full due to small system size)
+        assert not is_su
+        assert dim < 4 ** circuit.n_qubits - 1
+
+    def test_verify_dla_su_single_even_degree_exact_half(self):
+        # k=4 (even) preserves fermion parity exactly; the closure should hit
+        # exactly the parity-preserving subalgebra su(2^{n-1}) + su(2^{n-1}),
+        # of dimension 2*(2^{n-1})^2 - 2 -- verified exactly at n=6.
+        circuit = RandomKLocalFermionHamiltonian(n_modes=6, k_local=4, n_layers=1, seed=1)
+        is_su, dim = circuit.verify_dla_su()
+        assert dim == 2 * (2 ** 5) ** 2 - 2
+        assert circuit.preserves_fermion_parity
+
+    def test_verify_dla_su_mixed_degree_reaches_full(self):
+        # The default (mixed odd + even degree) breaks the parity
+        # superselection and reaches the FULL su(2^n) -- verified exactly at
+        # n=5 (the smallest size with enough distinct k=3/k=4 subsets).
+        circuit = RandomKLocalFermionHamiltonian(n_modes=5, n_layers=1, seed=1)
+        is_su, dim = circuit.verify_dla_su()
+        assert is_su
+        assert dim == 4 ** circuit.n_qubits - 1
+        assert not circuit.preserves_fermion_parity
+
+    def test_k_local_backward_compatible_single_int(self):
+        # Passing a plain int (as before) is preserved verbatim for introspection.
+        circuit = RandomKLocalFermionHamiltonian(n_modes=4, k_local=3, n_layers=1)
+        assert circuit.k_local == 3
+        assert circuit.majorana_degrees == (3,)
+
+
+def _mask_closure(gens, cap=None):
+    """Reference Majorana-monomial Lie closure over index-set bitmasks.
+
+    Two monomials with degrees d1, d2 and overlap m anticommute iff
+    d1*d2 - m is odd; the bracket is then the symmetric difference (XOR).
+    """
+
+    def anticommute(a, b):
+        da = bin(a).count("1")
+        db = bin(b).count("1")
+        m = bin(a & b).count("1")
+        return (da * db - m) % 2 == 1
+
+    T = set(g for g in gens if g)
+    frontier = list(T)
+    while frontier:
+        a = frontier.pop()
+        for b in list(T):
+            if anticommute(a, b):
+                c = a ^ b
+                if c and c not in T:
+                    T.add(c)
+                    frontier.append(c)
+                    if cap and len(T) >= cap:
+                        return T
+    return T
+
+
+class TestDLACertificate:
+    """Tests for the per-instance full-DLA certificate (Lemma A + harvest)."""
+
+    def test_lemma_a_singles_plus_triple_close_to_full(self):
+        # LEMMA A: all 2n singles + one degree-3 monomial => full su(2^n).
+        # Direct combinatorial verification at n=5 (independent of the
+        # package's DLA solver).
+        n = 5
+        singles = [1 << i for i in range(2 * n)]
+        triple = (1 << 0) | (1 << 2) | (1 << 4)
+        T = _mask_closure(singles + [triple])
+        assert len(T) == 4**n - 1
+
+    def test_all_same_flavor_assignment_is_confined(self):
+        # The counterexample showing a flavor-independent fullness theorem is
+        # impossible: if every monomial picks Majorana type 0 on every mode,
+        # all index sets live inside the n even-indexed Majoranas, so the
+        # closure has at most 2^n - 1 elements (exponentially confined).
+        import itertools as it
+
+        n = 5
+        gens = []
+        for k in (3, 4):
+            for subset in it.combinations(range(n), k):
+                mask = 0
+                for mode in subset:
+                    mask |= 1 << (2 * mode + 0)
+                gens.append(mask)
+        T = _mask_closure(gens)
+        assert len(T) <= 2**n - 1
+
+    def test_certificate_accepts_mixed_degree_and_matches_solver(self):
+        # Certificate soundness cross-check: when the certificate accepts,
+        # the actual DLA dimension (exact sparse closure) is 4^n - 1.
+        circuit = RandomKLocalFermionHamiltonian(n_modes=5, n_layers=1, seed=1)
+        certified, info = circuit.certify_full_dla()
+        assert certified
+        assert info["n_singles"] == 2 * circuit.n_modes
+        is_su, dim = circuit.verify_dla_su()
+        assert is_su and dim == 4**circuit.n_qubits - 1
+
+    def test_certificate_rejects_single_degree_family(self):
+        # A single-degree (parity-confined) family must never certify.
+        circuit = RandomKLocalFermionHamiltonian(n_modes=5, k_local=4, n_layers=1, seed=1)
+        certified, _ = circuit.certify_full_dla()
+        assert not certified
+
+    def test_certificate_soundness_declines_submaximal_n4(self):
+        # Soundness at a size that is mixed-degree but genuinely sub-maximal:
+        # at n=4 there are only C(4,3)+C(4,4)=5 generators, so the DLA never
+        # reaches the full 255 regardless of flavor draw. The certificate must
+        # decline every such instance (it may only accept a truly full DLA).
+        for seed in range(8):
+            circuit = RandomKLocalFermionHamiltonian(n_modes=4, n_layers=1, seed=seed)
+            certified, _ = circuit.certify_full_dla()
+            is_su, dim = circuit.verify_dla_su()
+            assert not is_su  # genuinely sub-maximal at this starved size
+            assert not certified  # certificate is sound: never accepts a non-full DLA
+
+    def test_generate_certified_returns_certified_instance(self):
+        circuit = RandomKLocalFermionHamiltonian.generate_certified(
+            n_modes=6, seed=7
+        )
+        certified, info = circuit.certify_full_dla()
+        assert certified
+        assert info["n_singles"] == 12
 
 
 class TestQC_OWF:
@@ -351,7 +630,17 @@ class TestQC_OWF:
         owf = QuantumComputableOWF(circuit=circuit, security_param=4)
         params = owf.get_security_parameters()
         assert params.classical_security_bits >= 0
-        assert params.quantum_security_bits >= 0
+        # Hubbard's DLA is provably symmetry-restricted (never full su(2^n)),
+        # so quantum security must be honestly reported as not applicable.
+        assert not params.quantum_security_applicable
+        assert params.quantum_security_bits is None
+
+    def test_security_parameters_quantum_applicable_for_full_su_circuit(self):
+        circuit = RandomKLocalFermionHamiltonian(n_modes=5, n_layers=1, seed=1)
+        owf = QuantumComputableOWF(circuit=circuit, security_param=5)
+        params = owf.get_security_parameters()
+        assert params.quantum_security_applicable
+        assert params.quantum_security_bits == circuit.n_qubits // 2
 
 
 class TestPRU:
@@ -392,6 +681,10 @@ class TestGaugeInvariance:
 
         # DLA dimension should be invariant
         assert results["invariance"]["dla_dimension"]["invariant"]
+        # ...and equal to the CORRECT grouped-generator value (24), not the
+        # individual-Pauli-term value (60) that an earlier implementation
+        # produced.
+        assert results["dla_dimensions"]["jordan_wigner"] == 24
 
         # M₂ should be invariant (within numerical precision)
         assert results["invariance"]["m2"]["invariant"]
@@ -417,16 +710,23 @@ class TestSecurityEstimation:
         assert "classical_security_bits" in params
         assert "quantum_security_bits" in params
         assert params["classical_security_bits"] >= 0
-        assert params["quantum_security_bits"] >= 0
+        # Hubbard is provably symmetry-restricted: quantum security is None,
+        # not a (misleadingly confident) number.
+        assert not params["quantum_security_applicable"]
+        assert params["quantum_security_bits"] is None
 
     def test_security_parameter_estimator(self):
         def factory(n_sites, n_layers):
             return FermiHubbardHVA(n_sites=n_sites, n_layers=n_layers)
 
+        # n_sites=2 only (n=4): the correct Hubbard DLA uses the grouped-
+        # generator closure, which is far more expensive at n=6+ (~50s) --
+        # keep this unit test fast; scaling behavior is covered by the
+        # notebook's DLAScalingAnalyzer section, not here.
         estimator = SecurityParameterEstimator(factory)
-        results = estimator.estimate_for_sizes([2, 3], 1)
+        results = estimator.estimate_for_sizes([2], 1)
 
-        assert len(results) == 2
+        assert len(results) == 1
         assert all("classical_security_bits" in r for r in results)
 
 
@@ -480,10 +780,23 @@ class TestAnalysis:
         analysis = analyze_circuit_family(circuit, state)
 
         assert "dla_dimension" in analysis
+        assert analysis["dla_dimension"] == 24
         assert "m2_output" in analysis
         assert "is_full_su" in analysis
+        assert not analysis["is_full_su"]
         assert "gauge_invariant_dla" in analysis
         assert "gauge_invariant_m2" in analysis
+        assert analysis["symmetry_dla_upper_bound"] == 35
+
+    def test_analyze_circuit_family_skip_gauge_invariance(self):
+        circuit = FermiHubbardHVA(n_sites=2, n_layers=1)
+        state = circuit.get_reference_state()
+        analysis = analyze_circuit_family(circuit, state, check_gauge_invariance=False)
+
+        assert analysis["dla_dimension"] == 24
+        assert analysis["gauge_invariance"] == {}
+        assert analysis["gauge_invariant_dla"] is None
+        assert analysis["gauge_invariant_m2"] is None
 
 
 class TestPRF:

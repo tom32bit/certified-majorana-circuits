@@ -11,6 +11,7 @@ from .encodings import (
     EncodingType,
     EncodingConfig,
     PauliString,
+    PauliSum,
     FermionToQubitEncoding,
     JordanWignerEncoding,
     BravyiKitaevEncoding,
@@ -24,6 +25,11 @@ from .encodings import (
     verify_lemma1_invariance,
     compute_dla_dimension_from_paulis,
     clifford_unitary_from_cnot_network,
+    pauli_sum_from_terms,
+    pauli_sum_bracket,
+    pauli_sum_lie_closure,
+    compute_dla_dimension_from_pauli_sums,
+    pauli_sum_to_dense,
 )
 
 from .dla import (
@@ -55,6 +61,7 @@ __all__ = [
     "EncodingType",
     "EncodingConfig",
     "PauliString",
+    "PauliSum",
     "FermionToQubitEncoding",
     "JordanWignerEncoding",
     "BravyiKitaevEncoding",
@@ -68,6 +75,11 @@ __all__ = [
     "verify_lemma1_invariance",
     "compute_dla_dimension_from_paulis",
     "clifford_unitary_from_cnot_network",
+    "pauli_sum_from_terms",
+    "pauli_sum_bracket",
+    "pauli_sum_lie_closure",
+    "compute_dla_dimension_from_pauli_sums",
+    "pauli_sum_to_dense",
     # DLA
     "DLABasis",
     "DynamicalLieAlgebra",
