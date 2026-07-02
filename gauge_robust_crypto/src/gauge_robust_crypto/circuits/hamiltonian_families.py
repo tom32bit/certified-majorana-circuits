@@ -1030,6 +1030,65 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
                 return True, info
         return False, info
 
+    def certify_mixing_preconditions(self) -> Tuple[bool, Dict[str, int]]:
+        """Poly-time check of the DETOURABILITY hypothesis of Theorem D4'
+        (research document Section 7.3): for every generator g, the set
+        H_g = {generators h : <g,h>_symplectic = 1} spans F_2^{2n}.
+
+        If this holds, then for EVERY Pauli state Q and every generator g
+        there exists a helper generator h anticommuting with both Q and g
+        (a state Q with no helper would lie in span(H_g)^perp = {0}), so the
+        canonical paths in the Pauli-mixing chain analysis always admit
+        single-detour reroutes -- the hypothesis under which the one-layer
+        spectral gap is polynomially lower-bounded (Theorem D4', via the
+        product-of-projections lemma + comparison with the Haah-Liu-Tan
+        uniform-Pauli-rotation walk).
+
+        Note: this is an asymptotic property -- it requires |H_g| >= 2n and
+        genuinely holds only once the generator count ~n^4/2 comfortably
+        exceeds 2n (empirically: all generators pass at n >= 8; at n <= 6
+        there are too few generators and the check fails, but there the
+        one-layer gap can simply be computed exactly instead). Soundness:
+        passing implies no bad states exist, unconditionally.
+
+        Returns:
+            (all_pass, info) with info = {"min_rank": ..., "n_generators": ...}.
+        """
+        n = self.n_modes
+        width = 2 * n
+
+        def pack_xz(ps: PauliString) -> Tuple[int, int]:
+            x = 0
+            z = 0
+            for i, (xi, zi) in enumerate(zip(ps.x, ps.z)):
+                if xi:
+                    x |= 1 << i
+                if zi:
+                    z |= 1 << i
+            return x, z
+
+        def parity(v: int) -> int:
+            return bin(v).count("1") & 1
+
+        gens = [pack_xz(g) for g in self.build_generators()]
+        vecs = [(x << n) | z for x, z in gens]
+        min_rank = width
+        for gx, gz in gens:
+            basis: List[int] = []
+            rank = 0
+            for (hx, hz), hv in zip(gens, vecs):
+                if parity(gx & hz) ^ parity(gz & hx):  # anticommutes with g
+                    cur = hv
+                    for b in basis:
+                        cur = min(cur, cur ^ b)
+                    if cur:
+                        basis.append(cur)
+                        rank += 1
+                        if rank == width:
+                            break
+            min_rank = min(min_rank, rank)
+        return min_rank == width, {"min_rank": min_rank, "n_generators": len(gens)}
+
     @classmethod
     def generate_certified(
         cls,

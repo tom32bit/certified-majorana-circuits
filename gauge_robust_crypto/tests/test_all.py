@@ -589,6 +589,18 @@ class TestDLACertificate:
             assert not is_su  # genuinely sub-maximal at this starved size
             assert not certified  # certificate is sound: never accepts a non-full DLA
 
+    def test_mixing_preconditions_pass_at_n8_fail_at_n5(self):
+        # Detourability (Theorem D4' hypothesis): every generator's
+        # anticommuting-generator set spans F_2^{2n}. Asymptotic property:
+        # holds at n=8 (126 generators >> 16 dims), must fail at n=5
+        # (only ~7 anticommuting generators per g in a 10-dim space).
+        big = RandomKLocalFermionHamiltonian(n_modes=8, n_layers=1, seed=0)
+        ok, info = big.certify_mixing_preconditions()
+        assert ok and info["min_rank"] == 16
+        small = RandomKLocalFermionHamiltonian(n_modes=5, n_layers=1, seed=0)
+        ok_small, _ = small.certify_mixing_preconditions()
+        assert not ok_small  # expected: too few generators at this size
+
     def test_sector_dla_matches_sparse_grouped_closure(self):
         # The charge-sector-decomposed exact DLA (blockwise brackets + batched
         # Gram-Schmidt) must agree with the sparse grouped closure at sizes
