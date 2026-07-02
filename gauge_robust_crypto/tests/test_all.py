@@ -589,6 +589,13 @@ class TestDLACertificate:
             assert not is_su  # genuinely sub-maximal at this starved size
             assert not certified  # certificate is sound: never accepts a non-full DLA
 
+    def test_sector_dla_matches_sparse_grouped_closure(self):
+        # The charge-sector-decomposed exact DLA (blockwise brackets + batched
+        # Gram-Schmidt) must agree with the sparse grouped closure at sizes
+        # where both are exact: 24 at n=4, 343 at n=6.
+        assert FermiHubbardHVA(n_sites=2, n_layers=1).compute_dla_dimension_charge_sector() == 24
+        assert FermiHubbardHVA(n_sites=3, n_layers=1).compute_dla_dimension_charge_sector() == 343
+
     def test_generate_certified_returns_certified_instance(self):
         circuit = RandomKLocalFermionHamiltonian.generate_certified(
             n_modes=6, seed=7

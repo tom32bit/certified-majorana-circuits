@@ -469,6 +469,130 @@ class FermiHubbardHVA(VQACircuit):
         """
         return comb(2 * n_sites, n_sites) ** 2 - 1
 
+    def compute_dla_dimension_charge_sector(
+        self,
+        tol: float = 1e-8,
+        batch: int = 256,
+        max_dim: Optional[int] = None,
+        verbose: bool = False,
+    ) -> int:
+        """Exact grouped-generator DLA dimension via charge-sector decomposition.
+
+        Because every grouped generator commutes with N_up and N_down (proved;
+        ``verify_charge_conservation``), each generator is block-diagonal over
+        the joint (N_up, N_down) charge sectors. An operator in the DLA is
+        therefore fully described by its list of blocks -- a vector of length
+        sum_i d_i^2 = C(2L, L)^2 (e.g. 4,900 at L=4 instead of the dense 4^n =
+        65,536), and all Lie brackets can be computed blockwise on small dense
+        matrices. Combined with batched Gram-Schmidt against an orthonormal
+        basis, this makes the exact n=8 computation tractable (the sparse
+        grouped closure of the core package, exact at n<=6, was previously
+        capped at a lower bound >= 4257 there).
+
+        Correctness note: the closure brackets new elements against the
+        GENERATORS only; this suffices because the smallest subspace containing
+        the generators and closed under ad_g for every generator g is already
+        the generated Lie algebra (standard: by Jacobi, ad_[x,y] = [ad_x, ad_y],
+        so closure under generator-adjoints implies closure under all brackets).
+
+        Returns the exact DLA dimension (or ``max_dim`` if capped).
+        """
+        n_up, n_down = self.conserved_charge_operators()
+        up_diag = np.rint(np.real(np.diag(n_up))).astype(int)
+        dn_diag = np.rint(np.real(np.diag(n_down))).astype(int)
+        sector_key = up_diag * (self.n_sites + 1) + dn_diag
+        order = np.argsort(sector_key, kind="stable")
+        sorted_keys = sector_key[order]
+        # contiguous slices per sector
+        boundaries = [0] + list(np.nonzero(np.diff(sorted_keys))[0] + 1) + [len(sorted_keys)]
+        slices = [
+            (boundaries[i], boundaries[i + 1]) for i in range(len(boundaries) - 1)
+        ]
+        vec_len = sum((b - a) ** 2 for a, b in slices)
+
+        def to_blocks(M: np.ndarray) -> List[np.ndarray]:
+            P = M[np.ix_(order, order)]
+            blocks = []
+            off_block_max = 0.0
+            for a, b in slices:
+                blocks.append(np.ascontiguousarray(P[a:b, a:b]))
+                off_block_max = max(off_block_max, float(np.max(np.abs(P[a:b, b:]))) if b < P.shape[0] else 0.0)
+            if off_block_max > 1e-9:
+                raise ValueError(
+                    f"generator not block-diagonal over charge sectors "
+                    f"(off-block magnitude {off_block_max:.2e}) -- charge "
+                    f"conservation violated?"
+                )
+            return blocks
+
+        def vec(blocks: List[np.ndarray]) -> np.ndarray:
+            return np.concatenate([blk.reshape(-1) for blk in blocks])
+
+        def unvec(v: np.ndarray) -> List[np.ndarray]:
+            blocks = []
+            pos = 0
+            for a, b in slices:
+                d = b - a
+                blocks.append(v[pos : pos + d * d].reshape(d, d))
+                pos += d * d
+            return blocks
+
+        def bracket(A: List[np.ndarray], B: List[np.ndarray]) -> List[np.ndarray]:
+            return [a @ b - b @ a for a, b in zip(A, B)]
+
+        gen_blocks = [
+            to_blocks(1j * pauli_sum_to_dense(g, self.n_qubits))
+            for g in self.build_grouped_generators()
+        ]
+
+        # Orthonormal basis rows (complex; the DLA consists of anti-Hermitian
+        # operators, a real form, so complex span dimension = real dimension).
+        Q = np.zeros((0, vec_len), dtype=complex)
+
+        def add_batch(vecs: List[np.ndarray]) -> List[List[np.ndarray]]:
+            """Project a candidate batch against Q (batched matmuls),
+            orthonormalize survivors within the batch, extend Q. New basis
+            vectors are unvec'd back to block-operators for the frontier
+            (any vector in the span is a valid algebra element)."""
+            nonlocal Q
+            if not vecs:
+                return []
+            V = np.stack(vecs)
+            for _ in range(2):  # two passes for numerical stability
+                if Q.shape[0]:
+                    V = V - (V @ Q.conj().T) @ Q
+            new_rows: List[np.ndarray] = []
+            for i in range(V.shape[0]):
+                v = V[i]
+                for w in new_rows:
+                    v = v - (w.conj() @ v) * w
+                nv = np.linalg.norm(v)
+                if nv > tol:
+                    new_rows.append(v / nv)
+            if new_rows:
+                Q = np.vstack([Q] + new_rows)
+            return [unvec(r) for r in new_rows]
+
+        frontier = add_batch([vec(g) for g in gen_blocks])
+        while frontier:
+            new_frontier: List[List[np.ndarray]] = []
+            cands: List[np.ndarray] = []
+            for A in frontier:
+                for G in gen_blocks:
+                    cands.append(vec(bracket(A, G)))
+                    if len(cands) >= batch:
+                        new_frontier.extend(add_batch(cands))
+                        cands = []
+                        if max_dim and Q.shape[0] >= max_dim:
+                            return Q.shape[0]
+            new_frontier.extend(add_batch(cands))
+            if verbose:
+                print(f"  basis size {Q.shape[0]} (+{len(new_frontier)} new)")
+            if max_dim and Q.shape[0] >= max_dim:
+                return Q.shape[0]
+            frontier = new_frontier
+        return Q.shape[0]
+
     def get_parameter_count(self) -> int:
         """Total number of parameters."""
         n_hop = (self.n_sites - 1) * 2  # up and down
@@ -759,10 +883,13 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
 
           1. First singles: a degree-3 generator whose three Majorana factors
              all appear in a degree-4 generator brackets with it to a single.
-          2. Spreading: single x + quad containing x -> degree-3 set D;
-             D + triple generator sharing exactly 2 Majorana indices -> a
-             degree-2 "edge"; edges compose transitively; a single spreads
-             across any edge containing it.
+          2. Spreading: (a) pairs of degree-3 generators sharing exactly two
+             Majorana indices bracket directly to degree-2 "edges" (the
+             spreading lemma shows these cover every vertex pair w.h.p.);
+             (b) single x + quad containing x -> degree-3 set D; D + triple
+             generator sharing exactly 2 Majorana indices -> further edges;
+             edges compose transitively; a single spreads across any edge
+             containing it.
 
         Every harvested element is produced by a genuine Lie bracket, so the
         certificate is SOUND: if it accepts, dim(g) = 4^n - 1, unconditionally.
@@ -808,7 +935,30 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
             return False, info
 
         # Step 2: spread singles until all 2n Majorana indices are covered.
+        # 2a: state-independent generator-generator edges. Two degree-3
+        # generators sharing exactly 2 Majorana indices (same mode-pair,
+        # matching flavors on both) anticommute (3*3-2=7 odd) and bracket to
+        # the degree-2 monomial on their two exclusive indices. The spreading
+        # lemma (research document Section 7.4.2) shows each vertex pair on
+        # distinct modes gets such an edge with prob 1-(15/16)^C(n-2,2), so
+        # the edge graph is complete w.h.p. Bucketing by shared-index pair
+        # keeps this near-linear in the number of triples.
         edges: set = set()
+        buckets: Dict[int, List[int]] = {}
+        for m3 in triples.values():
+            bits = []
+            mm = m3
+            while mm:
+                b = mm & -mm
+                bits.append(b)
+                mm ^= b
+            for k in range(3):
+                shared = m3 ^ bits[k]
+                buckets.setdefault(shared, []).append(bits[k])
+        for thirds in buckets.values():
+            for i in range(len(thirds)):
+                for j in range(i + 1, len(thirds)):
+                    edges.add(thirds[i] | thirds[j])
         for rnd in range(1, max_rounds + 1):
             info["rounds"] = rnd
             changed = False
