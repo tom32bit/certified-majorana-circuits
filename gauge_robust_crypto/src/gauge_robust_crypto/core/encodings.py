@@ -12,7 +12,7 @@ from abc import ABC, abstractmethod
 from collections import deque
 from dataclasses import dataclass
 from enum import Enum
-from typing import Dict, List, Optional, Tuple, Union
+from typing import Dict, List, Optional, Sequence, Tuple, Union
 from functools import lru_cache
 
 
@@ -226,24 +226,85 @@ class FermionToQubitEncoding(ABC):
         pass
 
     @abstractmethod
-    def get_cnot_network(self) -> List[Tuple[int, int]]:
+    def get_cnot_network(self) -> Optional[List[Tuple[int, int]]]:
         """
-        Get the CNOT network realizing this encoding from JW.
+        Get the CNOT network realizing this encoding from JW, if the encoding is
+        a computational-basis relabeling of JW (JW, parity, Bravyi-Kitaev).
 
         Returns:
-            List of (control, target) qubit pairs
+            List of (control, target) qubit pairs, or ``None`` for encodings
+            that are related to JW by a Clifford that is not a CNOT network
+            (e.g. ternary-tree encodings, whose vacuum is not |0...0>).
         """
         pass
 
-    @abstractmethod
     def encoding_matrix(self) -> np.ndarray:
-        """
-        Get the GF(2) encoding matrix.
+        """GF(2) matrix whose row ``a`` is the symplectic vector ``[x | z]`` of
+        the Majorana operator gamma_a (a = 2*mode + type) in this encoding.
 
-        Returns:
-            Matrix of shape (2*n_modes, 2*n_modes) over GF(2)
+        Two valid encodings E, E' are related by the symplectic map S with
+        ``S v_a(E) = v_a(E')`` for every Majorana a; see
+        ``EncodingFamily.verify_gauge_equivalence``.
         """
-        pass
+        rows = []
+        for mode in range(self.n_modes):
+            for t in (0, 1):
+                rows.append(self.majorana_to_pauli(mode, t).to_symplectic())
+        return np.array(rows, dtype=np.uint8)
+
+    def majoranas(self) -> List[PauliString]:
+        """All 2n Majorana operators gamma_0, ..., gamma_{2n-1} (with signs)."""
+        return [self.majorana_to_pauli(m, t) for m in range(self.n_modes) for t in (0, 1)]
+
+    def check_canonical_anticommutation(self) -> bool:
+        """Verify the Majorana CAR: every gamma_a is a Hermitian Pauli (real
+        phase) and distinct gamma_a, gamma_b anticommute. A fermion-to-qubit
+        encoding is valid iff this holds."""
+        gammas = self.majoranas()
+        for g in gammas:
+            if abs(complex(g.phase).imag) > 1e-12:
+                return False
+        for a in range(len(gammas)):
+            for b in range(a + 1, len(gammas)):
+                if gammas[a].commutes_with(gammas[b]):
+                    return False
+        return True
+
+    def number_operator_pauli_terms(self, mode: int) -> List[Tuple[complex, PauliString]]:
+        """n_mode = (I - i gamma_{2j} gamma_{2j+1}) / 2 as [(coeff, PauliString)]."""
+        g0 = self.majorana_to_pauli(mode, 0)
+        g1 = self.majorana_to_pauli(mode, 1)
+        return [(0.5, PauliString.identity(self.n_qubits)), (-0.5j, g0 * g1)]
+
+    def occupation_state(self, occupations: Sequence[int]) -> np.ndarray:
+        """Statevector (in THIS encoding) of the fermionic occupation-number
+        basis state with the given occupations, i.e. the joint eigenstate of the
+        number operators n_j = (I - i g_{2j} g_{2j+1})/2 with eigenvalues
+        ``occupations[j]``. Built by projection, so it is correct for every valid
+        encoding -- including ternary-tree encodings, whose occupation states
+        are not computational-basis states. Global phase is arbitrary.
+        """
+        from .pauli_fast import FastPauli
+
+        n = self.n_qubits
+        if len(occupations) != self.n_modes:
+            raise ValueError("need one occupation per mode")
+        dim = 2 ** n
+        idx = np.arange(dim, dtype=np.int64)
+        for start in range(dim):
+            psi = np.zeros(dim, dtype=complex)
+            psi[start] = 1.0
+            for mode, occ in enumerate(occupations):
+                g0 = self.majorana_to_pauli(mode, 0)
+                g1 = self.majorana_to_pauli(mode, 1)
+                fp = FastPauli.from_pauli_string(g0 * g1)
+                # n = (psi - i * g0g1 psi)/2 ; (I - n) = (psi + i * g0g1 psi)/2
+                gpsi = fp.apply(psi, idx)
+                psi = 0.5 * (psi - 1j * gpsi) if occ else 0.5 * (psi + 1j * gpsi)
+            norm = np.linalg.norm(psi)
+            if norm > 1e-9:
+                return psi / norm
+        raise RuntimeError("occupation state not found (invalid encoding?)")
 
     def fermion_creation_annihilation(
         self, mode: int
@@ -420,223 +481,137 @@ class JordanWignerEncoding(FermionToQubitEncoding):
         # JW is the reference encoding; no CNOTs from JW
         return []
 
-    def encoding_matrix(self) -> np.ndarray:
-        n = self.n_modes
-        mat = np.zeros((2 * n, 2 * n), dtype=np.uint8)
-        for j in range(n):
-            # γ_{2j}: Z on 0..j-1, X on j
-            mat[2 * j, :j] = 1  # Z components
-            mat[2 * j, n + j] = 1  # X component
-            # γ_{2j+1}: Z on 0..j, X on j
-            mat[2 * j + 1, :j + 1] = 1
-            mat[2 * j + 1, n + j] = 1
-        return mat
+
+def conjugate_pauli_by_cnot_network(
+    pauli: PauliString, network: List[Tuple[int, int]]
+) -> PauliString:
+    """Exact conjugation ``C P C^dagger`` by a CNOT network ``C`` (gates applied
+    in list order), INCLUDING the sign.
+
+    Write ``P = p * i^{n_Y} X^x Z^z``. CNOT conjugation maps X-type strings to
+    X-type strings and Z-type strings to Z-type strings without signs
+    (X_c -> X_c X_t, Z_t -> Z_c Z_t), so ``C P C^dagger = p * i^{n_Y} X^{x'} Z^{z'}``
+    with (x', z') the symplectic image; converting back to the canonical
+    Y-containing form gives the phase factor ``i^{n_Y - n'_Y}``.
+    """
+    x = pauli.x.astype(np.uint8).copy()
+    z = pauli.z.astype(np.uint8).copy()
+    n_y = int(np.sum(x & z))
+    for ctrl, tgt in network:
+        x[tgt] ^= x[ctrl]
+        z[ctrl] ^= z[tgt]
+    n_y_new = int(np.sum(x & z))
+    phase = complex(pauli.phase) * (1j ** ((n_y - n_y_new) % 4))
+    phase = complex(round(phase.real), round(phase.imag))
+    return PauliString(x, z, phase=phase)
 
 
-class BravyiKitaevEncoding(FermionToQubitEncoding):
-    """Bravyi-Kitaev encoding: weight O(log n)."""
+class _CNOTNetworkEncoding(FermionToQubitEncoding):
+    """An encoding defined as a computational-basis relabeling of Jordan-Wigner:
+    qubit register b = A n (mod 2) for an invertible GF(2) matrix A realized by a
+    CNOT network C. Its Majoranas are DEFINED as ``C gamma_a^JW C^dagger``
+    (computed exactly, with signs), so the encoding is valid (satisfies the CAR)
+    by construction and the Clifford relating it to JW is the network itself.
+    """
 
     def __init__(self, n_modes: int):
         super().__init__(n_modes)
-        self._bk_tree = self._build_bk_tree()
-
-    def _build_bk_tree(self) -> Dict[int, Dict]:
-        """Build the BK tree structure for parity sets."""
-        n = self.n_modes
-        tree = {}
-
-        def build_node(lo: int, hi: int) -> Dict:
-            if lo == hi:
-                return {"mode": lo, "children": []}
-            mid = (lo + hi) // 2
-            left = build_node(lo, mid)
-            right = build_node(mid + 1, hi)
-            return {"mode": None, "children": [left, right]}
-
-        return build_node(0, n - 1) if n > 0 else {}
-
-    def _get_parity_set(self, mode: int) -> List[int]:
-        """Get the parity set for a given mode."""
-        # BK parity sets - simplified version
-        parity = []
-        j = mode
-        while j > 0:
-            parity.append(j - 1)
-            j = (j - 1) // 2
-        return parity
-
-    def _get_update_set(self, mode: int) -> List[int]:
-        """Get the update set for a given mode."""
-        update = []
-        j = mode
-        while j < self.n_modes - 1:
-            j = 2 * j + 1
-            if j < self.n_modes:
-                update.append(j)
-        return update
+        self._jw = JordanWignerEncoding(n_modes)
+        self._majorana_cache: Dict[Tuple[int, int], PauliString] = {}
 
     def majorana_to_pauli(self, mode: int, majorana_type: int) -> PauliString:
-        n = self.n_modes
-        x = np.zeros(n, dtype=np.uint8)
-        z = np.zeros(n, dtype=np.uint8)
+        key = (mode, majorana_type)
+        if key not in self._majorana_cache:
+            self._majorana_cache[key] = conjugate_pauli_by_cnot_network(
+                self._jw.majorana_to_pauli(mode, majorana_type), self.get_cnot_network()
+            )
+        p = self._majorana_cache[key]
+        return PauliString(p.x.copy(), p.z.copy(), phase=p.phase)
 
-        parity_set = self._get_parity_set(mode)
-        update_set = self._get_update_set(mode)
 
-        if majorana_type == 0:
-            # γ_{2j}: Z on parity set, X on mode
-            for p in parity_set:
-                z[p] = 1
-            x[mode] = 1
-        else:
-            # γ_{2j+1}: Z on parity set + update set, Y on mode
-            for p in parity_set:
-                z[p] = 1
-            for u in update_set:
-                z[u] = 1
-            x[mode] = 1
-            z[mode] = 1
-
-        return PauliString(x, z)
+class BravyiKitaevEncoding(_CNOTNetworkEncoding):
+    """Bravyi-Kitaev encoding (Fenwick-tree form, valid for every n): qubit i
+    stores the parity of the occupations of the Fenwick range
+    (i+1 - lowbit(i+1), i+1] (1-indexed), so Majoranas have weight O(log n)
+    (Bravyi & Kitaev 2002; Seeley, Richard & Love 2012; Havlicek et al. 2017).
+    """
 
     def get_cnot_network(self) -> List[Tuple[int, int]]:
-        """CNOT network for BK from JW."""
-        # Simplified: actual BK network is more complex
+        """CNOT(child -> parent) for every Fenwick-tree edge, parents in
+        increasing order (children are final when their parent is processed)."""
         network = []
-        n = self.n_modes
-        for i in range(n - 1):
-            for j in range(i + 1, n):
-                if self._is_ancestor(i, j):
-                    network.append((i, j))
+        for i in range(1, self.n_modes + 1):
+            low = i & (-i)
+            step = 1
+            while step < low:
+                network.append((i - step - 1, i - 1))
+                step <<= 1
         return network
 
-    def _is_ancestor(self, i: int, j: int) -> bool:
-        """Check if i is ancestor of j in BK tree."""
-        while j > i:
-            j = (j - 1) // 2
-        return j == i
 
-    def encoding_matrix(self) -> np.ndarray:
-        n = self.n_modes
-        mat = np.zeros((2 * n, 2 * n), dtype=np.uint8)
-        for j in range(n):
-            parity = self._get_parity_set(j)
-            update = self._get_update_set(j)
-            # γ_{2j}
-            for p in parity:
-                mat[2 * j, p] = 1
-            mat[2 * j, n + j] = 1
-            # γ_{2j+1}
-            for p in parity:
-                mat[2 * j + 1, p] = 1
-            for u in update:
-                mat[2 * j + 1, u] = 1
-            mat[2 * j + 1, n + j] = 1
-            mat[2 * j + 1, j] = 1
-        return mat
-
-
-class ParityEncoding(FermionToQubitEncoding):
-    """Parity encoding: weight O(n)."""
-
-    def majorana_to_pauli(self, mode: int, majorana_type: int) -> PauliString:
-        n = self.n_modes
-        x = np.zeros(n, dtype=np.uint8)
-        z = np.zeros(n, dtype=np.uint8)
-
-        if majorana_type == 0:
-            # γ_{2j}: Z on all k < j, X on j
-            z[:mode] = 1
-            x[mode] = 1
-        else:
-            # γ_{2j+1}: Z on all k ≤ j, X on j
-            z[: mode + 1] = 1
-            x[mode] = 1
-            z[mode] = 1
-
-        return PauliString(x, z)
+class ParityEncoding(_CNOTNetworkEncoding):
+    """Parity encoding: qubit j stores the parity of modes 0..j, so
+    gamma_{2j} = Z_{j-1} X_j X_{j+1}...X_{n-1} and
+    gamma_{2j+1} = Y_j X_{j+1}...X_{n-1} (weight O(n))."""
 
     def get_cnot_network(self) -> List[Tuple[int, int]]:
-        network = []
-        for i in range(self.n_modes - 1):
-            network.append((i, i + 1))
-        return network
-
-    def encoding_matrix(self) -> np.ndarray:
-        n = self.n_modes
-        mat = np.zeros((2 * n, 2 * n), dtype=np.uint8)
-        for j in range(n):
-            mat[2 * j, :j] = 1
-            mat[2 * j, n + j] = 1
-            mat[2 * j + 1, : j + 1] = 1
-            mat[2 * j + 1, n + j] = 1
-            mat[2 * j + 1, j] = 1
-        return mat
+        return [(i, i + 1) for i in range(self.n_modes - 1)]
 
 
 class TernaryTreeEncoding(FermionToQubitEncoding):
-    """Ternary tree encoding: weight-optimal O(log n)."""
+    """Ternary-tree encoding (Jiang, Kalev, Mruczkiewicz & Neven 2020): qubits are
+    the nodes of a complete ternary tree (node i has X/Y/Z children 3i+1, 3i+2,
+    3i+3). Each of the 2n+1 root-to-leg paths defines a Pauli string (the edge
+    labels along the path); distinct path strings anticommute. Dropping the
+    all-Z path leaves 2n Majoranas of weight ceil(log_3(2n+1)), paired in path
+    order. This is a valid encoding (checked by ``check_canonical_anticommutation``)
+    related to JW by a Clifford that is NOT a CNOT network -- its occupation
+    states are not computational-basis states (see ``occupation_state``).
+    """
+
+    _LABELS = ((1, 0), (1, 1), (0, 1))  # X, Y, Z as (x, z) bits
 
     def __init__(self, n_modes: int):
         super().__init__(n_modes)
-        self._tree = self._build_ternary_tree()
+        self._paths = self._build_paths()
 
-    def _build_ternary_tree(self) -> Dict:
-        """Build ternary tree structure."""
+    def _build_paths(self) -> List[PauliString]:
         n = self.n_modes
-
-        def build_node(lo: int, hi: int) -> Dict:
-            if lo == hi:
-                return {"mode": lo, "children": []}
-            mid1 = lo + (hi - lo) // 3
-            mid2 = lo + 2 * (hi - lo) // 3
-            children = []
-            if lo <= mid1:
-                children.append(build_node(lo, mid1))
-            if mid1 + 1 <= mid2:
-                children.append(build_node(mid1 + 1, mid2))
-            if mid2 + 1 <= hi:
-                children.append(build_node(mid2 + 1, hi))
-            return {"mode": None, "children": children}
-
-        return build_node(0, n - 1) if n > 0 else {}
+        legs = []
+        for node in range(n):
+            for label in range(3):
+                child = 3 * node + 1 + label
+                if child >= n:
+                    legs.append((node, label))
+        paths = []
+        for node, label in legs:
+            x = np.zeros(n, dtype=np.uint8)
+            z = np.zeros(n, dtype=np.uint8)
+            x[node], z[node] = self._LABELS[label]
+            cur = node
+            while cur > 0:
+                parent = (cur - 1) // 3
+                edge_label = (cur - 1) % 3
+                x[parent], z[parent] = self._LABELS[edge_label]
+                cur = parent
+            paths.append(PauliString(x, z))
+        # drop the all-Z path (root -> Z -> Z -> ... -> Z leg)
+        all_z = [i for i, p in enumerate(paths) if not np.any(p.x)]
+        if len(all_z) != 1:
+            raise RuntimeError("ternary tree construction error")
+        del paths[all_z[0]]
+        return paths
 
     def majorana_to_pauli(self, mode: int, majorana_type: int) -> PauliString:
-        # Simplified ternary tree implementation
-        # Full implementation requires path tracking in ternary tree
-        n = self.n_modes
-        x = np.zeros(n, dtype=np.uint8)
-        z = np.zeros(n, dtype=np.uint8)
+        p = self._paths[2 * mode + majorana_type]
+        return PauliString(p.x.copy(), p.z.copy(), phase=p.phase)
 
-        # Approximate: use parity encoding as base
-        if majorana_type == 0:
-            z[:mode] = 1
-            x[mode] = 1
-        else:
-            z[: mode + 1] = 1
-            x[mode] = 1
-            z[mode] = 1
-
-        return PauliString(x, z)
-
-    def get_cnot_network(self) -> List[Tuple[int, int]]:
-        network = []
-        n = self.n_modes
-        # Simplified ternary tree CNOT network
-        for i in range(0, n - 1, 3):
-            if i + 1 < n:
-                network.append((i, i + 1))
-            if i + 2 < n:
-                network.append((i + 1, i + 2))
-        return network
-
-    def encoding_matrix(self) -> np.ndarray:
-        # Approximate with parity encoding matrix
-        return ParityEncoding(self.n_modes).encoding_matrix()
+    def get_cnot_network(self) -> Optional[List[Tuple[int, int]]]:
+        return None
 
 
 class BravyiKitaevTreeEncoding(BravyiKitaevEncoding):
-    """Bravyi-Kitaev tree encoding (same as BK for most purposes)."""
+    """Bravyi-Kitaev tree encoding (identical to the Fenwick-tree BK here)."""
     pass
 
 
@@ -675,19 +650,34 @@ class EncodingFamily:
         self, enc1: EncodingType, enc2: EncodingType
     ) -> Tuple[bool, Optional[np.ndarray]]:
         """
-        Verify that two encodings are Clifford-equivalent.
+        Verify that two encodings are Clifford-equivalent, and return the
+        symplectic matrix of the Clifford relating them.
+
+        Both encodings must satisfy the Majorana CAR. The GF(2) matrix ``S``
+        (acting on column symplectic vectors [x | z]) is the unique linear map
+        with ``S v_a(enc1) = v_a(enc2)`` for every Majorana a; it is checked to
+        be symplectic (S^T Omega S = Omega), which certifies that a Clifford C
+        with ``C gamma_a(enc1) C^dag = +/- gamma_a(enc2)`` exists.
 
         Returns:
-            Tuple (is_equivalent, clifford_matrix)
+            Tuple (is_equivalent, S) -- S is None when the check fails.
         """
         e1 = self.get(enc1)
         e2 = self.get(enc2)
-        # Check that encoding matrices are related by symplectic transformation
-        m1 = e1.encoding_matrix()
-        m2 = e2.encoding_matrix()
-        # Over GF(2), check if there's an invertible matrix S such that m2 = S @ m1
-        # This is a simplified check
-        return True, None  # Placeholder for full verification
+        if not (e1.check_canonical_anticommutation() and e2.check_canonical_anticommutation()):
+            return False, None
+        m1 = e1.encoding_matrix().T.astype(np.uint8)  # columns = Majorana vectors
+        m2 = e2.encoding_matrix().T.astype(np.uint8)
+        m1_inv = _gf2_inverse(m1)
+        if m1_inv is None:
+            return False, None
+        S = (m2.astype(np.int64) @ m1_inv.astype(np.int64)) % 2
+        n = self.n_modes
+        omega = np.zeros((2 * n, 2 * n), dtype=np.int64)
+        omega[:n, n:] = np.eye(n, dtype=np.int64)
+        omega[n:, :n] = np.eye(n, dtype=np.int64)
+        symplectic = np.array_equal((S.T @ omega @ S) % 2, omega)
+        return bool(symplectic), (S.astype(np.uint8) if symplectic else None)
 
 
 def get_encoding(encoding_type: Union[EncodingType, str], n_modes: int) -> FermionToQubitEncoding:
@@ -818,43 +808,56 @@ def clifford_unitary_from_cnot_network(
     return U
 
 
+def _gf2_inverse(M: np.ndarray) -> Optional[np.ndarray]:
+    """Inverse of a square GF(2) matrix (None if singular)."""
+    n = M.shape[0]
+    A = np.concatenate([M.astype(np.uint8) % 2, np.eye(n, dtype=np.uint8)], axis=1)
+    row = 0
+    for col in range(n):
+        pivot = next((r for r in range(row, n) if A[r, col]), None)
+        if pivot is None:
+            return None
+        if pivot != row:
+            A[[row, pivot]] = A[[pivot, row]]
+        for r in range(n):
+            if r != row and A[r, col]:
+                A[r] ^= A[row]
+        row += 1
+    return A[:, n:]
+
+
 def verify_lemma1_invariance(
     encoding_family: EncodingFamily,
     dla_generators: List[PauliString],
-    state: np.ndarray,
-) -> Dict[str, bool]:
+    state: Optional[np.ndarray] = None,
+) -> Dict[str, Optional[bool]]:
     """
-    Verify Lemma 1 invariance properties across all encodings.
+    DLA half of Lemma 1, checked with the EXACT symplectic maps relating
+    Jordan-Wigner (the encoding of ``dla_generators``) to every other standard
+    encoding (``EncodingFamily.verify_gauge_equivalence``).
 
-    Lemma 1: DLA dimension and M₂ are invariant under encoding change.
+    The M2 half is not checkable from Pauli generators alone (it needs the
+    state); use ``VQACircuit.verify_gauge_invariance``, which rebuilds the
+    circuit natively in each encoding and compares both dim(g) and M2.
+    ``m2_invariant`` is therefore reported as ``None`` here.
     """
-    results = {
-        "dla_dim_invariant": True,
-        "m2_invariant": True,
-    }
-
-    base_enc = encoding_family.get(EncodingType.JORDAN_WIGNER)
-
-    # Check DLA dimension invariance
+    results: Dict[str, Optional[bool]] = {"dla_dim_invariant": True, "m2_invariant": None}
     base_dla_dim = compute_dla_dimension_from_paulis(dla_generators)
-
+    n = encoding_family.n_modes
     for enc_type in EncodingType:
         if enc_type == EncodingType.JORDAN_WIGNER:
             continue
-        enc = encoding_family.get(enc_type)
-        # Transform generators by Clifford conjugation
-        clifford = CliffordUnitary.from_cnot_network(
-            encoding_family.n_modes, enc.get_cnot_network()
-        )
-        transformed_gens = [clifford.conjugate_pauli(g) for g in dla_generators]
-        dim = compute_dla_dimension_from_paulis(transformed_gens)
-        if dim != base_dla_dim:
+        ok, S = encoding_family.verify_gauge_equivalence(EncodingType.JORDAN_WIGNER, enc_type)
+        if not ok:
             results["dla_dim_invariant"] = False
             break
-
-    # Check M₂ invariance (simplified - would need full statevector)
-    # M₂(C|ψ⟩) = M₂(|ψ⟩) for any Clifford C
-
+        transformed = []
+        for g in dla_generators:
+            v = (S.astype(np.int64) @ g.to_symplectic().astype(np.int64)) % 2
+            transformed.append(PauliString(v[:n].astype(np.uint8), v[n:].astype(np.uint8)))
+        if compute_dla_dimension_from_paulis(transformed) != base_dla_dim:
+            results["dla_dim_invariant"] = False
+            break
     return results
 
 

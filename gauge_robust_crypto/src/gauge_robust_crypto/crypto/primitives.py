@@ -1,25 +1,34 @@
 """
-Quantum Cryptographic Primitives for Gauge-Robust Quantum Cryptography.
+Legacy quantum cryptographic primitives (kept for API stability).
 
-This module implements:
-1. A one-way construction (``QuantumComputableOWF``) evaluating a gauge-robust
-   VQA circuit on classical input and measuring a classical output.
-2. Pseudorandom Unitaries (PRUs) with Gauge-Robustness
+The constructions with actual security statements live in
+``crypto.puzzles`` (research document Version 5.0, Sections 4 and 7.2):
 
-Security framing (v4.0): the primary target primitive for (1) is a **one-way
-puzzle** in the sense of Khurana & Tomer ("Founding Quantum Cryptography on
-Quantum Advantage," arXiv:2409.15248, STOC 2025) — find *any* valid key
-reproducing the recorded output(s), not necessarily the original one — whose
-hardness is grounded in the same worst-case-hardness-of-approximate-sampling
-paradigm as this package's gauge floor (Proposition 1). Kretschmer, Qian & Tal's
-quantum-computable one-way function (QC-OWF, STOC 2025) is a strictly stronger,
-single-preimage primitive; it remains a legitimate related definition, but its
-existence proof is oracle-relativized and supplies no reduction technique this
-module's security argument relies on. See the research document
-(``gauge_robust_quantum_crypto_finalized.md``, §4.2) for the full discussion.
-The class name ``QuantumComputableOWF`` is retained for API stability; it
-should be read as implementing the one-way-puzzle security game described
-there, not the single-preimage QC-OWF game.
+* ``XHOGPuzzle`` -- classically-secure one-way puzzle / inefficient-verifier
+  proof of quantumness with PROVEN correctness and classical security
+  reducing to XQUATH;
+* the Khurana-Tomer (arXiv:2409.15248) route: one-way puzzles secure against
+  quantum adversaries under one average-case hardness conjecture (AH), via the
+  derived distribution of KT Theorem 5.1 (``kt_theorem51_sample``);
+  ``NextBitPuzzle`` is the simpler native variant (security from Conjecture NAH).
+
+The two classes below predate that repair and should NOT be read as secure
+constructions:
+
+1. ``QuantumComputableOWF`` measures one output of a VQA circuit. Its
+   original "gauge-floor" security argument was invalid: Proposition 1 of the
+   encoding-gauge paper is an UPPER bound on the cost of the known classical
+   simulators (Lie-algebraic, stabilizer-rank), i.e. large dim(g) and M2 are
+   necessary for hardness, not sufficient. ``get_security_parameters``
+   therefore reports that quantity as a *simulation barrier* diagnostic and
+   no security bits.
+2. ``GaugeRobustPRU`` keys a Family-B circuit with PRF-derived angles. An
+   approximate 2-design is NOT a PRU (the Clifford group is a 3-design yet
+   efficiently distinguishable from Haar), so PRU security is a conjecture
+   (research document Sec. 7.3, Conjecture PRU). "Gauge-robustness" -- security
+   when the distinguisher queries C U_k C^dag for an efficient Clifford C -- is
+   implied by ordinary PRU security for every PRU, since the distinguisher can
+   apply C itself; it is not an additional property of this construction.
 """
 
 from __future__ import annotations
@@ -60,31 +69,31 @@ class SecurityGame(Enum):
 
 @dataclass
 class QCParameters:
-    """Parameters for one-way-puzzle / QC security.
+    """Diagnostics for the legacy ``QuantumComputableOWF`` (NOT security levels).
 
-    ``quantum_security_applicable`` / ``quantum_security_bits`` report whether
-    the *necessary DLA precondition* for the quantum-adversary argument is met
-    (full su(2^n)), NOT that quantum-adversary security is proven. The
-    2-design/unitary-inversion argument requires the family to approximate a
-    Haar-random unitary on the *whole* Hilbert space, which a symmetry-
-    restricted DLA (e.g. Fermi-Hubbard HVA) provably cannot do (see
-    ``FermiHubbardHVA.symmetry_dla_upper_bound``); reaching full su(2^n) is
-    necessary but, on its own, not sufficient — the full quantum-adversary
-    claim additionally rests on an anticoncentration property that is an open
-    item in the research document (Section 11.1). Treat a True value as "the
-    circuit clears the DLA bar for quantum security," not "quantum security
-    established."
+    * ``simulation_barrier_bits`` = floor(log2 min(dim g, 2^floor(M2))): the log
+      of the cost scale of the two KNOWN classical simulators (Lie-algebraic,
+      stabilizer-rank). By Proposition 1 this is an upper bound on what those
+      simulators need, i.e. a necessary-condition filter ("not killed by the
+      known methods, in any encoding"), never a lower bound on all attacks.
+    * ``classical_security_bits`` / ``quantum_security_bits`` are always None:
+      no unconditional bit-security estimate exists for this construction.
+      Conditional security statements are in ``crypto.puzzles``.
+    * ``quantum_security_applicable`` (kept for API stability) only records
+      that the full-DLA / universality precondition holds; it does not
+      establish security.
     """
 
     security_parameter: int  # n
-    classical_security_bits: int
-    quantum_security_bits: Optional[int]
+    simulation_barrier_bits: int
     n_qubits: int
     n_layers: int
     dla_dimension: int
     m2_value: float
     quantum_security_applicable: bool = False
     encoding: EncodingType = EncodingType.JORDAN_WIGNER
+    classical_security_bits: Optional[int] = None
+    quantum_security_bits: Optional[int] = None
 
 
 @dataclass
@@ -141,38 +150,46 @@ class PseudorandomFunction:
                 bits.append((byte >> i) & 1)
         return np.array(bits, dtype=np.uint8)
 
-    def evaluate_to_params(self, input_data: bytes, n_params: int, param_range: float = 2 * np.pi) -> np.ndarray:
-        """Evaluate PRF to continuous parameters in [0, param_range]."""
-        bits = self.evaluate(input_data, n_params * 32)
+    def evaluate_to_params(
+        self,
+        input_data: bytes,
+        n_params: int,
+        param_range: float = 2 * np.pi,
+        angle_bits: int = 32,
+    ) -> np.ndarray:
+        """Evaluate the PRF to angles on the grid {param_range * k / 2^angle_bits}.
+
+        ``angle_bits`` <= 3 is rejected for rotation angles (param_range = 2 pi):
+        the grid {k pi/4} contains only Clifford rotations exp(-i phi P), so the
+        keyed circuits would be classically simulable (research document
+        Sec. 7.2, corrected Lemma D3).
+        """
+        if angle_bits <= 3 and np.isclose(param_range, 2 * np.pi):
+            raise ValueError("angle grids with <= 3 bits contain only Clifford rotations")
+        bits = self.evaluate(input_data, n_params * angle_bits)
         params = []
         for i in range(n_params):
-            param_bits = bits[i * 32 : (i + 1) * 32]
-            value = sum(int(b) << j for j, b in enumerate(param_bits)) / (2**32)
+            param_bits = bits[i * angle_bits : (i + 1) * angle_bits]
+            value = sum(int(b) << j for j, b in enumerate(param_bits)) / (2 ** angle_bits)
             params.append(value * param_range)
         return np.array(params)
 
 
 class QuantumComputableOWF:
     """
-    Quantum-Computable One-Way Function (QC-OWF) from gauge-invariant VQA circuits.
+    LEGACY single-output measurement function (kept for API stability; see the
+    module docstring and ``crypto.puzzles`` for the repaired constructions).
 
     Construction:
-    fₙ(x, θ) = measure(U(θ) |ψ_ref(x)⟩) in computational basis
+    fₙ(x, θ) = measure(U(θ) |ψ_ref(x)⟩) in computational basis, θ = PRF(x)
 
-    Where:
-    - x ∈ {0,1}^{p(n)}: Classical input encoding reference state and circuit parameters
-    - θ ∈ [0, 2π]^{q(n)}: Circuit parameters (can be derived from x via PRF)
-    - U(θ): VQA circuit with gauge-invariant hardness (large DLA dim, large M₂)
-    - Output: Measurement outcome m ∈ {0,1}ⁿ
-
-    Security (v4.0 framing — see module docstring):
-    - Classical adversary: blocked by the gauge floor (Prop 1 of the encoding gauge
-      paper), under the one-way-puzzle "find any valid key" security game.
-    - Quantum adversary: conjectured blocked via the Khurana-Tomer P^#P-hardness /
-      anticoncentration route for circuits reaching the full dim(g)=su(2^n)
-      (Family B); this precondition is verified for the DLA but the
-      anticoncentration property itself is not yet established (open item,
-      see the research document's Section 11.1).
+    Known problems with reading this as a one-way puzzle (research document
+    Sec. 7.2): (a) with a single recorded sample, re-running the honest key
+    reproduces it only with probability sum_x p(x)^2 ~ 2/2^n, so correctness
+    fails; (b) if θ is not tied to x, the identity key (θ = 0) with
+    |ψ_ref⟩ = |m⟩ trivially verifies; (c) the original classical-security
+    argument used the gauge floor (an upper bound on known simulators) as a
+    lower bound on all attacks. ``XHOGPuzzle`` and ``NextBitPuzzle`` fix (a)-(c).
     """
 
     def __init__(
@@ -341,43 +358,44 @@ class QuantumComputableOWF:
         )
 
     def get_security_parameters(self) -> QCParameters:
-        """Get estimated security parameters.
+        """Diagnostics (not security levels): see ``QCParameters``.
 
-        Classical security follows from the gauge floor regardless of whether
-        dim(g) is the full su(2^n). Quantum security (2-design/unitary-
-        inversion) additionally requires dim(g) = su(2^n); when it does not
-        (e.g. Fermi-Hubbard HVA, symmetry-restricted by construction), we
-        report quantum_security_bits=None rather than a number the
-        construction does not support.
+        ``simulation_barrier_bits`` is the log of min(dim g, 2^floor(M2)) -- the
+        cost scale of the two known simulators -- and both security-bit fields
+        are None, because no unconditional estimate exists (the former
+        "2-design inversion bound" n/2 had no derivation for an adversary that
+        knows the circuit family).
         """
-        classical_cost = min(self.dla_dim, 2 ** int(self.m2_value))
-        classical_bits = int(np.log2(classical_cost)) if classical_cost > 0 else 0
-
-        quantum_applicable = self.is_full_su
-        quantum_bits = self.n_qubits // 2 if quantum_applicable else None  # Ω(2^{n/2}) query lower bound
+        barrier = min(self.dla_dim, 2 ** int(self.m2_value))
+        barrier_bits = int(np.log2(barrier)) if barrier > 0 else 0
 
         return QCParameters(
             security_parameter=self.n,
-            classical_security_bits=classical_bits,
-            quantum_security_bits=quantum_bits,
+            simulation_barrier_bits=barrier_bits,
             n_qubits=self.n_qubits,
             n_layers=self.circuit.n_layers,
             dla_dimension=self.dla_dim,
             m2_value=self.m2_value,
-            quantum_security_applicable=quantum_applicable,
+            quantum_security_applicable=self.is_full_su,
             encoding=self.circuit.encoding_type,
         )
 
 
 class GaugeRobustPRU:
     """
-    Pseudorandom Unitary (PRU) with Gauge-Robustness.
+    CANDIDATE pseudorandom unitary (security is conjectural).
 
     Construction:
-    U_k = U(θ_k) where θ_k = F(k, ·) for quantum-secure PRF F
+    U_k = U(θ_k) where θ_k = F(k, ·) for a quantum-secure PRF F
 
-    Gauge-robustness: For any encoding E' related to E by Clifford C,
-    the adversary querying C U_k C† still cannot distinguish from Haar-random.
+    Status (research document Sec. 7.3): full DLA plus sufficient depth make the
+    ensemble an approximate 2-design (diagonal-sector theory, D1-D4'), but a
+    2-design is not a PRU; PRU security of this family is Conjecture PRU. PRUs
+    are known to exist from quantum-secure OWFs (Ma & Huang, arXiv:2410.10116),
+    which the PRF already assumes, so this class is a structured candidate, not
+    a new existence result. Re-encoding robustness (querying C U_k C^dag for an
+    efficient Clifford C) follows from PRU security by a trivial reduction for
+    any PRU and is not an extra property.
     """
 
     def __init__(
@@ -462,10 +480,11 @@ class GaugeRobustPRU:
         key = secrets.token_bytes(self.key_length // 8)
         U_real = self.sample_unitary(key)
 
-        # Ideal world: Haar-random unitary
-        # For simulation, we use a random unitary from Haar measure
-        dim = 2**self.n_qubits
-        U_ideal, _ = np.linalg.qr(np.random.randn(dim, dim) + 1j * np.random.randn(dim, dim))
+        # Ideal world: Haar-random unitary (QR with the R-diagonal phase fix;
+        # a bare QR of a Ginibre matrix is NOT Haar-distributed)
+        from ..utils.helpers import haar_random_unitary
+
+        U_ideal = haar_random_unitary(self.n_qubits)
 
         # Simulate distinguisher queries (classical simulation of quantum queries)
         # In real security game, distinguisher is quantum and makes superposition queries
@@ -491,40 +510,37 @@ class GaugeRobustPRU:
         self, distinguisher: Callable[[np.ndarray, EncodingType], bool], n_queries: int = 100
     ) -> SecurityResult:
         """
-        Gauge-robustness security game.
+        Re-encoding game: the distinguisher chooses an encoding E' and queries
+        C_E' U_k C_E'^dag (C_E' = the CNOT-network Clifford relating E' to JW);
+        the ideal world is C_E' H C_E'^dag for a Haar-random H (itself Haar).
 
-        Distinguisher can choose an encoding E' and gets oracle access to C_E' U_k C_E'†
-        where C_E' is the Clifford relating E' to the canonical encoding.
-
-        Args:
-            distinguisher: Algorithm taking (unitary, encoding) and returning guess
-            n_queries: Number of queries
+        This game is implied by the standard PRU game for ANY PRU: a reduction
+        given oracle U simulates C U C^dag by applying the efficient Clifford
+        C^dag before and C after each query. It is kept as an executable
+        illustration, not as evidence of an extra security property.
 
         Returns:
-            SecurityResult with gauge-robust advantage
+            SecurityResult with the largest empirical advantage over encodings
         """
+        from ..utils.helpers import haar_random_unitary
+
         key = secrets.token_bytes(self.key_length // 8)
         U_base = self.sample_unitary(key)
 
-        # Test against multiple encodings
         encodings = [EncodingType.JORDAN_WIGNER, EncodingType.BRAVYI_KITAEV, EncodingType.PARITY]
         family = EncodingFamily(self.n_qubits)
 
         max_advantage = 0.0
         for enc_type in encodings:
-            enc = family.get(enc_type)
-            cnot_network = enc.get_cnot_network()
-
-            # Build the dense Clifford for this encoding and query the re-encoded
-            # unitary C U_k C† (the gauge attack the distinguisher would mount).
-            C = clifford_unitary_from_cnot_network(self.n_qubits, cnot_network)
-            U_encoded = C @ U_base @ C.conj().T
-
-            # Distinguisher gets to query U_encoded
-            real_accept = sum(distinguisher(U_encoded, enc_type) for _ in range(n_queries)) / n_queries
-            ideal_accept = 0.5  # Haar-random baseline
-            advantage = abs(real_accept - ideal_accept)
-            max_advantage = max(max_advantage, advantage)
+            C = clifford_unitary_from_cnot_network(
+                self.n_qubits, family.get(enc_type).get_cnot_network()
+            )
+            U_real = C @ U_base @ C.conj().T
+            H = haar_random_unitary(self.n_qubits)
+            U_ideal = C @ H @ C.conj().T
+            real_accept = sum(distinguisher(U_real, enc_type) for _ in range(n_queries)) / n_queries
+            ideal_accept = sum(distinguisher(U_ideal, enc_type) for _ in range(n_queries)) / n_queries
+            max_advantage = max(max_advantage, abs(real_accept - ideal_accept))
 
         return SecurityResult(
             game=SecurityGame.GAUGE_ROBUST_PRP,
@@ -544,7 +560,8 @@ class GaugeRobustPRU:
             "has_sufficient_depth": self.has_sufficient_depth,
             "is_2_design_depth": self.is_2_design_depth,
             "required_depth": self.required_depth_for_2_design,
-            "gauge_robust": True,
+            "security": "conjectural (research document Sec. 7.3, Conjecture PRU)",
+            "reencoding_robustness": "implied by PRU security for every PRU (trivial reduction)",
         }
 
 
@@ -553,20 +570,16 @@ def estimate_security_parameters(
     reference_state: np.ndarray,
 ) -> Dict[str, Any]:
     """
-    Estimate security parameters for a given circuit.
+    Necessary-condition diagnostics for a circuit (NOT security estimates).
 
-    The classical (gauge-floor) estimate only requires dim(g) and M2 to be
-    large; it applies regardless of whether dim(g) reaches the full su(2^n).
-    The quantum (2-design / unitary-inversion) estimate is only meaningful
-    when the circuit's DLA reaches the full su(2^n) -- a necessary
-    precondition for the circuit family to approximate a Haar-random design
-    on the whole Hilbert space (see Fermi-Hubbard HVA, which is PROVABLY
-    confined to a symmetry sector and can never satisfy this: quantum security
-    is reported as not applicable for such circuits, rather than silently
-    stating a number that would not be justified).
-
-    Returns:
-        Dictionary with classical and quantum security estimates
+    ``simulation_barrier_bits`` = log2 min(dim g, 2^floor(M2)) is the log of the
+    cost scale of the two KNOWN classical simulators. Proposition 1 makes this
+    an upper bound on what those simulators need -- large values are necessary
+    for hardness ("not killed by the known methods, in any encoding"), not
+    sufficient. ``full_su`` records the universality precondition used by the
+    worst-case hardness argument (research document Sec. 7.7). The security-bit
+    fields are None: conditional security statements live in
+    ``crypto.puzzles``.
     """
     dla_dim = circuit.compute_dla_dimension()
     full_su = dla_dim == 4**circuit.n_qubits - 1
@@ -574,26 +587,19 @@ def estimate_security_parameters(
     output_state = circuit.apply_to_state(reference_state)
     m2 = compute_m2(output_state, circuit.n_qubits)
 
-    # Classical security: gauge floor bound (applies regardless of full_su).
-    classical_cost = min(dla_dim, 2**int(m2))
-    classical_bits = int(np.log2(classical_cost)) if classical_cost > 0 else 0
-
-    # Quantum security: 2-design inversion bound. Only claimed when dim(g)
-    # reaches the full su(2^n) -- otherwise the circuit is confined to a
-    # symmetry sector and cannot approximate a full-space Haar design.
-    quantum_security_applicable = full_su
-    quantum_bits = circuit.n_qubits // 2 if quantum_security_applicable else None
+    barrier = min(dla_dim, 2**int(m2))
+    barrier_bits = int(np.log2(barrier)) if barrier > 0 else 0
 
     return {
         "n_qubits": circuit.n_qubits,
         "dla_dimension": dla_dim,
         "full_su": full_su,
         "m2_value": m2,
-        "classical_security_bits": classical_bits,
-        "quantum_security_applicable": quantum_security_applicable,
-        "quantum_security_bits": quantum_bits,
-        "gauge_floor": classical_cost,
-        "inversion_bound": 2**quantum_bits if quantum_bits is not None else None,
+        "simulation_barrier_bits": barrier_bits,
+        "simulation_barrier": barrier,
+        "classical_security_bits": None,
+        "quantum_security_applicable": full_su,
+        "quantum_security_bits": None,
     }
 
 

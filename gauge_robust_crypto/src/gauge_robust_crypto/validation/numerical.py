@@ -41,12 +41,11 @@ from ..circuits import (
 # parameters are extrapolated, not brute-forced.
 #
 # This is deliberately conservative (n=6, i.e. n_sites<=3 for Fermi-Hubbard):
-# the CORRECT Hubbard DLA requires the grouped-generator (PauliSum) closure,
-# which is far more expensive than the single-Pauli closure used for the
-# random k-local family -- measured runtimes: n=4 ~0.1s, n=6 ~50s, n=8 >900s
-# (still climbing when capped). Raise this only if you are prepared for
-# minutes-to-hours of runtime at n=8+; the random k-local family alone is
-# cheap up to much larger n if you want to push that family further.
+# the generic grouped-generator (PauliSum) closure used by these analyzers takes
+# ~50 s at n=6. For the exact n=8 Fermi-Hubbard DLA use
+# FermiHubbardHVA.compute_dla_dimension_charge_sector (~3 min); the random
+# k-local family is cheap to much larger n, and the cryptographic sampling
+# families (crypto.puzzles) use the O(2^n)-per-gate statevector kernels.
 MAX_EXACT_QUBITS = 6
 
 
@@ -132,12 +131,16 @@ class GaugeInvarianceValidator:
             "variance": np.var(dla_dims) if len(dla_dims) > 1 else 0,
         }
 
-        # M₂ may have small numerical differences
-        m2_rounded = [round(v, 10) for v in m2_vals]
+        # M₂ is computed from circuits rebuilt natively in each encoding, so it
+        # agrees to floating-point precision (not bit-for-bit)
+        max_diff = max(m2_vals) - min(m2_vals) if m2_vals else 0.0
         results["invariance"]["m2"] = {
-            "invariant": len(set(m2_rounded)) == 1,
+            "invariant": max_diff < 1e-8,
             "values": m2_vals,
-            "max_diff": max(m2_vals) - min(m2_vals) if m2_vals else 0,
+            "max_diff": max_diff,
+        }
+        results["max_pauli_weight"] = {
+            enc_type.value: gauge_results[enc_type]["max_weight"] for enc_type in encodings
         }
 
         return results
@@ -304,12 +307,15 @@ class M2ScalingAnalyzer:
 
 class SecurityParameterEstimator:
     """
-    Estimate concrete security parameters for circuit families.
+    Necessary-condition diagnostics across system sizes (name kept for API
+    stability; these are NOT security levels).
 
-    Computes:
-    - Classical security from gauge floor (DLA dim, M₂)
-    - Quantum security from 2-design inversion bound
-    - Required n for target security levels
+    Computes the *simulation barrier* log2 min(dim g, 2^floor(M2)) -- the cost
+    scale of the two known classical simulators (Lie-algebraic,
+    stabilizer-rank). Proposition 1 makes large values necessary for hardness,
+    not sufficient. No unconditional bit-security estimate exists; the
+    conditional security statements of the repaired crypto layer are in
+    ``crypto.puzzles`` (research document Sec. 7.2).
     """
 
     SECURITY_LEVELS = [64, 128, 192, 256]
@@ -338,26 +344,10 @@ class SecurityParameterEstimator:
             # (GaugeInvarianceValidator / run_full_validation) at a fixed size.
             analysis = analyze_circuit_family(circuit, reference_state, check_gauge_invariance=False)
 
-            # Estimate required n for target security levels
             dla_dim = analysis["dla_dimension"]
             m2 = analysis["m2_output"]
-            classical_cost = min(dla_dim, 2**int(m2))
-
-            # Classical security (applies regardless of full_su)
-            classical_bits = int(np.log2(classical_cost)) if classical_cost > 0 else 0
-
-            # Quantum security: only claimed when dim(g) reaches the full
-            # su(2^n) -- a symmetry-restricted circuit (e.g. Fermi-Hubbard HVA)
-            # cannot approximate a full-space Haar design at any depth.
-            quantum_applicable = analysis["is_full_su"]
-            quantum_bits = circuit.n_qubits // 2 if quantum_applicable else None
-
-            # Required qubits for each security level (only meaningful when a
-            # full-su(2^n) family is assumed to be used)
-            required_qubits = {}
-            for level in self.SECURITY_LEVELS:
-                required_qubits[f"classical_{level}bit"] = max(2 * level, int(2**level))  # Approximate
-                required_qubits[f"quantum_{level}bit"] = 2 * level
+            barrier = min(dla_dim, 2**int(m2))
+            barrier_bits = int(np.log2(barrier)) if barrier > 0 else 0
 
             result = {
                 "n_sites": n_sites,
@@ -365,19 +355,22 @@ class SecurityParameterEstimator:
                 "n_layers": n_layers,
                 "dla_dimension": dla_dim,
                 "m2_value": m2,
-                "classical_security_bits": classical_bits,
-                "quantum_security_applicable": quantum_applicable,
-                "quantum_security_bits": quantum_bits,
-                "classical_cost_estimate": int(classical_cost),
-                "quantum_inversion_bound": 2**quantum_bits if quantum_bits is not None else None,
-                "required_qubits": required_qubits,
+                "simulation_barrier_bits": barrier_bits,
+                "simulation_barrier": int(barrier),
+                # kept for API stability: no unconditional estimates exist
+                "classical_security_bits": None,
+                "quantum_security_bits": None,
+                "quantum_security_applicable": analysis["is_full_su"],
                 "is_full_su": analysis["is_full_su"],
                 "gauge_invariant": analysis["gauge_invariant_dla"] and analysis["gauge_invariant_m2"],
             }
             results.append(result)
 
-            qbits_str = str(quantum_bits) if quantum_bits is not None else "N/A (not full su(2^n))"
-            print(f"n={circuit.n_qubits}: Classical {classical_bits} bits, Quantum {qbits_str}")
+            print(
+                f"n={circuit.n_qubits}: simulation barrier {barrier_bits} bits "
+                f"(dim g = {dla_dim}, M2 = {m2:.3f}; necessary-condition diagnostic, "
+                f"not a security level), full su(2^n): {analysis['is_full_su']}"
+            )
 
         return results
 
@@ -388,15 +381,14 @@ class SecurityParameterEstimator:
         max_sites: int = MAX_EXACT_QUBITS // 2,
     ) -> Dict[str, int]:
         """
-        Find minimum system size (within the exactly-simulable range) to achieve
-        the target security level.
-
-        Note: exact simulation only reaches ~MAX_EXACT_QUBITS qubits, far below
-        cryptographic sizes, so this typically returns -1 (target not reached in
-        range). It is a sanity scan, not a route to cryptographic parameters.
+        Smallest system size (within the exactly-simulable range) whose
+        simulation barrier reaches ``target_classical_bits`` -- a scan of the
+        necessary-condition diagnostic, not of security. ``min_qubits_quantum``
+        is always -1: no unconditional quantum bit-security estimate exists
+        (``target_quantum_bits`` is accepted for API stability only).
 
         Returns:
-            Dictionary with minimum qubits for classical and quantum security
+            Dictionary with the minimum qubit counts (-1 = not reached)
         """
         min_classical = None
         min_quantum = None
@@ -413,17 +405,11 @@ class SecurityParameterEstimator:
 
             dla_dim = analysis["dla_dimension"]
             m2 = analysis["m2_output"]
-            classical_cost = min(dla_dim, 2**int(m2))
-            classical_bits = int(np.log2(classical_cost)) if classical_cost > 0 else 0
-            # Quantum security only applies when dim(g) = su(2^n) (see estimate_for_sizes).
-            quantum_bits = circuit.n_qubits // 2 if analysis["is_full_su"] else None
+            barrier = min(dla_dim, 2**int(m2))
+            barrier_bits = int(np.log2(barrier)) if barrier > 0 else 0
 
-            if min_classical is None and classical_bits >= target_classical_bits:
+            if min_classical is None and barrier_bits >= target_classical_bits:
                 min_classical = circuit.n_qubits
-            if min_quantum is None and quantum_bits is not None and quantum_bits >= target_quantum_bits:
-                min_quantum = circuit.n_qubits
-
-            if min_classical is not None and min_quantum is not None:
                 break
 
         return {
@@ -549,8 +535,8 @@ class NumericalValidator:
             "max_dla_ratio": max([r.get("ratio", 0) for r in dla_results if "ratio" in r]) if dla_results else 0,
             "max_m2_ratio": max([r["ratio_to_max"] for r in m2_results]) if m2_results else 0,
             "achieves_full_su": any(r.get("is_full_su", False) for r in dla_results),
-            "security_128_classical_qubits": report["security_parameters"]["minimum_qubits"]["min_qubits_classical"],
-            "security_128_quantum_qubits": report["security_parameters"]["minimum_qubits"]["min_qubits_quantum"],
+            # necessary-condition diagnostic only (-1 = not reached in the exact range)
+            "simulation_barrier_128bit_qubits": report["security_parameters"]["minimum_qubits"]["min_qubits_classical"],
         }
 
         print("\n" + "=" * 60)
@@ -630,13 +616,10 @@ def compare_encodings(
     """
     Compare resource invariance of a circuit across all standard encodings.
 
-    dim(g) and M2 (gauge-INVARIANT) are obtained via
-    ``circuit.verify_gauge_invariance()``, the single correct source for that
-    check (it dispatches to exact dense conjugation for grouped generators,
-    e.g. Fermi-Hubbard HVA, and fast symbolic conjugation otherwise). Pauli
-    weight (gauge-COVARIANT -- expected to differ across encodings) is
-    computed separately, per grouped generator, as the max weight among its
-    constituent Pauli terms.
+    The circuit is rebuilt natively in each encoding (``verify_gauge_invariance``):
+    dim(g) and M2 (gauge-INVARIANT) must agree; Pauli weight (gauge-COVARIANT)
+    is reported per grouped generator, as the max weight among its Pauli
+    terms in THAT encoding's own generators.
 
     Returns detailed comparison table.
     """
@@ -647,38 +630,21 @@ def compare_encodings(
         EncodingType.TERNARY_TREE,
     ]
 
-    n_qubits = circuit.n_qubits
-    family = EncodingFamily(n_qubits)
-
-    gauge_results = circuit.verify_gauge_invariance(reference_state, encodings)
-
-    # Canonical (Jordan-Wigner) grouped generators, for the (covariant) weight
-    # comparison. Support-only conjugation is fine for weight regardless of
-    # any relative-sign subtlety in grouped generators (weight ignores sign).
-    orig_encoding, orig_encoding_type = circuit.encoding, circuit.encoding_type
-    circuit.encoding, circuit.encoding_type = JordanWignerEncoding(n_qubits), EncodingType.JORDAN_WIGNER
-    base_grouped = circuit.build_grouped_generators()
-    circuit.encoding, circuit.encoding_type = orig_encoding, orig_encoding_type
+    parameters = np.random.uniform(0, 2 * np.pi, size=circuit.get_parameter_count())
+    gauge_results = circuit.verify_gauge_invariance(reference_state, encodings, parameters)
 
     comparison = {}
     for enc_type in encodings:
-        cnot_network = family.get(enc_type).get_cnot_network()
-        clifford = CliffordUnitary.from_cnot_network(n_qubits, cnot_network)
-
-        weights = []
-        for g in base_grouped:
-            term_weights = [
-                clifford.conjugate_pauli(_unpack_pauli(x, z, n_qubits)).weight()
-                for (x, z) in g.keys()
-            ]
-            weights.append(max(term_weights) if term_weights else 0)
-
+        grouped = circuit._rebuild_with_encoding(enc_type).build_grouped_generators()
+        weights = [
+            max(bin(x | z).count("1") for (x, z) in g.keys()) if g else 0 for g in grouped
+        ]
         comparison[enc_type.value] = {
             "dla_dimension": gauge_results[enc_type]["dla_dim"],
             "m2_value": gauge_results[enc_type]["m2"],
             "avg_pauli_weight": float(np.mean(weights)) if weights else 0,
             "max_pauli_weight": max(weights) if weights else 0,
-            "generator_count": len(base_grouped),
+            "generator_count": len(grouped),
         }
 
     # Check invariance
@@ -687,7 +653,7 @@ def compare_encodings(
 
     comparison["invariance_check"] = {
         "dla_invariant": len(set(dla_dims)) == 1,
-        "m2_invariant": len(set([round(v, 10) for v in m2_vals])) == 1,
+        "m2_invariant": (max(m2_vals) - min(m2_vals)) < 1e-8,
         "dla_values": dla_dims,
         "m2_values": m2_vals,
     }

@@ -341,12 +341,16 @@ def estimate_classical_simulation_cost(
     n_qubits: int,
 ) -> Dict[str, float]:
     """
-    Estimate classical simulation cost using gauge floor bound.
+    Cost scales of the KNOWN classical simulators (Pauli propagation,
+    Lie-algebraic, stabilizer-rank).
 
-    Cost* = min(n^{O(W)}, poly(dim(𝔤)), 2^{O(M₂)})
-
-    For gauge-invariant resources:
-    Cost* ≥ min(poly(dim(𝔤)), 2^{O(M₂)})
+    Proposition 1 of the encoding-gauge paper: the encoding-optimised cost of
+    these methods is cost* <= min(n^{O(W)}, poly(dim g), 2^{O(M2)}), and
+    min(poly(dim g), 2^{O(M2)}) is the encoding-INDEPENDENT part of that upper
+    bound. Large dim g and M2 are therefore NECESSARY for classical hardness
+    (otherwise one of these simulators is efficient in every encoding) but NOT
+    sufficient -- other algorithms (tensor networks, ...) are not covered. The
+    "*_bits" entries below are diagnostics of this filter, not security levels.
     """
     # Lie-algebraic simulation cost
     lie_cost = dla_dim**2  # poly(dim(𝔤)) with degree ~2
@@ -366,7 +370,7 @@ def estimate_classical_simulation_cost(
         "pauli_weight_cost": float(pauli_cost),
         "gauge_floor_cost": float(gauge_floor),
         "gauge_floor_bits": float(np.log2(gauge_floor)) if gauge_floor > 0 else 0,
-        "classical_security_bits": float(np.log2(gauge_floor)) if gauge_floor > 0 else 0,
+        "simulation_barrier_bits": float(np.log2(gauge_floor)) if gauge_floor > 0 else 0,
     }
 
 
@@ -375,20 +379,18 @@ def security_parameter_table(
     dla_dims: Dict[int, int],
     m2_values: Dict[int, float],
 ) -> str:
-    """Generate security parameter table as markdown."""
+    """Markdown table of the necessary-condition diagnostics (simulation
+    barrier of the known simulators). No security levels are reported: none
+    follow from dim(g) and M2 alone (see ``estimate_classical_simulation_cost``)."""
     lines = [
-        "| n_qubits | DLA Dimension | M₂ | Classical Cost (bits) | Quantum Cost (bits) |",
-        "|---|---|---|---|---|",
+        "| n_qubits | DLA Dimension | M₂ | Simulation barrier (bits, necessary condition) |",
+        "|---|---|---|---|",
     ]
 
     for n in n_qubits_range:
         dla = dla_dims.get(n, 0)
         m2 = m2_values.get(n, 0.0)
-
         cost = estimate_classical_simulation_cost(dla, m2, n)
-        classical_bits = cost["classical_security_bits"]
-        quantum_bits = n // 2  # Ω(2^{n/2}) inversion bound
-
-        lines.append(f"| {n} | {dla} | {m2:.2f} | {classical_bits:.1f} | {quantum_bits} |")
+        lines.append(f"| {n} | {dla} | {m2:.2f} | {cost['simulation_barrier_bits']:.1f} |")
 
     return "\n".join(lines)

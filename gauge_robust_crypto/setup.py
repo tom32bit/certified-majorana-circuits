@@ -31,10 +31,10 @@ setup(
     version="0.1.0",
     author="Abdullah Al Shafin, S.M. Yousuf Iqbal Tomal",
     author_email="abdullah.alshafin@bracu.ac.bd",
-    description="Gauge-Robust Quantum Cryptography: One-Way Functions and Pseudorandom Unitaries from Encoding-Invariant Quantum Resources",
+    description="Certified Majorana random circuits: universality, anticoncentration and one-way puzzles (reference implementation)",
     long_description=long_description,
     long_description_content_type="text/markdown",
-    url="https://github.com/yourusername/gauge-robust-quantum-crypto",
+    url="https://github.com/tom32bit/Gauge-Robust-Quantum-Cryptography",
     packages=find_packages(where="src"),
     package_dir={"": "src"},
     classifiers=[
@@ -58,16 +58,6 @@ setup(
             "black>=23.0.0",
             "ruff>=0.1.0",
             "mypy>=1.5.0",
-        ],
-        "docs": [
-            "sphinx>=7.0.0",
-            "sphinx-rtd-theme>=1.3.0",
-        ],
-    },
-    entry_points={
-        "console_scripts": [
-            "grqc-validate=scripts.validate:main",
-            "grqc-analyze=scripts.analyze:main",
         ],
     },
 )

@@ -50,7 +50,9 @@ from ..core import (
     is_su_algebra,
     compute_m2,
 )
-from ..core.encodings import _unpack_pauli, pauli_sum_to_dense
+from ..core.encodings import _unpack_pauli, _pack_pauli, pauli_sum_to_dense
+from ..core.pauli_fast import FastPauli, apply_rotation_sequence
+from math import pi
 
 
 class CircuitFamily(Enum):
@@ -118,7 +120,7 @@ class VQACircuit(ABC):
         """Get encoding instance."""
         if encoding_type == EncodingType.JORDAN_WIGNER:
             return JordanWignerEncoding(self.n_qubits)
-        elif encoding_type == EncodingType.BRAVYI_KITAEV:
+        elif encoding_type in (EncodingType.BRAVYI_KITAEV, EncodingType.BRAVYI_KITAEV_TREE):
             return BravyiKitaevEncoding(self.n_qubits)
         elif encoding_type == EncodingType.PARITY:
             return ParityEncoding(self.n_qubits)
@@ -230,70 +232,73 @@ class VQACircuit(ABC):
         output = self.apply_to_state(reference_state)
         return compute_m2(output, self.n_qubits)
 
+    def _rebuild_with_encoding(self, encoding: EncodingType) -> "VQACircuit":
+        """Return the SAME fermionic circuit (same generators, same parameter
+        layout) built natively in another fermion-to-qubit encoding."""
+        raise NotImplementedError(
+            f"{type(self).__name__} has no fermionic description to re-encode"
+        )
+
+    def occupations_of(self, state: np.ndarray, tol: float = 1e-8) -> List[int]:
+        """Occupation numbers of a fermionic occupation-number eigenstate
+        (expressed in this circuit's encoding). Raises if ``state`` is not an
+        occupation eigenstate."""
+        idx = np.arange(state.shape[0], dtype=np.int64)
+        occ = []
+        for mode in range(self.encoding.n_modes):
+            val = 0.0 + 0.0j
+            for coeff, pauli in self.encoding.number_operator_pauli_terms(mode):
+                val += coeff * np.vdot(state, FastPauli.from_pauli_string(pauli).apply(state, idx))
+            r = int(round(val.real))
+            if abs(val.real - r) > tol or r not in (0, 1) or abs(val.imag) > tol:
+                raise ValueError(
+                    "reference state is not a fermionic occupation-number eigenstate "
+                    f"(<n_{mode}> = {val})"
+                )
+            occ.append(r)
+        return occ
+
     def verify_gauge_invariance(
-        self, reference_state: np.ndarray, encodings: Optional[List[EncodingType]] = None
+        self,
+        reference_state: np.ndarray,
+        encodings: Optional[List[EncodingType]] = None,
+        parameters: Optional[np.ndarray] = None,
     ) -> Dict[EncodingType, Dict[str, float]]:
         """
-        Verify gauge invariance of DLA dimension and M₂ (Lemma 1).
+        Verify gauge invariance of dim(g) and M2 (Lemma 1) GENUINELY.
 
-        Lemma 1 is a statement about Clifford re-encodings: dim(C 𝔤 C†) = dim(𝔤)
-        and M₂(C|ψ⟩) = M₂(|ψ⟩) for every Clifford C. We therefore fix the
-        canonical (Jordan-Wigner) physics once and apply the Clifford C_E that
-        realises each encoding E from JW, rather than rebuilding approximate
-        encodings independently. This validates exactly what Lemma 1 asserts.
+        For every encoding E the circuit is rebuilt from scratch with E's own
+        Majorana operators (``_rebuild_with_encoding``), the reference state is
+        re-prepared as the same fermionic occupation state in E
+        (``FermionToQubitEncoding.occupation_state``), and the same circuit
+        parameters are applied. Equal dim(g) and M2 across encodings is then a
+        nontrivial check that the encodings are valid and Clifford-equivalent,
+        unlike conjugating one fixed generator set by an arbitrary Clifford
+        (which is invariant by construction and checks nothing about the
+        encodings). Pauli weights, which are gauge-COVARIANT, are reported too.
 
-        Two conjugation paths are used depending on generator structure:
-        - Singleton generators (each a lone Pauli term): the fast symbolic
-          ``CliffordUnitary.conjugate_pauli`` path. This is exact for DLA
-          *dimension* (phase-agnostic by construction) even though it does not
-          track the Clifford's sign action, and scales to larger n.
-        - Grouped generators (multi-term PauliSums, e.g. Fermi-Hubbard HVA):
-          the *relative* sign between terms is physically meaningful, so we
-          conjugate the exact dense matrix instead (correct by construction,
-          but limited to small n -- appropriate here since exact DLA
-          computation for grouped generators is itself only tractable at
-          small n).
-
-        Returns dict mapping encoding -> {dla_dim, m2}.
+        Returns dict mapping encoding -> {"dla_dim", "m2", "max_weight"}.
         """
         if encodings is None:
             encodings = [EncodingType.JORDAN_WIGNER, EncodingType.BRAVYI_KITAEV, EncodingType.PARITY]
-
-        family = EncodingFamily(self.n_qubits)
-
-        # Canonical (Jordan-Wigner) grouped generators and output state.
-        saved_encoding, saved_encoding_type = self.encoding, self.encoding_type
-        self.encoding, self.encoding_type = JordanWignerEncoding(self.n_qubits), EncodingType.JORDAN_WIGNER
-        base_grouped = self.build_grouped_generators()
-        base_output = self.apply_to_state(reference_state)
-        self.encoding, self.encoding_type = saved_encoding, saved_encoding_type
-
-        is_grouped = any(len(g) > 1 for g in base_grouped)
-        if not is_grouped:
-            base_paulis = [
-                _unpack_pauli(x, z, self.n_qubits) for g in base_grouped for (x, z) in g.keys()
-            ]
-        else:
-            base_dense = [pauli_sum_to_dense(g, self.n_qubits) for g in base_grouped]
+        occupations = self.occupations_of(reference_state)
+        if parameters is None:
+            parameters = np.random.uniform(0, 2 * np.pi, size=self.get_parameter_count())
 
         results = {}
         for enc_type in encodings:
-            cnot_network = family.get(enc_type).get_cnot_network()
-            clifford_mat = clifford_unitary_from_cnot_network(self.n_qubits, cnot_network)
-
-            if is_grouped:
-                conj_dense = [clifford_mat @ G @ clifford_mat.conj().T for G in base_dense]
-                dla_dim = compute_dla_dimension(self.n_qubits, [1j * G for G in conj_dense])
-            else:
-                clifford = CliffordUnitary.from_cnot_network(self.n_qubits, cnot_network)
-                conj_paulis = [clifford.conjugate_pauli(p) for p in base_paulis]
-                dla_dim = compute_dla_dimension_from_paulis(conj_paulis)
-
-            # M₂(C|ψ⟩): apply the dense Clifford unitary to the canonical state.
-            m2 = compute_m2(clifford_mat @ base_output, self.n_qubits)
-
-            results[enc_type] = {"dla_dim": dla_dim, "m2": m2}
-
+            circ = self._rebuild_with_encoding(enc_type)
+            ref = circ.encoding.occupation_state(occupations)
+            out = circ.apply_to_state(ref, parameters)
+            grouped = circ.build_grouped_generators()
+            max_weight = max(
+                (bin(x | z).count("1") for g in grouped for (x, z) in g.keys()), default=0
+            )
+            results[enc_type] = {
+                "dla_dim": circ.compute_dla_dimension(),
+                "m2": compute_m2(out, circ.n_qubits),
+                "max_weight": max_weight,
+            }
         return results
 
 
@@ -420,6 +425,16 @@ class FermiHubbardHVA(VQACircuit):
 
         return generators
 
+    def _rebuild_with_encoding(self, encoding: EncodingType) -> "FermiHubbardHVA":
+        return FermiHubbardHVA(
+            n_sites=self.n_sites,
+            n_layers=self.n_layers,
+            t=self.t,
+            U=self.U,
+            encoding=encoding,
+            boundary_condition=self.boundary_condition,
+        )
+
     def conserved_charge_operators(self) -> Tuple[np.ndarray, np.ndarray]:
         """Dense total spin-up / spin-down particle-number operators N_up,
         N_down. Every HVA generator commutes with both by construction
@@ -498,6 +513,14 @@ class FermiHubbardHVA(VQACircuit):
         Returns the exact DLA dimension (or ``max_dim`` if capped).
         """
         n_up, n_down = self.conserved_charge_operators()
+        for N in (n_up, n_down):
+            if np.max(np.abs(N - np.diag(np.diag(N)))) > 1e-9:
+                raise ValueError(
+                    "the charge-sector method needs number operators that are diagonal "
+                    "in the computational basis (Jordan-Wigner, parity, Bravyi-Kitaev); "
+                    f"{self.encoding_type.value} is not -- dim(g) is encoding-invariant, "
+                    "so compute it in Jordan-Wigner instead"
+                )
         up_diag = np.rint(np.real(np.diag(n_up))).astype(int)
         dn_diag = np.rint(np.real(np.diag(n_down))).astype(int)
         sector_key = up_diag * (self.n_sites + 1) + dn_diag
@@ -760,6 +783,7 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
         encoding: EncodingType = EncodingType.JORDAN_WIGNER,
         seed: Optional[int] = None,
         coupling_scale: float = 1.0,
+        _draws: Optional[List[Tuple[Tuple[int, ...], Tuple[int, ...], float]]] = None,
     ):
         """
         Initialize random k-local Hamiltonian circuit.
@@ -780,12 +804,16 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
             (k_local,) if isinstance(k_local, int) else tuple(k_local)
         )
         self.coupling_scale = coupling_scale
+        self.seed = seed
         self.rng = np.random.default_rng(seed)
 
         super().__init__(n_modes, n_layers, encoding)
 
-        # Generate random Hamiltonian
-        self.hamiltonian_terms = self._generate_hamiltonian()
+        # Generate random Hamiltonian (or rebuild it from recorded draws when the
+        # same fermionic instance is re-expressed in another encoding)
+        self._fast = None
+        self._recipes_cache = None
+        self.hamiltonian_terms = self._generate_hamiltonian(_draws)
         self.generators = self.build_generators()
 
     @property
@@ -795,18 +823,25 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
         su(2^n) (see class docstring)."""
         return all(k % 2 == 0 for k in self.majorana_degrees)
 
-    def _generate_hamiltonian(self) -> List[Tuple[float, PauliString]]:
+    def _generate_hamiltonian(
+        self, draws: Optional[List[Tuple[Tuple[int, ...], Tuple[int, ...], float]]] = None
+    ) -> List[Tuple[float, PauliString]]:
         """Generate random k-local Hamiltonian terms across all configured
         Majorana degrees.
 
         Each term is a random Majorana monomial γ_{a_1}…γ_{a_k} on a k-subset of
         modes, where for every selected mode a random Majorana type (γ_{2j} or
-        γ_{2j+1}) is drawn. The monomial is a Pauli string; we keep its (x, z)
-        support (a genuinely Hermitian Pauli — generically containing X/Y/Z, not
-        only diagonal Z) and attach a real Gaussian coupling. These generators
-        are non-commuting; whether their closure reaches the full su(2ⁿ) or only
-        a parity-restricted subalgebra depends on ``majorana_degrees`` (see
-        class docstring).
+        γ_{2j+1}) is drawn, with a real Gaussian coupling. The Hermitian
+        generator is h_S = γ_{a_1}…γ_{a_k} (k = 0, 1 mod 4) or i γ_{a_1}…γ_{a_k}
+        (k = 2, 3 mod 4), i.e. a Pauli string WITH its sign. Keeping the sign
+        (rather than stripping it, as earlier versions did) makes h_S in any
+        encoding exactly ``C h_S^JW C^dagger``, which the genuine gauge check
+        (``verify_gauge_invariance``) needs; DLA dimensions and every
+        distributional statement are unchanged (a sign flip of h_S is the angle
+        flip phi -> -phi, which preserves the uniform and Gaussian ensembles).
+
+        ``draws`` (recorded on first generation as ``self._draws``) rebuilds the
+        same fermionic instance in another encoding.
         """
         terms = []
         n = self.n_modes
@@ -816,24 +851,66 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
         # encoding-independent (it lives at the Majorana level, before any
         # fermion-to-qubit mapping), so the certificate is gauge-invariant.
         self._majorana_meta: List[Tuple[Tuple[int, ...], int]] = []
-        for k in self.majorana_degrees:
-            subsets = list(itertools.combinations(range(n), k))
-            n_terms = len(subsets)
-            std = 1.0 / np.sqrt(n_terms) if n_terms > 0 else 1.0
-            for subset in subsets:
-                coeff = self.rng.normal(0, std) * self.coupling_scale
-                monomial = PauliString.identity(n)
-                mask = 0
-                for mode in subset:
-                    majorana_type = int(self.rng.integers(0, 2))
-                    mask |= 1 << (2 * mode + majorana_type)
-                    monomial = monomial * self.encoding.majorana_to_pauli(mode, majorana_type)
-                self._majorana_meta.append((subset, mask))
-                # Strip the (anti-)Hermitian global phase: the bare (x, z) Pauli
-                # is Hermitian, which is what a Hamiltonian generator must be.
-                hermitian_term = PauliString(monomial.x.copy(), monomial.z.copy(), phase=1.0)
-                terms.append((coeff, hermitian_term))
+        if draws is None:
+            draws = []
+            for k in self.majorana_degrees:
+                subsets = list(itertools.combinations(range(n), k))
+                n_terms = len(subsets)
+                std = 1.0 / np.sqrt(n_terms) if n_terms > 0 else 1.0
+                for subset in subsets:
+                    coeff = self.rng.normal(0, std) * self.coupling_scale
+                    types = tuple(int(self.rng.integers(0, 2)) for _ in subset)
+                    draws.append((tuple(subset), types, float(coeff)))
+        self._draws = list(draws)
+        for subset, types, coeff in self._draws:
+            monomial = PauliString.identity(n)
+            mask = 0
+            for mode, majorana_type in zip(subset, types):
+                mask |= 1 << (2 * mode + majorana_type)
+                monomial = monomial * self.encoding.majorana_to_pauli(mode, majorana_type)
+            self._majorana_meta.append((subset, mask))
+            ph = complex(monomial.phase)
+            if abs(ph.imag) > 0.5:  # anti-Hermitian monomial (k = 2, 3 mod 4)
+                ph *= 1j
+            sign = 1.0 if ph.real > 0 else -1.0
+            hermitian_term = PauliString(monomial.x.copy(), monomial.z.copy(), phase=sign)
+            terms.append((coeff, hermitian_term))
         return terms
+
+    def _rebuild_with_encoding(self, encoding: EncodingType) -> "RandomKLocalFermionHamiltonian":
+        return RandomKLocalFermionHamiltonian(
+            n_modes=self.n_modes,
+            k_local=self.k_local,
+            n_layers=self.n_layers,
+            encoding=encoding,
+            seed=self.seed,
+            coupling_scale=self.coupling_scale,
+            _draws=self._draws,
+        )
+
+    # ------------------------------------------------------------------
+    # Unit-phase circuits: exp(-i phi_j h_j) with NO coupling factor. This is
+    # the ensemble analysed in the research document (Theorem D1 / the
+    # collision identity) and the one used by the cryptographic sampling
+    # families in ``crypto.puzzles``; ``_compute_unitary`` keeps the older
+    # Gaussian-coupling (Trotterized-SYK) convention for physics studies.
+    # ------------------------------------------------------------------
+    def fast_generators(self) -> List[FastPauli]:
+        """Signed Hermitian generators prepared for O(2^n) statevector action."""
+        if self._fast is None:
+            self._fast = [FastPauli.from_pauli_string(p) for p in self.build_generators()]
+        return self._fast
+
+    def apply_unit_phase_layers(self, state: np.ndarray, angles: np.ndarray) -> np.ndarray:
+        """Apply prod_layers prod_j exp(-i angles[l, j] h_j) to a statevector
+        (generators in their fixed order within each layer)."""
+        m = len(self.hamiltonian_terms)
+        angles = np.asarray(angles, dtype=float).reshape(-1, m)
+        idx = np.arange(2 ** self.n_qubits, dtype=np.int64)
+        psi = np.asarray(state, dtype=complex)
+        for layer in angles:
+            psi = apply_rotation_sequence(psi, self.fast_generators(), layer, idx)
+        return psi
 
     def build_generators(self) -> List[PauliString]:
         """Build generators from Hamiltonian terms."""
@@ -1089,6 +1166,422 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
             min_rank = min(min_rank, rank)
         return min_rank == width, {"min_rank": min_rank, "n_generators": len(gens)}
 
+    # ------------------------------------------------------------------
+    # Certified universality: the DLA certificate made CONSTRUCTIVE.
+    #
+    # Every element harvested by the certificate is a nested commutator of the
+    # generators. For anticommuting Hermitian Paulis A, B one has
+    #     exp(-i pi/4 A) B exp(+i pi/4 A) = i B A = s R,   s = +/-1,
+    # where R is the Hermitian Pauli of the Majorana monomial A xor B. Hence
+    #     exp(-i alpha R) = exp(-i pi/4 A) exp(-i alpha s B) exp(+i pi/4 A),
+    # so a rotation about any harvested element is an EXACT product of
+    # generator rotations, with cost(R) = 2 cost(A) + cost(B). Recording the
+    # bracket "recipes" during the harvest turns the certificate into a
+    # compiler; Lemma A's constructive proof then extends it to every Majorana
+    # monomial. Consequence (research document Sec. 7.7): every certified
+    # instance is universal at polynomial depth, with angles in {k pi/8}.
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _parity_anticommute(a: int, b: int) -> bool:
+        pa, pb, pab = bin(a).count("1"), bin(b).count("1"), bin(a & b).count("1")
+        return (pa * pb - pab) % 2 == 1
+
+    def _build_recipes(self, max_rounds: int = 50) -> Tuple[Dict[int, Tuple], Dict[int, int]]:
+        """Run the certificate's harvest while recording, for every element, the
+        pair it was bracketed from. Returns (recipes, cost) where
+        recipes[mask] = ("gen", generator_index) or ("br", conj_mask, other_mask)."""
+        recipes: Dict[int, Tuple] = {}
+        cost: Dict[int, int] = {}
+        for g_idx, (_, m) in enumerate(self._majorana_meta):
+            if m not in recipes:
+                recipes[m] = ("gen", g_idx)
+                cost[m] = 1
+
+        def add(r: int, a: int, b: int) -> bool:
+            if r in recipes:
+                return False
+            if not self._parity_anticommute(a, b) or (a ^ b) != r:
+                raise AssertionError("recipe is not a genuine anticommuting bracket")
+            conj, other = (a, b) if cost[a] <= cost[b] else (b, a)
+            recipes[r] = ("br", conj, other)
+            cost[r] = 2 * cost[conj] + cost[other]
+            return True
+
+        n = self.n_modes
+        target = 2 * n
+        if not {3, 4} <= set(self.majorana_degrees):
+            return recipes, cost
+        triples = {s: m for s, m in self._majorana_meta if len(s) == 3}
+        quads = {s: m for s, m in self._majorana_meta if len(s) == 4}
+
+        def popcount(v: int) -> int:
+            return bin(v).count("1")
+
+        singles = set()
+        for s4, m4 in quads.items():
+            for s3 in itertools.combinations(s4, 3):
+                m3 = triples.get(s3)
+                if m3 is not None and (m3 & m4) == m3:
+                    add(m4 ^ m3, m3, m4)
+                    singles.add(m4 ^ m3)
+        if not singles:
+            return recipes, cost
+
+        edges: set = set()
+        buckets: Dict[int, List[Tuple[int, int]]] = {}
+        for m3 in triples.values():
+            bits = [1 << i for i in range(2 * n) if m3 >> i & 1]
+            for b in bits:
+                buckets.setdefault(m3 ^ b, []).append((b, m3))
+        for lst in buckets.values():
+            for i in range(len(lst)):
+                for j in range(i + 1, len(lst)):
+                    e = lst[i][0] | lst[j][0]
+                    add(e, lst[i][1], lst[j][1])
+                    edges.add(e)
+
+        for _ in range(max_rounds):
+            changed = False
+            d_sets = []
+            for x in list(singles):
+                for m4 in quads.values():
+                    if m4 & x:
+                        add(m4 ^ x, x, m4)
+                        d_sets.append(m4 ^ x)
+            for D in d_sets:
+                for m3 in triples.values():
+                    if popcount(D & m3) == 2:
+                        e = D ^ m3
+                        if e not in edges:
+                            add(e, D, m3)
+                            edges.add(e)
+                            changed = True
+            for e1 in list(edges):
+                for e2 in list(edges):
+                    if e1 != e2 and popcount(e1 & e2) == 1:
+                        e3 = e1 ^ e2
+                        if e3 not in edges:
+                            add(e3, e1, e2)
+                            edges.add(e3)
+                            changed = True
+            for x in list(singles):
+                for e in list(edges):
+                    if e & x:
+                        y = e ^ x
+                        if y not in singles:
+                            add(y, x, e)
+                            singles.add(y)
+                            changed = True
+            if len(singles) >= target or not changed:
+                break
+
+        if len(singles) < target:  # degree-truncated closure fallback (sound)
+            for cap in (4, 6):
+                T = list(recipes.keys())
+                Tset = set(T)
+                frontier = list(T)
+                while frontier:
+                    a = frontier.pop()
+                    for b in list(Tset):
+                        if self._parity_anticommute(a, b):
+                            c = a ^ b
+                            if c and popcount(c) <= cap and c not in Tset:
+                                add(c, a, b)
+                                Tset.add(c)
+                                frontier.append(c)
+                singles = {t for t in Tset if popcount(t) == 1}
+                if len(singles) == target:
+                    break
+        return recipes, cost
+
+    def _get_recipes(self) -> Tuple[Dict[int, Tuple], Dict[int, int]]:
+        if self._recipes_cache is None:
+            self._recipes_cache = self._build_recipes()
+        return self._recipes_cache
+
+    def _derive(self, target: int, recipes: Dict[int, Tuple], cost: Dict[int, int]) -> None:
+        """Give ``target`` (any nonzero Majorana mask) a recipe, following the
+        constructive proof of Lemma A. Requires all 2n singles to have recipes."""
+        if target in recipes:
+            return
+        n2 = 2 * self.n_modes
+        bits = [1 << i for i in range(n2) if target >> i & 1]
+        d = len(bits)
+
+        def add(r: int, a: int, b: int) -> None:
+            if r in recipes:
+                return
+            if not self._parity_anticommute(a, b) or (a ^ b) != r:
+                raise AssertionError("derivation step is not an anticommuting bracket")
+            conj, other = (a, b) if cost[a] <= cost[b] else (b, a)
+            recipes[r] = ("br", conj, other)
+            cost[r] = 2 * cost[conj] + cost[other]
+
+        if d == 0:
+            raise ValueError("the identity is not in su(2^n)")
+        if d == 1:
+            raise ValueError("single Majorana not harvested -- instance not certified")
+        if d == 2:
+            add(target, bits[0], bits[1])  # 1*1 - 0 = 1, odd
+            return
+        if d == 3:
+            t0 = next(m for s, m in self._majorana_meta if len(s) == 3)
+            cur = t0
+            out_bits = [1 << i for i in range(n2) if (cur >> i & 1) and not (target >> i & 1)]
+            in_bits = [b for b in bits if not cur & b]
+            for u, v in zip(out_bits, in_bits):
+                mid = cur | v          # M1: odd-degree set + outside single
+                add(mid, v, cur)
+                new = mid ^ u          # M2: even-degree set minus inside single
+                add(new, u, mid)
+                cur = new
+            if cur != target:
+                raise AssertionError("replacement walk failed")
+            return
+        if d % 2 == 0:
+            x = bits[0]
+            self._derive(target ^ x, recipes, cost)
+            add(target, x, target ^ x)  # (d-1)*1 - 0 odd (M1)
+            return
+        # odd d >= 5 (Lemma A, step 4): C = D xor B with D = (C minus {p,q}) + t, B = {p,q,t}
+        t = next(1 << i for i in range(n2) if not target >> i & 1)
+        p, q = bits[0], bits[1]
+        D = (target ^ p ^ q) | t
+        B = p | q | t
+        self._derive(D, recipes, cost)
+        self._derive(B, recipes, cost)
+        add(target, B, D)
+
+    def _majorana_paulis(self) -> List[PauliString]:
+        return [self.encoding.majorana_to_pauli(m, t) for m in range(self.n_modes) for t in (0, 1)]
+
+    def _canonical_pauli(self, mask: int) -> PauliString:
+        """Hermitian Pauli used for the rotation about ``mask``: the signed
+        generator if ``mask`` is a generator, otherwise the bare (phase +1)
+        Pauli string supporting the Majorana monomial."""
+        if not hasattr(self, "_gen_by_mask"):
+            self._gen_by_mask = {}
+            for g_idx, (_, m) in enumerate(self._majorana_meta):
+                self._gen_by_mask.setdefault(m, g_idx)
+        if mask in self._gen_by_mask:
+            return self.build_generators()[self._gen_by_mask[mask]]
+        p = PauliString.identity(self.n_qubits)
+        gammas = self._majorana_paulis()
+        for i in range(2 * self.n_modes):
+            if mask >> i & 1:
+                p = p * gammas[i]
+        return PauliString(p.x.copy(), p.z.copy(), phase=1.0)
+
+    def _bracket_sign(self, conj: int, other: int, r: int) -> float:
+        A, B, R = self._canonical_pauli(conj), self._canonical_pauli(other), self._canonical_pauli(r)
+        prod = B * A
+        if not (np.array_equal(prod.x, R.x) and np.array_equal(prod.z, R.z)):
+            raise AssertionError("bracket support mismatch")
+        val = 1j * complex(prod.phase) / complex(R.phase)
+        if abs(val.imag) > 1e-9 or abs(abs(val.real) - 1) > 1e-9:
+            raise AssertionError(f"non-Hermitian bracket ({val})")
+        return 1.0 if val.real > 0 else -1.0
+
+    def _compile(self, r: int, alpha: float, recipes: Dict[int, Tuple]) -> List[Tuple[int, float]]:
+        rec = recipes[r]
+        if rec[0] == "gen":
+            return [(rec[1], float(alpha))]
+        _, conj, other = rec
+        s = self._bracket_sign(conj, other, r)
+        return (
+            self._compile(conj, -pi / 4, recipes)
+            + self._compile(other, alpha * s, recipes)
+            + self._compile(conj, pi / 4, recipes)
+        )
+
+    def compile_majorana_rotation(self, mask: int, alpha: float) -> List[Tuple[int, float]]:
+        """Exact gate sequence [(generator_index, angle), ...] (first element acts
+        first) implementing exp(-i alpha P_mask), where P_mask is
+        ``_canonical_pauli(mask)``. Raises if the instance is not certified."""
+        recipes, cost = self._get_recipes()
+        self._derive(mask, recipes, cost)
+        return self._compile(mask, alpha, recipes)
+
+    def pauli_to_majorana_mask(self, pauli: PauliString) -> int:
+        """The unique Majorana mask whose monomial has the support of ``pauli``
+        (the 2n Majoranas of a valid encoding form a basis of F_2^{2n})."""
+        n = self.n_qubits
+        table: Dict[int, Tuple[int, int]] = {}
+
+        def pack(p: PauliString) -> int:
+            v = 0
+            for i in range(n):
+                v |= int(p.x[i]) << (n + i)
+                v |= int(p.z[i]) << i
+            return v
+
+        for a, g in enumerate(self._majorana_paulis()):
+            v, combo = pack(g), 1 << a
+            while v:
+                lead = v.bit_length() - 1
+                if lead not in table:
+                    table[lead] = (v, combo)
+                    break
+                tv, tc = table[lead]
+                v ^= tv
+                combo ^= tc
+        t, combo = pack(pauli), 0
+        while t:
+            lead = t.bit_length() - 1
+            if lead not in table:
+                raise ValueError("Majoranas do not span the Pauli space (invalid encoding)")
+            tv, tc = table[lead]
+            t ^= tv
+            combo ^= tc
+        return combo
+
+    def compile_pauli_rotation(self, pauli: PauliString, alpha: float) -> List[Tuple[int, float]]:
+        """Exact gate sequence implementing exp(-i alpha pauli) for any Hermitian
+        Pauli string ``pauli`` (real phase), using only this instance's
+        generator rotations."""
+        if abs(complex(pauli.phase).imag) > 1e-12:
+            raise ValueError("pauli must be Hermitian (real phase)")
+        mask = self.pauli_to_majorana_mask(pauli)
+        if mask == 0:
+            raise ValueError("identity rotation is a global phase")
+        recipes, cost = self._get_recipes()
+        self._derive(mask, recipes, cost)
+        R = self._canonical_pauli(mask)
+        s0 = complex(pauli.phase).real / complex(R.phase).real
+        return self._compile(mask, alpha * s0, recipes)
+
+    def compile_gates(self, gates: Sequence[tuple]) -> List[Tuple[int, float]]:
+        """Exact generator-rotation sequence [(generator_index, angle), ...]
+        implementing a Clifford+T gate list (format of
+        ``core.stabilizer.apply_gates``; first gate acts first) up to a global
+        phase; every angle is in {k pi/8} (Proposition U). Adjacent rotations
+        about the same generator are merged, and merged angles that are
+        multiples of pi (= +-identity) are dropped."""
+        from ..core.stabilizer import clifford_t_pauli_rotations
+
+        seq: List[Tuple[int, float]] = []
+        for g in gates:
+            for pauli, alpha in clifford_t_pauli_rotations(g, self.n_qubits):
+                for gen, phi in self.compile_pauli_rotation(pauli, alpha):
+                    if seq and seq[-1][0] == gen:
+                        phi += seq.pop()[1]
+                    if abs(phi / pi - round(phi / pi)) > 1e-12:
+                        seq.append((gen, phi))
+        return seq
+
+    def layered_angles(self, sequence: Sequence[Tuple[int, float]]) -> np.ndarray:
+        """Pack a gate sequence into circuit layers: within a layer generators
+        act in increasing index order, so a new layer starts whenever the next
+        gate's index does not exceed the previous one. Returns shape (L, m)."""
+        m = len(self.hamiltonian_terms)
+        layers: List[np.ndarray] = []
+        cur = np.zeros(m)
+        last = -1
+        for g, phi in sequence:
+            if g <= last:
+                layers.append(cur)
+                cur = np.zeros(m)
+            cur[g] = phi
+            last = g
+        layers.append(cur)
+        return np.array(layers)
+
+    def certify_universality(self) -> Tuple[bool, Dict[str, float]]:
+        """Constructive certificate: True iff the DLA harvest reaches all 2n
+        single Majoranas, in which case EVERY Majorana monomial (hence every
+        Pauli rotation) is an exact, explicit product of generator rotations.
+        Reports the compilation cost (number of generator rotations) of a
+        universal gate set -- in the Jordan-Wigner reading: X_0 = gamma_0,
+        Z_j ~ {2j, 2j+1}, X_jX_{j+1} ~ {2j+1, 2j+2}, Y_jY_{j+1} ~ {2j, 2j+3},
+        Z_jZ_{j+1} ~ {2j, 2j+1, 2j+2, 2j+3}; with angles in {k pi/8} these give
+        Clifford+T exactly (research document Sec. 7.7, Proposition U)."""
+        recipes, cost = self._get_recipes()
+        n = self.n_modes
+        singles = [1 << a for a in range(2 * n)]
+        if not all(s in recipes for s in singles):
+            return False, {"n_singles": float(sum(s in recipes for s in singles))}
+        gates = {"X0": 1}
+        for j in range(n):
+            gates[f"Z{j}"] = (1 << (2 * j)) | (1 << (2 * j + 1))
+        for j in range(n - 1):
+            gates[f"XX{j}"] = (1 << (2 * j + 1)) | (1 << (2 * j + 2))
+            gates[f"YY{j}"] = (1 << (2 * j)) | (1 << (2 * j + 3))
+            gates[f"ZZ{j}"] = sum(1 << (2 * j + i) for i in range(4))
+        for m in gates.values():
+            self._derive(m, recipes, cost)
+        costs = [cost[m] for m in gates.values()]
+        return True, {
+            "max_gate_cost": float(max(costs)),
+            "mean_gate_cost": float(np.mean(costs)),
+            "max_single_cost": float(max(cost[s] for s in singles)),
+            "n_gates": float(len(gates)),
+        }
+
+    # ------------------------------------------------------------------
+    # Cost-bounded certification (v5.5). The full-DLA certificate proves that
+    # a compilation EXISTS; its cost recursion cost(r) = 2 cost(conj) +
+    # cost(other) can grow like 3^(derivation depth), and nothing bounds the
+    # depth of an accepted harvest. Measured (seeds 0-39): at n = 5, 4 of the
+    # 34 certified instances need 2e4-1.8e6 rotations for a single Pauli; at
+    # n = 6, 7, 8 the worst cost is at most 1125, 707, 481. Certified keygen
+    # therefore also bounds the exact compile cost of every Pauli rotation the
+    # Clifford+T compiler uses (Z_q, X_q, Z_a Z_b), which makes the depth bound
+    # of Proposition U / Lemma W2 a theorem for every accepted instance.
+    # ------------------------------------------------------------------
+    @staticmethod
+    def default_cost_bound(n: int) -> int:
+        """B(n) = 8 n^4 generator rotations per compiled Pauli rotation."""
+        return 8 * n ** 4
+
+    def compilation_cost_profile(self) -> Dict[str, float]:
+        """Exact compile costs (number of generator rotations) of the Pauli
+        rotations used by ``compile_gates``: Z_q and X_q for every qubit and
+        Z_a Z_b for every pair. Raises if the instance is not certified."""
+        n = self.n_qubits
+        recipes, cost = self._get_recipes()
+
+        def pauli(xs=(), zs=()):
+            x = np.zeros(n, dtype=np.uint8)
+            z = np.zeros(n, dtype=np.uint8)
+            x[list(xs)] = 1
+            z[list(zs)] = 1
+            return PauliString(x, z)
+
+        groups = {
+            "Z": [pauli(zs=[q]) for q in range(n)],
+            "X": [pauli(xs=[q]) for q in range(n)],
+            "ZZ": [pauli(zs=[a, b]) for a in range(n) for b in range(a + 1, n)],
+        }
+        out: Dict[str, float] = {}
+        for name, ps in groups.items():
+            worst = 0
+            for P in ps:
+                m = self.pauli_to_majorana_mask(P)
+                self._derive(m, recipes, cost)
+                worst = max(worst, cost[m])
+            out[f"max_cost_{name}"] = float(worst)
+        out["max_cost"] = max(out.values())
+        out["max_single_cost"] = float(max(cost[1 << a] for a in range(2 * self.n_modes)))
+        return out
+
+    def certify_compilation_cost(self, bound: Optional[float] = None) -> Tuple[bool, Dict[str, float]]:
+        """Cost-bounded certificate: full su(2^n) (``certify_full_dla``) AND every
+        compiler Pauli rotation costs at most ``bound`` generator rotations
+        (default ``default_cost_bound(n)``). Accepted instances compile any
+        Clifford+T gate into at most 9 * bound generator rotations."""
+        ok, info = self.certify_full_dla()
+        info = dict(info)
+        if not ok:
+            return False, info
+        try:
+            prof = self.compilation_cost_profile()
+        except ValueError:  # a single Majorana has no recipe: no explicit compilation
+            return False, info
+        b = self.default_cost_bound(self.n_qubits) if bound is None else bound
+        info.update(prof)
+        info["cost_bound"] = float(b)
+        return prof["max_cost"] <= b, info
+
     @classmethod
     def generate_certified(
         cls,
@@ -1099,13 +1592,19 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
         seed: Optional[int] = None,
         coupling_scale: float = 1.0,
         max_attempts: int = 16,
+        cost_bound: Union[None, float, str] = "default",
     ) -> "RandomKLocalFermionHamiltonian":
-        """Certified key generation: sample instances until certify_full_dla
-        accepts, so every returned circuit PROVABLY has dim(g) = su(2^n).
+        """Certified key generation: try seeds seed, seed+1, ... until an instance
+        passes the certificate, so every returned circuit PROVABLY has
+        dim(g) = su(2^n). With ``cost_bound`` ("default": 8 n^4; a number; or
+        None to skip) the certificate is cost-bounded (v5.5): every compiler
+        Pauli rotation must also compile with at most that many generator
+        rotations, so the compiled depth of any Clifford+T circuit is provably
+        polynomial (Proposition U as restated in the research document).
 
-        The probability lemmas of research document Section 7.4.2 give
-        acceptance on the first attempt with probability 1 - exp(-Omega(n));
-        empirically every tested instance at n = 5..8 accepted immediately.
+        Measured acceptance (seeds 0-39): full DLA 34/40 at n = 5 and 40/40 at
+        n = 6, 7, 8; with the default cost bound 30/40 at n = 5 and 40/40 at
+        n = 6, 7, 8. Given a seed, the procedure is deterministic.
         """
         for attempt in range(max_attempts):
             attempt_seed = None if seed is None else seed + attempt
@@ -1117,7 +1616,11 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
                 seed=attempt_seed,
                 coupling_scale=coupling_scale,
             )
-            certified, _ = circuit.certify_full_dla()
+            if cost_bound is None:
+                certified, _ = circuit.certify_full_dla()
+            else:
+                certified, _ = circuit.certify_compilation_cost(
+                    None if cost_bound == "default" else float(cost_bound))
             if certified:
                 return circuit
         raise RuntimeError(
@@ -1252,10 +1755,11 @@ def analyze_circuit_family(
         enc.value: {"dla_dim": v["dla_dim"], "m2": v["m2"]} for enc, v in gauge_results.items()
     }
 
-    # Check invariance
+    # Check invariance (circuits are rebuilt natively per encoding, so M2 agrees
+    # to floating-point precision, not bit-for-bit)
     dla_dims = [v["dla_dim"] for v in gauge_results.values()]
     m2_vals = [v["m2"] for v in gauge_results.values()]
     results["gauge_invariant_dla"] = len(set(dla_dims)) == 1
-    results["gauge_invariant_m2"] = len(set([round(v, 10) for v in m2_vals])) == 1
+    results["gauge_invariant_m2"] = (max(m2_vals) - min(m2_vals)) < 1e-8
 
     return results

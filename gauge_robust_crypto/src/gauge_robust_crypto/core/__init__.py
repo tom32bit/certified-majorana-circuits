@@ -30,6 +30,32 @@ from .encodings import (
     pauli_sum_lie_closure,
     compute_dla_dimension_from_pauli_sums,
     pauli_sum_to_dense,
+    conjugate_pauli_by_cnot_network,
+)
+
+from .pauli_fast import (
+    FastPauli,
+    apply_rotation,
+    apply_rotation_sequence,
+    apply_gate_sequence,
+    popcount_parity,
+)
+
+from .stabilizer import (
+    StabilizerStateDescription,
+    num_stabilizer_states,
+    support_dimension_counts,
+    random_stabilizer_description,
+    random_stabilizer_state,
+    stabilizer_statevector,
+    enumerate_stabilizer_descriptions,
+    apply_gates,
+    invert_gates,
+    stabilizer_preparation_circuit,
+    clifford_t_pauli_rotations,
+    ccz_gates,
+    cubic_phase_circuit,
+    cubic_gap,
 )
 
 from .dla import (
@@ -80,6 +106,28 @@ __all__ = [
     "pauli_sum_lie_closure",
     "compute_dla_dimension_from_pauli_sums",
     "pauli_sum_to_dense",
+    "conjugate_pauli_by_cnot_network",
+    # Fast Pauli kernels
+    "FastPauli",
+    "apply_rotation",
+    "apply_rotation_sequence",
+    "apply_gate_sequence",
+    "popcount_parity",
+    # Stabilizer states
+    "StabilizerStateDescription",
+    "num_stabilizer_states",
+    "support_dimension_counts",
+    "random_stabilizer_description",
+    "random_stabilizer_state",
+    "stabilizer_statevector",
+    "enumerate_stabilizer_descriptions",
+    "apply_gates",
+    "invert_gates",
+    "stabilizer_preparation_circuit",
+    "clifford_t_pauli_rotations",
+    "ccz_gates",
+    "cubic_phase_circuit",
+    "cubic_gap",
     # DLA
     "DLABasis",
     "DynamicalLieAlgebra",

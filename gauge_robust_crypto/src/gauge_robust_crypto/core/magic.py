@@ -46,7 +46,8 @@ class StabilizerRenyiEntropy:
     M₂(|ψ⟩) = −log₂[ 2^{−n} Σ_{P ∈ 𝒫ₙ} ⟨ψ|P|ψ⟩⁴ ]
 
     This measures the non-stabilizerness (magic) of the state.
-    M₂ = 0 for stabilizer states, M₂ = n for Haar-random states.
+    M₂ = 0 for stabilizer states; for Haar-random states the typical value is
+    log₂((2ⁿ + 3)/4) ≈ n − 2, and M₂ < log₂(2ⁿ + 1) − 1 for every state.
     """
 
     def __init__(self, n_qubits: int):

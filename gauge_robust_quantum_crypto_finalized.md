@@ -1,21 +1,21 @@
 # Gauge-Robust Quantum Cryptography: A Finalized Research Documentation
 
-## One-Way Puzzles and Pseudorandom Unitaries from Encoding-Invariant Quantum Resources
+## Certified Majorana Random Circuits: Universality, Anticoncentration, and One-Way Puzzles — crypto layer repaired (v5.5)
 
 ---
 
 **Authors (Proposed):** Abdullah Al Shafin, S.M. Yousuf Iqbal Tomal  
 **Affiliation:** Department of Computer Science and Engineering, BRAC University, Dhaka, Bangladesh  
-**Document Type:** Full Research Documentation — Finalized Pre-Writing Reference (Version 4.4)  
-**Date Prepared:** July 2026  
-**Status:** Pre-submission — corrected, symmetry-resolved, numerically verified. Proved: classical-adversary one-way-puzzle security (§7.2, complete reduction); mixed-degree full-`su(2ⁿ)` (certified per instance AND a generic theorem, §7.4.2); qualitative 2-design convergence for every certified key (§7.3, Theorems D1–D2); **quantitative polynomial-depth 2-design/anticoncentration (Theorem D4′, §7.3 — proved modulo two flagged write-up residuals, for instances passing the extended certificate)**; exact discretization invariance (Lemma D3); DLA invariance under arbitrary re-encodings (§7.1). Measured exactly: chain spectral gaps, Haar-grade anticoncentration at depth 1–2, Haar-typical output magic through `n=8`, exact `n=8` Fermi-Hubbard DLA (`4658/4899`). **No formally open problems remain** — the residual work consists of two identified-argument write-ups (Lemma C congestion audit; off-diagonal sector duplication), external verification of in-house proofs, and the §7.5 oracle verification arguments
+**Document Type:** Full Research Documentation (Version 5.5)  
+**Date Prepared:** July 2026; revised December 2026 (v5.0–v5.5)  
+**Status (v5.5):** Pre-submission. Proofs are machine-checked where possible (§11.3), and the findings of an internal review of C1, C2, W2A and the attack study are fixed in v5.5. The crypto layer was repaired after a full audit (§1, Version 5.0 correction). **Proved:** symmetry classification (§7.4); constructive DLA certificate ⇒ certified poly-depth universality and worst-case #P-hardness (Proposition U, §7.7); exact anticoncentration of the certified sampling family `𝒞_B` (Proposition AC, §7.2); correctness of the k-circuit XHOG puzzle and its reduction to XQUATH (Theorem C1); the Khurana–Tomer instantiation (Theorem C2, conditional on Conjecture AH + `P^#P ⊄ (io)BQP/qpoly`); the collision identity (Theorem D1′, §7.3); **new in v5.1:** average-case `#P`-hardness of exact computation and of computation to additive error `2^{−O(M log M)}` for `𝒞_B`, via a Cayley-path worst-to-average reduction (Theorem W2A, Corollary W2A-R, §7.2). **New in v5.2–v5.5:** classical attack study (O6, first full pass; Proposition FS and Remark MP; exact simulation with post-selection is the best known attack, so 128-bit security needs `n ≈ 100`, §7.2) and an internal audit of Theorems C1, C2 and W2A that corrected the explicit Construction C2 (§11.3). **Open:** O1, O3–O9 (§11.1); O2 was closed in v5.1. **Withdrawn:** the gauge-floor security argument, gauge-robustness as a security property, 2-design ⇒ PRU, and the bit-security tables.
 
 ---
 
 ## Table of Contents
 
 1. [Executive Summary](#1-executive-summary)
-2. [Researcher Profile and Background](#2-researcher-profile-and-background)
+2. [Authors' Prior Work](#2-authors-prior-work)
 3. [Foundational Paper: The Encoding Gauge](#3-foundational-paper-the-encoding-gauge)
    - 3.1 [Core Result Overview](#31-core-result-overview)
    - 3.2 [Key Definitions and Formalism](#32-key-definitions-and-formalism)
@@ -23,45 +23,39 @@
    - 3.4 [Numerical Validation](#34-numerical-validation)
 4. [The Framing Decision: Quantum Cryptography, Not PQC](#4-the-framing-decision-quantum-cryptography-not-pqc)
    - 4.1 [Why the Construction is a Quantum-Native Primitive](#41-why-the-construction-is-a-quantum-native-primitive)
-   - 4.2 [The One-Way Puzzle / Quantum-Advantage Framework](#42-the-one-way-puzzle--quantum-advantage-framework)
-   - 4.3 [The Correct Adversary Model](#43-the-correct-adversary-model)
-   - 4.4 [What Changes and What Does Not](#44-what-changes-and-what-does-not)
+   - 4.2 [The One-Way Puzzle / Quantum-Advantage Framework (revised, v5.0)](#42-the-one-way-puzzle--quantum-advantage-framework-revised-v50)
+   - 4.3 [The Correct Adversary Model (revised, v5.0)](#43-the-correct-adversary-model-revised-v50)
+   - 4.4 [What Changes and What Does Not (v5.0)](#44-what-changes-and-what-does-not-v50)
 5. [The Research Gap](#5-the-research-gap)
    - 5.1 [What the Encoding Gauge Paper Establishes](#51-what-the-encoding-gauge-paper-establishes)
-   - 5.2 [What Quantum Cryptography Currently Lacks](#52-what-quantum-cryptography-currently-lacks)
-   - 5.3 [The Missing Bridge](#53-the-missing-bridge)
-6. [The Proposed Research Idea](#6-the-proposed-research-idea)
+   - 5.2 [What Quantum Cryptography Currently Has (updated, v5.0)](#52-what-quantum-cryptography-currently-has-updated-v50)
+   - 5.3 [The Missing Bridge (v5.0)](#53-the-missing-bridge-v50)
+6. [The Proposed Research Idea (revised, v5.0)](#6-the-proposed-research-idea-revised-v50)
    - 6.1 [Full Title](#61-full-title)
    - 6.2 [Abstract](#62-abstract)
-   - 6.3 [Core Thesis](#63-core-thesis)
-   - 6.4 [The Key Observation — The Bridge](#64-the-key-observation--the-bridge)
+   - 6.3 [Core Thesis (v5.0)](#63-core-thesis-v50)
+   - 6.4 [The Key Observations (v5.0)](#64-the-key-observations-v50)
 7. [Technical Contributions in Detail](#7-technical-contributions-in-detail)
-   - 7.1 [Contribution 1: Gauge-Robust Hardness Definition](#71-contribution-1-gauge-robust-hardness-definition)
-   - 7.2 [Contribution 2: Gauge-Robust One-Way Puzzle Construction](#72-contribution-2-gauge-robust-one-way-puzzle-construction)
-   - 7.3 [Contribution 3: Pseudorandom Unitary Scheme with Gauge-Robustness](#73-contribution-3-pseudorandom-unitary-scheme-with-gauge-robustness)
+   - 7.1 [Contribution 1 (revised, v5.0): What Gauge Invariance Does — and Does Not — Buy Cryptographically](#71-contribution-1-revised-v50-what-gauge-invariance-does--and-does-not--buy-cryptographically)
+   - 7.2 [Contribution 2 (repaired, v5.0): One-Way Puzzles from Certified Majorana Circuits](#72-contribution-2-repaired-v50-one-way-puzzles-from-certified-majorana-circuits)
+   - 7.3 [Contribution 3 (revised, v5.0): Pseudorandom Unitaries (Conjecture) and Design/Anticoncentration Theory](#73-contribution-3-revised-v50-pseudorandom-unitaries-conjecture-and-designanticoncentration-theory)
    - 7.4 [Contribution 4: Explicit Circuit Family Construction and Symmetry Classification](#74-contribution-4-explicit-circuit-family-construction-and-symmetry-classification)
-   - 7.5 [Contribution 5: Separation from Existing Assumptions](#75-contribution-5-separation-from-existing-assumptions)
+   - 7.5 [Contribution 5 (reframed, v5.0): Positioning in MicroCrypt — Independence from OWFs and LWE](#75-contribution-5-reframed-v50-positioning-in-microcrypt--independence-from-owfs-and-lwe)
    - 7.6 [Contribution 6: A Sparse Lie-Closure Algorithm for Grouped Generators](#76-contribution-6-a-sparse-lie-closure-algorithm-for-grouped-generators)
-   - 7.7 [Contribution 7: DLA-Certified Key Generation](#77-contribution-7-dla-certified-key-generation)
+   - 7.7 [Contribution 7 (extended, v5.0): Constructive DLA Certification — Certified Keygen and Certified Universality](#77-contribution-7-extended-v50-constructive-dla-certification--certified-keygen-and-certified-universality)
 8. [Literature Pre-Emption Analysis](#8-literature-pre-emption-analysis)
    - 8.1 [Search Methodology](#81-search-methodology)
    - 8.2 [Closest Existing Works and Separation Analysis](#82-closest-existing-works-and-separation-analysis)
-   - 8.3 [Non-Overlap Summary Table](#83-non-overlap-summary-table)
-   - 8.4 [Final Novelty Verdict](#84-final-novelty-verdict)
-9. [Why This Is Highly Novel](#9-why-this-is-highly-novel)
-10. [Why This Is Highly Impactful](#10-why-this-is-highly-impactful)
-11. [Feasibility Assessment](#11-feasibility-assessment)
-    - 11.1 [Mathematical Feasibility](#111-mathematical-feasibility)
-    - 11.2 [Computational Feasibility](#112-computational-feasibility)
-    - 11.3 [Resource Requirements](#113-resource-requirements)
-    - 11.4 [Updated Risk Assessment](#114-updated-risk-assessment)
-12. [Proposed Paper Structure](#12-proposed-paper-structure)
-13. [Target Journals (Q1)](#13-target-journals-q1)
-14. [Connection to Researcher's Prior Work](#14-connection-to-researchers-prior-work)
-15. [Recommended Collaborations](#15-recommended-collaborations)
-16. [Timeline and Milestones](#16-timeline-and-milestones)
-17. [Glossary of Key Terms](#17-glossary-of-key-terms)
-18. [References and Cited Literature](#18-references-and-cited-literature)
+   - 8.3 [Non-Overlap Summary Table (revised, v5.0)](#83-non-overlap-summary-table-revised-v50)
+   - 8.4 [Final Novelty Verdict (revised, v5.0)](#84-final-novelty-verdict-revised-v50)
+9. [What Is Novel (revised, v5.0)](#9-what-is-novel-revised-v50)
+10. [Why This Is Impactful (revised, v5.0)](#10-why-this-is-impactful-revised-v50)
+11. [Status of Results and Verification (revised, v5.0)](#11-status-of-results-and-verification-revised-v50)
+   - 11.1 [Mathematical Status](#111-mathematical-status)
+   - 11.2 [Computational Status (v5.0)](#112-computational-status-v50)
+   - 11.3 [Internal Audit of Theorems C1, C2 and W2A (v5.2)](#113-internal-audit-of-theorems-c1-c2-and-w2a-v52)
+12. [Glossary of Key Terms (revised, v5.0)](#12-glossary-of-key-terms-revised-v50)
+13. [References and Cited Literature](#13-references-and-cited-literature)
 
 ---
 
@@ -72,6 +66,27 @@ This document is the finalized research plan for a novel contribution to **quant
 The existing paper proves a central dichotomy: certain quantum resources — specifically the **dynamical Lie algebra (DLA) dimension** `dim(𝔤)` and the **non-stabilizerness (magic)** `M₂` — are **gauge-invariant** under the encoding orbit of fermion-to-qubit mappings. No change of representation (Jordan-Wigner, Bravyi-Kitaev, ternary tree encodings, etc.) can alter these quantities. Classical simulation hardness is controlled precisely by these invariants.
 
 The proposed new paper introduces the following idea: **these gauge-invariant resources can serve as the foundation for quantum cryptographic security**. Because they are provably representation-independent, any cryptographic construction grounded in them is automatically immune to a class of representation-change attacks. This property — **gauge-robustness** — is a genuinely new security property that does not appear in any existing cryptographic construction.
+
+### Key Correction (Version 5.0): The Cryptographic Layer Is Repaired
+
+A full audit of Version 4.4 (2026-11-30) found that, although the physics and the certification machinery were sound, the cryptographic claims did not follow from the stated results. Version 5.0 repairs the cryptographic layer. Every security claim is now either a proved statement or a proved reduction to an explicitly named assumption of standard form, and claims that cannot be repaired are withdrawn or downgraded to conjectures.
+
+| # | v4.4 claim | Problem | v5.0 repair |
+|---|---|---|---|
+| 1 | Classical-adversary security proved from the gauge floor (§7.2) | Proposition 1 bounds the cost of the *known* simulators from above; large `dim(𝔤)` and `M₂` are **necessary** for hardness, not sufficient. Counterexample: depth-2 brickwork circuits with T gates have full DLA and `M₂ = Θ(n)` yet are MPS-simulable. The reduction's "classical" simulator also ran the quantum circuit | Gauge floor repositioned as a necessary-condition filter (§7.1). Classical security now reduces to XQUATH (Theorem C1) |
+| 2 | Single-sample / empirical-TV one-way puzzle | Correctness fails (a re-run reproduces `m` with probability ≈ `2/2ⁿ`: measured 0.078 at `n=5`, 0.031 at `n=6`); the identity key `θ′ = 0` trivially verifies; polynomially many samples cannot separate anticoncentrated distributions | Two corrected constructions on the certified family `𝒞_B`: the k-circuit XHOG puzzle (correctness **proved**; classical security ⇐ XQUATH) and the Khurana–Tomer next-bit puzzle (quantum security ⇐ one standard-form conjecture) (§7.2) |
+| 3 | "Gauge-robustness" as a new security property | Every efficient adversary can apply a Clifford re-encoding itself (Proposition R); v4.4's own PRU proof never used the family | Withdrawn as a security novelty; what survives is the encoding-invariance of the certificates and of the assumption statements (§7.1) |
+| 4 | 2-design ⇒ PRU; "`Ω(2^{n/2})`, 128-bit quantum security at `n≈256`" | The Clifford group is a 3-design yet efficiently distinguishable from Haar; the `n/2` bound had no derivation | PRU security stated as Conjecture PRU; PRUs from OWFs (Ma–Huang; Metger–Poremba–Sinha–Yuen; Schuster–Haferkamp–Huang) acknowledged; all bit-security numbers removed (§7.3) |
+| 5 | "≥3-bit angle grid: zero discretization loss" (Lemma D3) | `{kπ/4}` rotations are all Clifford, so that ensemble is classically simulable (verified: `M₂ = 0` exactly), and Theorem D2's density fails there | `q ≥ 4` required and enforced in code (§7.2, §7.3) |
+
+Further corrections: (a) the code's "Bravyi-Kitaev" encoding violated the canonical anticommutation relations and its parity/ternary-tree encodings were identical to Jordan-Wigner, so the earlier "invariant in four encodings" numerics were conjugations by arbitrary CNOT networks. All four encodings are now correct (CAR-checked), and invariance is verified by rebuilding circuits natively in each encoding (§7.4.3). (b) Theorems D1–D4′ describe the unit-phase ensemble, while the code used Gaussian couplings; the crypto layer now uses the unit-phase ensemble. (c) Theorem D4′'s Lemma C is unproven, so D4′ is downgraded to a conditional statement. (d) v4.4's status "**no formally open problems remain**" is withdrawn; the open items are listed in §11.1.
+
+**What the repaired layer establishes:**
+- **Proved:** exact anticoncentration of `𝒞_B` (random stabilizer input; Proposition AC); certified poly-depth universality and worst-case `#P`-hardness (Proposition U); average-case `#P`-hardness of exact and `2^{−O(M log M)}`-approximate computation (Theorem W2A, Corollary W2A-R; v5.1); samplers with fixed low-degree Fourier support fail (Proposition FS; v5.2; scope corrected in v5.5); correctness of the XHOG puzzle; the collision identity for uniform-phase Pauli-rotation ensembles (Theorem D1′).
+- **Proved reductions to named assumptions:** classical security ⇐ XQUATH(𝒞_B) (Theorem C1), which yields inefficient-verifier proofs of quantumness; quantum security ⇐ Conjecture AH(𝒞_B) + `P^#P ⊄ (io)BQP/qpoly` via Khurana–Tomer (Theorem C2), which yields one-way puzzles and quantum bit commitments without one-way functions.
+- **Conjectures:** AH(𝒞_B), XQUATH(𝒞_B), AC-native, PRU(𝒞_B); NAH(𝒞_B) only for the simplified native next-bit puzzle (§7.2, v5.2).
+
+The Version 3.0 and 4.0 corrections below are kept for the record. Where they conflict with Version 5.0 (notably the gauge-floor security argument, the family division of labour, and the 2-design/PRU claims), Version 5.0 governs.
 
 ### Key Correction (Version 3.0): Symmetry Resolves the DLA, and It Changes the Division of Labor Between the Two Circuit Families
 
@@ -90,51 +105,36 @@ The one-wayness claim is therefore **re-grounded** in a different, non-relativiz
 
 **What this changes:** the target cryptographic primitive for Contribution 2 is now a **one-way puzzle** (Khurana-Tomer / Khurana-Tomer 2024 definition), not a QC-OWF in the Kretschmer-Qian-Tal sense — a weaker, but rigorously groundable, primitive. This is a genuine trade of claim strength for actual provability, consistent with this document's overall priority (correct and honest over impressive-sounding). Kretschmer-Qian-Tal's QC-OWF is retained as related work and a possible future strengthening, not the load-bearing definition. **What remains open, and is now the single unified technical target** (subsuming what were three separate open items — the one-wayness reduction gap, the PRU/2-design depth bound, and the worst-case-to-average-case reduction): verifying that our circuit family's output-probability-approximation problem satisfies the anticoncentration / polynomial-interpolation structure that the Khurana-Tomer reduction requires, which — by the same logic that ties 2-design formation to `dim(𝔤)=su(2ⁿ)` — is expected to hold for Family B and not for Family A. Two independent, converging (but not yet used as primary) literature results support this general direction: Fefferman, Ghosh, Sinha & Yuen (arXiv:2504.15343, 2025) construct one-way *state* generators from a "no-learning" hardness conjecture on random circuits via a concrete (non-oracle) protocol; Hiroka, Hsieh & Morimae (arXiv:2507.01292, 2025) prove OWPuzzs exist iff proper quantum distribution learning is hard on average, a constructive black-box equivalence. Both corroborate that state/distribution-learning hardness — exactly what the gauge floor is about — is the right kind of assumption for a VQA-circuit-based one-wayness claim, even though Khurana-Tomer's concrete #P-hardness route is adopted as primary here for being the least reliant on a freshly-invented conjecture.
 
-### Contributions of the Proposed Paper
+### Contributions of the Proposed Paper (v5.0)
 
-1. A formal definition of **gauge-robust quantum hardness**, now explicitly split into a classical-hardness condition (available whenever `dim(𝔤)` is exponential, whether or not it is the *full* algebra) and a quantum/2-design condition (requires the full `su(2ⁿ)`, hence Family B only).
-2. A family of **gauge-robust one-way puzzles** (Khurana-Tomer definition): classical-adversary security from either circuit family via the gauge floor; full quantum-adversary security, pending verification of the anticoncentration property, from Family B via the #P-hardness/quantum-advantage route.
-3. A **pseudorandom unitary (PRU)** scheme built on Family B, with a formal gauge-robustness security property.
-4. **Two explicit circuit families** with a rigorous symmetry classification: Family A (Fermi-Hubbard HVA) is proved symmetry-restricted with an exact charge-conservation bound; Family B (mixed-degree random Majorana Hamiltonians) reaches the full `su(2ⁿ)` — established (v4.2) by a proved deterministic criterion (Lemma A: all `2n` single Majoranas + one triple ⇒ full algebra) plus a poly-time per-instance certificate, so **every generated key carries an unconditional proof of full DLA** (§7.4.2).
-5. **Separation evidence** that gauge-robust hardness is distinct from LWE, stabilizer decoding, and classical OWF-based assumptions.
-6. A **new sparse Lie-closure algorithm** for grouped (multi-term) generators, needed to compute Family A's DLA correctly and efficiently, extending the single-Pauli closure of the encoding gauge paper.
-7. **DLA-certified key generation** (new, v4.2): a key-generation procedure that certifies, per instance and in polynomial time, that the sampled circuit's dynamical Lie algebra is the full `su(2ⁿ)` — to the authors' knowledge the first cryptographic construction whose expressivity precondition is machine-checked at keygen rather than assumed.
+1. **Symmetry classification of two fermionic circuit families** (exact, unchanged). Fermi-Hubbard HVA is confined by spin-resolved charge conservation (`dim 𝔤 = 24/343/4658` of a proved bound `35/399/4899` at `n=4/6/8`). A single Majorana degree is confined by fermion parity; mixed odd+even degree reaches `su(2ⁿ)`.
+2. **Constructive DLA certification** (§7.7). A sound polynomial-time certificate of full `su(2ⁿ)` drives certified key generation, and the certificate is a *compiler*: with compile costs bounded at key generation (v5.5), every certified instance is universal at polynomial depth with angles in `{kπ/8}`, giving worst-case `#P`-hardness (Proposition U). A Cayley-path worst-to-average reduction lifts this to average-case `#P`-hardness of exact and `2^{−O(M log M)}`-approximate computation on `𝒞_B` (Theorem W2A, Corollary W2A-R; v5.1).
+3. **The certified Majorana sampling family `𝒞_B` with proved anticoncentration** (Proposition AC), plus the **collision identity** (Theorem D1′). The identity makes anticoncentration of any uniform-phase Pauli-rotation ensemble classically estimable far beyond statevector sizes; numerics reach `n = 48`.
+4. **Two one-way puzzles on `𝒞_B`** (§7.2):
+   - **Construction C1 (k-circuit XHOG):** correctness proved; classical security ⇐ XQUATH (Theorem C1); yields inefficient-verifier proofs of quantumness.
+   - **Construction C2 (Khurana–Tomer next-bit):** quantum security ⇐ Conjecture AH + `P^#P ⊄ (io)BQP/qpoly` (Theorem C2); yields quantum bit commitments without one-way functions.
+5. **MicroCrypt positioning** (§7.5). The constructions use no one-way functions. Security against NP-oracle adversaries is not claimed: Khurana–Tomer remark on it only informally (§7.2).
+6. **Algorithms.** A sparse Lie closure for grouped generators, and a charge-sector-decomposed closure (exact `n=8` Hubbard DLA).
+7. **Correct, CAR-verified encodings and genuine gauge-invariance checks** (§7.4.3). Circuits are rebuilt natively per encoding, which makes precise the sense in which the assumptions are representation-independent.
 
-Target venues: **QIP, TCC (quantum track), PRX Quantum, Quantum**.
+PRUs appear only as Conjecture PRU (§7.3). "Gauge-robustness" is no longer claimed as a security property (Proposition R).
 
 ---
 
-## 2. Researcher Profile and Background
+## 2. Authors' Prior Work
 
-| Field | Detail |
-|---|---|
-| **Name** | Abdullah Al Shafin |
-| **Affiliation** | Department of Computer Science and Engineering, BRAC University |
-| **Co-author** | S.M. Yousuf Iqbal Tomal |
-| **Research Areas** | Quantum Computing, Artificial Intelligence |
-| **Citations** | 45 (all since 2021) |
-| **h-index** | 2 |
-| **i10-index** | 2 |
+| Title | Year | Venue |
+|---|---|---|
+| Quantum-enhanced attention mechanism in NLP | 2025 | arXiv:2501.15630 |
+| Quantum convolutional neural network | 2024 | arXiv:2410.16344 |
+| Quantum Token Obfuscation via Superposition | 2024 | arXiv:2411.01252 |
+| Geometric Latent Space Tomography | 2025 | arXiv:2512.15801 |
+| The Encoding Gauge of Fermionic VQAs | (in progress) | Preprint |
 
-### Published and Preprint Work
-
-| Title | Year | Citations | Venue |
-|---|---|---|---|
-| Quantum-enhanced attention mechanism in NLP | 2025 | 23 | arXiv:2501.15630 |
-| Quantum convolutional neural network | 2024 | 21 | arXiv:2410.16344 |
-| Quantum Token Obfuscation via Superposition | 2024 | 1 | arXiv:2411.01252 |
-| Geometric Latent Space Tomography | 2025 | 0 | arXiv:2512.15801 |
-| The Encoding Gauge of Fermionic VQAs | (in progress) | — | Preprint |
-
-### Relevance to Proposed Paper
-
-The proposed paper sits at the intersection of three areas in which the authors have established work:
-
-- **Quantum computing and VQA theory** — established through the encoding gauge paper and prior VQA/QCNN work
-- **Quantum cryptography** — prior engagement through quantum token obfuscation (arXiv:2411.01252)
-- **Quantum resource theory** — magic and DLA theory developed in the encoding gauge paper
-
-This is a natural and credible research extension, not a departure into unfamiliar territory.
+The present work draws on three of these strands:
+- **Quantum computing and VQA theory:** the encoding-gauge paper (§3) and the VQA/QCNN work;
+- **Quantum cryptography:** quantum token obfuscation (arXiv:2411.01252);
+- **Quantum resource theory:** the magic and DLA theory of the encoding-gauge paper.
 
 ---
 
@@ -153,7 +153,7 @@ The central result classifies quantum computational resources into two classes u
 | **Gauge-covariant** | Pauli weight `W`, causal-cone width `ν` | Change when encoding changes |
 | **Gauge-invariant** | DLA dimension `dim(𝔤)`, non-stabilizerness `M₂` | Unchanged under any encoding |
 
-**Cryptographic reading:** Genuine, representation-independent hardness requires large `dim(𝔤)` AND large `M₂`. No re-encoding can reduce these quantities. They are the right foundation for gauge-robust security. (§7.4 below adds a second axis to this reading: *how much* of the maximum possible `dim(𝔤)` a given ansatz's symmetries permit it to reach — a question the encoding gauge paper does not need to ask, since it is only concerned with invariance, not magnitude relative to a cryptographic target.)
+**Cryptographic reading (corrected, v5.0):** Representation-independent hardness *requires* large `dim(𝔤)` AND large `M₂` (necessary conditions), and no re-encoding can reduce these quantities. They are therefore the right *certification targets*. They are not a lower bound on simulation cost: see §7.1 for what they do and do not imply. (§7.4 adds a second axis: how much of the maximum `dim(𝔤)` an ansatz's symmetries permit.)
 
 ### 3.2 Key Definitions and Formalism
 
@@ -230,7 +230,7 @@ cost* = min( n^{O(W_opt)}, poly(dim(𝔤)), 2^{O(M₂)} )
 
 *(ii) If cost* is super-polynomial, then dim(𝔤) is super-polynomial AND M₂ is super-logarithmic.*
 
-**Cryptographic reading:** The invariant resources `dim(𝔤)` and `M₂` are a lower bound on classical simulation cost that cannot be reduced by any choice of encoding. This is the classical hardness foundation. **Crucially, Proposition 1 only requires `dim(𝔤)` to be super-polynomial — not the full `su(2ⁿ)`.** This is precisely why Family A (Hubbard), whose `dim(𝔤)` is proved to be a bounded-but-still-exponential fraction of `su(2ⁿ)`, remains eligible as a classical-hardness witness even though it cannot support the (strictly stronger) quantum-hardness / 2-design argument.
+**Cryptographic reading (corrected, v5.0):** `cost*` is the encoding-optimised cost of the three *known* simulation methods. Statement (i) is an **upper bound** and (ii) gives **necessary** conditions for hardness. The invariants therefore certify that the two invariant-controlled simulators fail in every encoding — a necessary-condition filter. They are **not** a lower bound on classical simulation cost in general: a depth-2 brickwork circuit with T gates has full DLA and `M₂ = Θ(n)` yet is MPS-simulable (§7.1). Versions 1.0–4.4 read Proposition 1 as a lower bound, and every cryptographic claim built on that reading has been withdrawn or repaired (§1, Version 5.0 correction).
 
 #### Lemma 2 — Gauge-Invariance of the Cost Landscape
 
@@ -268,7 +268,6 @@ The proposed OWF is evaluated by **running a quantum VQA circuit**. The proposed
 The distinction is not semantic. It determines:
 - Which security model applies
 - Which adversary is relevant
-- Which venues to target
 - Which related work to compare against
 
 **Post-quantum cryptography (PQC):** Functions like matrix-vector multiplication (LWE), code syndrome computation (code-based), or hash evaluation (hash-based). All are evaluated classically. Security is against a quantum adversary who cannot classically simulate the hardness assumption.
@@ -277,69 +276,56 @@ The distinction is not semantic. It determines:
 
 Conflating the two categories produces a security argument that proves classical hardness but claims quantum security — a gap that any reviewer will immediately identify. This version of the document eliminates that gap, and additionally eliminates a second, subtler gap: claiming quantum (2-design) security for a circuit family whose Lie algebra is *proved* not to reach the full unitary group on which that argument depends (§7.4.1).
 
-### 4.2 The One-Way Puzzle / Quantum-Advantage Framework
+### 4.2 The One-Way Puzzle / Quantum-Advantage Framework (revised, v5.0)
 
-The correct framework for this paper's one-wayness claim is established by **Khurana & Tomer, "Founding Quantum Cryptography on Quantum Advantage, or, Towards Cryptography from #P-Hardness"** (arXiv:2409.15248, STOC 2025) [Ref. 43]. Unlike the oracle-relativized QC-OWF definitional paper considered in earlier versions (Kretschmer-Qian-Tal, STOC 2025 [Ref. 45] — see below), Khurana-Tomer give a **concrete, unrelativized (standard-model) reduction**: they show that the assumption
+The framework is the line of work that turns *sampling-based quantum advantage* into cryptography. The following statements are checked against the primary sources; the precise definitions are reproduced in §7.2.
 
-> `P^#P ⊄ (io)BQP/qpoly`
+- **One-way puzzles** (Khurana & Tomer, STOC 2024; definitions as in KT arXiv:2409.15248, Definition 4.2). A QPT sampler outputs a classical (puzzle, key) pair. Verification is a Boolean function with **no efficiency requirement**. Correctness holds with overwhelming probability; no QPT adversary with quantum advice finds a valid key except with negligible probability. One-way puzzles imply quantum bit commitments.
+- **Distributional one-way puzzles** (KT Definition 4.3) are equivalent to one-way puzzles (Chung, Goldin & Gray, CRYPTO 2024).
+- **From quantum advantage to one-way puzzles** (Khurana & Tomer, arXiv:2409.15248, STOC 2025). Suppose a uniformly samplable circuit family satisfies their Definition 5.1: (1) weak anticoncentration — a `1/γ(n)` fraction of pairs (circuit, uniform outcome) has probability `≥ 1/(p(n)·2ⁿ)`; and (2) average-case `#P`-hardness of approximating output probabilities to relative error `1/p(n)`. Then one-way puzzles exist **iff** `P^#P ⊄ (io)BQP/qpoly` (formal Theorem 5.1 hypothesis: `P^#P/qpoly ⊄ ioBQP/qpoly`). Their explicit puzzle (Theorem 5.2) asks the adversary to sample the next output bit given a prefix. The framework is generic: KT state that it captures the conjectures behind RCS, BosonSampling, IQP and DQC. Under `P^#P ⊄ ioBQP^NP` the constructions remain secure against NP-oracle adversaries (KT §1.2).
+- **Classical security ⇔ quantum advantage** (Morimae, Shirakawa & Yamakawa, STOC 2025). Classically-secure one-way puzzles — unbounded verifier, uniform PPT adversaries, `(1 − negl)` correctness, inverse-polynomial gap — exist **iff** inefficient-verifier proofs of quantumness (IV-PoQ) exist. No gap amplification is known in the classical setting.
+- **XQUATH** (Aaronson & Gunn 2019, Definition 1) and its consequence: no polynomial-time classical algorithm solves XHOG — outputting samples with mean probability `≥ b/2ⁿ` — with probability `> 1/2 + 1/(2b)` (their Theorem 1). Gao et al. (PRX Quantum 2024) give evidence against XQUATH for local `D`-dimensional circuits up to the scrambling depth `~n^{1/D}`. For `𝒞_B`, Theorem C1(ii) sharpens Aaronson–Gunn's threshold to `1/b`.
 
-— equivalent to the hardness of approximating output probabilities of random quantum circuits (BosonSampling, Random Circuit Sampling, IQP sampling) with inverse-polynomial multiplicative error, and to the hardness of approximating permanents of complex Gaussian matrices — implies the existence of **one-way puzzles (OWPuzzs)**, and from these, quantum bit commitments and secure computation. Because BQP (with quantum advice) is contained in this reduction's scope, the resulting hardness holds against *quantum* polynomial-time adversaries directly, not only classical ones.
+**Why this is the right home.** Version 4.x used the gauge floor to supply hardness and reached for Khurana–Tomer only for the quantum half. In v5.0 the entire hardness burden is carried by the framework's standard ingredients, instantiated on a certified, physically motivated circuit family:
+- anticoncentration (proved for `𝒞_B`);
+- worst-case `#P`-hardness (proved for certified instances, via the compiler);
+- average-case `#P`-hardness of exact and near-exact computation (proved, Theorem W2A, v5.1);
+- one average-case conjecture of standard form, needed only in the approximation regime (relative error `1/poly`).
 
-A **one-way puzzle** (Khurana & Tomer 2024; introduced as a MicroCrypt-native analogue of a classical OWF) is a pair of efficient algorithms `(Samp, Vrfy)`:
-> 1. `Samp(1ⁿ)` outputs a classical (key, puzzle) pair `(k, s)`.
-> 2. `Vrfy(k', s)` accepts or rejects.
-> 3. **Correctness:** `Vrfy(k, s) = 1` with overwhelming probability over `(k,s) ← Samp(1ⁿ)`.
-> 4. **One-wayness:** for every quantum polynomial-time adversary `A`, given only `s` (not `k`), `Pr[ Vrfy(A(1ⁿ, s), s) = 1 ] ≤ negl(n)` — the adversary must find *some* valid key, not the original one.
+The gauge-invariant quantities play the supporting role they can actually play (§7.1).
 
-This "any valid key" formulation is a genuinely better fit for our construction than the single-output-inversion formulation used in the earlier version: it removes the awkward "preimage uniqueness" patch that Version 3.0's QC-OWF security game needed (§7.2), because non-uniqueness of valid keys is built into the primitive's definition rather than requiring a side condition.
+### 4.3 The Correct Adversary Model (revised, v5.0)
 
-**The proposed construction is naturally read as a one-way puzzle.** The puzzle `s` is a classical description of the sampling task together with a small number of classical measurement samples from `U(θ)|ψ_ref(x)⟩`; the key `k` is `(x,θ)`; verification checks statistical closeness of the claimed key's output distribution to the puzzle's samples. Its hardness traces back to the same gauge-invariant resources (`dim(𝔤)`, `M₂`) already established as classical-simulation-hardness witnesses (Proposition 1), giving this construction a formal, non-relativized home in the literature.
+**Evaluation:** quantum polynomial time (prepare a stabilizer state, apply `L` layers of Majorana-monomial rotations, measure occupations).
 
-**Relationship to Kretschmer-Qian-Tal's QC-OWF (retained as related work, not the primary target):** QC-OWFs remain a legitimate, well-studied, and arguably stronger primitive (single-shot preimage-finding rather than any-valid-key), and their existence without classical OWFs is an important result. However, their proof is an oracle separation with no concrete circuit family or reusable reduction technique — adapting it to our setting is not a matter of "reading the paper carefully" but would require an independent proof from scratch, with no existing template. This document therefore no longer treats QC-OWF as the primary framework; it is discussed in §8.2 (Work 1) as related work and a possible future strengthening, contingent on such a reduction being found.
+**Adversaries and the corresponding statements:**
 
-**Two further, independent literature results corroborate the direction taken here**, though neither is used as the primary reduction:
-- **Fefferman, Ghosh, Sinha & Yuen** (arXiv:2504.15343, 2025) construct one-way *state* generators (OWSGs) from a "computational no-learning" hardness conjecture on random circuits, via a concrete (non-oracle) protocol structurally similar to ours (classical key = circuit description, quantum output = the circuit's output state). Their hardness source, however, is a fresh conjecture invented specifically for their own circuit ensemble, not an established complexity assumption — the same epistemic position gauge-robust hardness would be in in Version 3.0.
-- **Hiroka, Hsieh & Morimae** (arXiv:2507.01292, 2025) prove that OWPuzzs exist **if and only if** proper quantum distribution learning is hard on average — a constructive, black-box equivalence. This is a second route to OWPuzz security, framed directly in terms of distribution-learning hardness (a very close cousin of the gauge floor's simulation-hardness claim), that could substitute for or complement the Khurana-Tomer route if the anticoncentration verification below does not go through.
+| Adversary | Primitive | Security statement | Assumption |
+|---|---|---|---|
+| Classical PPT (uniform) | Construction C1 (k-circuit XHOG) | Theorem C1: wins with probability `< 1/b + δ` | XQUATH(𝒞_B) |
+| QPT with quantum advice | Construction C2 (KT next-bit puzzle, amplified) | Theorem C2: negligible success | Conjecture AH(𝒞_B) + `P^#P ⊄ (io)BQP/qpoly` |
+| QPT with an NP oracle | Construction C2 | Not claimed: KT §1.2 is an informal remark with no theorem (Remark after Theorem C2) | would need `P^#P/qpoly ⊄ ioBQP^NP/qpoly` and relativizing reductions |
 
-Both are flagged here as backup routes, not adopted as primary, because Khurana-Tomer's assumption is the most established (built on the same #P-hardness lineage as Aaronson-Arkhipov's BosonSampling argument and the random-circuit-sampling quantum-supremacy hardness proofs) and least reliant on a newly-invented conjecture.
+**Re-encoding:** every adversary can apply any efficient re-encoding, so all statements are automatically encoding-independent (Proposition R, §7.1). This is a consistency property, not a separate security claim.
 
-### 4.3 The Correct Adversary Model
+**Family roles.** Family B (via `𝒞_B`) carries both constructions. Family A's v4.x role as a "classical-hardness witness" rested on the invalid gauge-floor reading and is withdrawn. Whether Hubbard-HVA sampling satisfies KT Definition 5.1 is open. Its anticoncentration condition only needs a `1/poly` fraction, which the exponentially large charge sectors could supply, but that would require within-sector universality, which has not been analysed (item O8).
 
-The security model for this paper is:
+### 4.4 What Changes and What Does Not (v5.0)
 
-**Evaluation:** Quantum polynomial-time (run the VQA circuit on a quantum computer).
-
-**Adversary:** A uniform quantum polynomial-time algorithm `A` that receives the puzzle `s` (a classical description plus a small number of measurement samples) and attempts to output *any* valid key `(x', θ')` such that `Vrfy((x',θ'), s) = 1` — not necessarily the original `(x,θ)` (the one-way-puzzle formulation of §4.2, which subsumes the single-preimage QC-OWF adversary as a special, stronger-adversary case).
-
-**Hardness sources (dual argument, now family-qualified):**
-
-- **Classical hardness component (both circuit families):** By the gauge floor (Proposition 1), no efficient *classical* algorithm can simulate the VQA circuit when `dim(𝔤)` is super-polynomial and `M₂` is super-logarithmic. This eliminates all classical adversaries. This holds for Family A (Hubbard) under its proved symmetry-restricted-but-still-exponential `dim(𝔤)`, and a fortiori for Family B (mixed-degree), whose `dim(𝔤)` is proved to equal the maximum possible value.
-
-- **Quantum hardness component (Family B only, pending the anticoncentration verification of §4.2):** the Khurana-Tomer route grounds full quantum-adversary hardness in the assumption that approximating the circuit family's output probabilities is `P^#P`-hard in the worst case and satisfies the anticoncentration / polynomial-interpolation structure needed for a worst-case-to-average-case reduction. This is the same kind of hypothesis, at the same level of rigor, as their own random-circuit/BosonSampling/IQP ensembles use — and is expected (by analogy with the 2-design/full-DLA connection) to be available **only for circuit families whose DLA is proved or assumed to be the full `su(2ⁿ)`**. Family A (Fermi-Hubbard HVA) is proved (§7.4.1) to never satisfy the full-`su(2ⁿ)` precondition, at any depth or system size, and is therefore explicitly excluded from this component. Family B (mixed-degree random Majorana Hamiltonians) satisfies the DLA precondition exactly at every tested size; whether it also satisfies the anticoncentration property is the paper's single remaining open technical question (§11.1), not yet resolved.
-
-Together, these two components would close the adversary gap completely **for Family B**, contingent on the anticoncentration verification; for Family A, only the classical component applies, and the construction built on Family A alone should be presented as a one-way puzzle secure against classical adversaries with full quantum-adversary security stated as an explicit non-goal, not silently assumed.
-
-**Gauge-robustness against quantum adversaries:** A quantum adversary who attempts to re-encode the system before their inversion attack faces the same invariant resources `dim(𝔤)` and `M₂` in the re-encoded circuit (by Lemma 1). Re-encoding cannot reduce the DLA dimension or the magic, so it cannot reduce the quantum circuit complexity available to be exploited. The circuit's hardness is representation-stable against all quantum adversaries, for either family, within whatever hardness component that family supports.
-
-### 4.4 What Changes and What Does Not
-
-| Element | Status in Version 3.0 |
+| Element | Status in Version 5.0 |
 |---|---|
-| All mathematical content (Lemma 1, Proposition 1, Lemma 2) | **Unchanged — fully preserved** |
-| One-wayness target primitive | **Changed (v4.0): from Kretschmer-Qian-Tal's oracle-relativized QC-OWF to Khurana-Tomer's concrete, non-relativized one-way puzzle — see the Version 4.0 correction in §1** |
-| OWF/OWPuzz construction concept | **Preserved — classical-security part applies to both families; full quantum-security part restricted to Family B, pending anticoncentration verification** |
-| PRU construction concept | **Preserved — now built specifically on Family B, since it requires `dim(𝔤)=su(2ⁿ)`** |
-| Gauge-invariance of hardness witnesses | **Unchanged, and now re-verified for the correct (grouped) Family A generators** |
-| Separation from LWE argument | **Preserved and strengthened** |
-| Family A (Fermi-Hubbard HVA) DLA claim | **Corrected: proved symmetry-restricted, not full `su(2ⁿ)`, at any `n` — exact bound and exact small-`n` data given (§7.4.1)** |
-| Family B (random k-local) construction | **Corrected: single Majorana degree is confined (parity superselection); mixed odd+even degree (new default) proved, exactly, to reach full `su(2ⁿ)` at `n=5,6,7,8` (§7.4.2)** |
-| Literature gap analysis | **Updated** |
-| Paper title | **Changed to "Quantum Cryptography"** |
-| Security category | **Changed from PQC to quantum crypto; target primitive changed from QC-OWF to one-way puzzle (v4.0, §1, §4.2)** |
-| Adversary model | **Updated to full quantum adversary with dual, family-qualified hardness argument** |
-| Comparison journals | **Updated to include QIP, TCC** |
-
-The intellectual core of the idea — gauge-invariant resources as hardness witnesses — is entirely preserved. What is new in this version is a precise, numerically exact account of *how large* those resources are for each candidate family, and what that magnitude does and does not license.
+| Lemma 1, Lemma 2 (invariance of `dim 𝔤`, `M₂`, cost landscape) | **Unchanged** (now verified natively in four correct encodings, §7.4.3) |
+| Proposition 1 (gauge floor) | **Unchanged as physics; its cryptographic reading is corrected** — a necessary-condition filter, not a lower bound (§3.3, §7.1) |
+| Symmetry classification (§7.4), certificate (§7.4.2), Lie-closure algorithms (§7.6) | **Unchanged** |
+| One-wayness | **Repaired**: Constructions C1/C2 with Theorems C1/C2 (§7.2); the v4.x single-output puzzle and its "complete reduction" are withdrawn |
+| Quantum-adversary hardness | **Repaired**: via KT Definition 5.1 on `𝒞_B`; the "2-design ⇒ inversion lower bound" argument is withdrawn |
+| PRU construction | **Downgraded** to Conjecture PRU (§7.3) |
+| Gauge-robustness | **Withdrawn** as a security property; retained as encoding-invariance of certificates and assumptions (§7.1) |
+| Design theory D1–D4′ | **Corrected** (scope of D1; D3 needs `q ≥ 4`; D2 needs non-Clifford angles; D4′ conditional on unproven Lemma C) and **extended** (collision identity D1′) |
+| Separation from LWE | **Reframed** as MicroCrypt positioning (§7.5); the representation-theoretic "proposition" and oracle sketches are withdrawn |
+| Average-case hardness of exact/near-exact computation | **New in v5.1:** proved (Theorem W2A, Corollary W2A-R, §7.2) |
+| Security-parameter table | **Withdrawn** (§7.2) |
+| Paper title | **Changed** (§6.1); gauge material becomes a subsidiary theme |
 
 ---
 
@@ -354,360 +340,615 @@ The encoding gauge paper firmly establishes:
 3. **Proved proposition:** Encoding-optimized classical simulation cost is bounded below by the invariant resources (Proposition 1 — gauge floor)
 4. **Practical criterion:** Genuine quantum hardness requires large invariant resources; covariant Pauli weight is not sufficient
 
-### 5.2 What Quantum Cryptography Currently Lacks
+### 5.2 What Quantum Cryptography Currently Has (updated, v5.0)
 
-The quantum cryptography field as of 2026:
+The quantum cryptography field as of late 2026:
 
-- **Pseudorandom quantum states (PRS):** Ji, Liu, Song (2018) — from OWFs or quantum one-wayness
-- **Quantum-computable OWFs:** Kretschmer, Qian & Tal (2025) — existence without classical OWFs shown
-- **Pseudomagic states:** Gu et al. (2024) — states indistinguishable from high-magic states
-- **Quantum cryptography from stabilizer decoding:** Lu et al. (2026)
-- **Quantum cryptography from #P-hardness:** Khurana & Tomer (2025)
-- **Pseudorandom density matrices:** Bansal et al. (2025)
+- Pseudorandom states (Ji–Liu–Song 2018) and **pseudorandom unitaries from quantum-secure OWFs** (Metger–Poremba–Sinha–Yuen 2024; Ma–Huang 2024/25; low depth: Schuster–Haferkamp–Huang)
+- Quantum-computable OWFs relative to oracles (Kretschmer–Qian–Tal 2025)
+- **One-way puzzles from `#P`-hardness / quantum advantage** (Khurana–Tomer 2024/2025). OWPuzz ⇔ distributional OWPuzz (Chung–Goldin–Gray 2024); **classically-secure OWPuzz ⇔ IV-PoQ** (Morimae–Shirakawa–Yamakawa 2025); OWPuzz ⇔ hardness of quantum distribution learning (Hiroka–Hsieh–Morimae 2025)
+- Pseudomagic states (Gu et al. 2024); pseudorandom density matrices (Bansal et al. 2025); PQC from stabilizer decoding (Lu et al. 2026)
+- **Fermionic sampling advantage with proven anticoncentration** (Fermion Sampling, Oszmaniec et al. 2022; log depth, Mathur–Kerenidis 2026)
 
-**Missing:** Any quantum cryptographic hardness assumption grounded in **representation-independent** quantum resources. Every existing quantum cryptographic primitive is defined relative to a fixed quantum representation. The Clifford-group symmetry of fermion-to-qubit encodings — and the gauge-invariance of quantum resources thereunder — has never been used as a cryptographic foundation. This is the structural gap. **A second, related gap this document closes**: no existing work asks how a circuit family's *other* symmetries (particle-number conservation, fermion parity) interact with the size of its DLA relative to the maximum possible — a question that turns out to be the deciding factor in whether a gauge-invariant-hard family can support quantum (not just classical) cryptographic security.
+**Missing (v5.0 reading).** The frameworks that turn sampling hardness into cryptography are generic. What is missing are **instantiations whose hypotheses are certified for each deployed instance**: universality (hence worst-case hardness) checked at key generation, and anticoncentration proved rather than assumed, on physically motivated circuit families. Also missing are tools that make the remaining hypotheses (anticoncentration of untwirled ensembles) computable at scale. The v4.x claim that the gap is "hardness grounded in representation-independent resources" does not survive Proposition R: every security notion against efficient adversaries is already representation-independent.
 
-### 5.3 The Missing Bridge
+### 5.3 The Missing Bridge (v5.0)
 
-> **No existing work has used the Clifford-group symmetry of fermion-to-qubit encodings — and the gauge-invariance of `dim(𝔤)` and `M₂` thereunder — as the foundation for a quantum cryptographic security construction.**
+> **No existing work provides a sampling-based cryptographic instantiation in which (i) the deployed circuit carries a constructive certificate of universality, and hence worst-case `#P`-hardness; (ii) anticoncentration is proved exactly; and (iii) the untwirled ensemble's anticoncentration is classically computable — all on a physically motivated (SYK-type) fermionic family whose symmetry classification is exact.**
 
-The encoding gauge paper reaches the edge of this gap (proving representation-independence of hardness witnesses) but does not cross into cryptographic construction, and does not ask which physically motivated ansätze actually saturate the invariant resources needed for the strongest (quantum-adversary) form of that construction. The quantum cryptography field has not examined the gauge theory of quantum encodings, nor the symmetry classification of DLAs, at all. The proposed paper builds the bridge, and — via the exact computations in §7.4 — shows that the bridge has two lanes of different width: one for classical hardness (open to any exponentially-large-DLA family), and a narrower one for quantum hardness (open only to families whose DLA is proved to be the full `su(2ⁿ)`).
+The encoding-gauge framework contributes the correct reading of which quantities can certify anything about a fermionic problem (invariants, not Pauli weight), plus the multi-encoding verification methodology.
 
 ---
 
-## 6. The Proposed Research Idea
+## 6. The Proposed Research Idea (revised, v5.0)
 
 ### 6.1 Full Title
 
-**"Gauge-Robust Quantum Cryptography: One-Way Puzzles and Pseudorandom Unitaries from Encoding-Invariant Quantum Resources"**
+**Recommended (v5.0):** **"Certified Majorana Random Circuits: Universality, Anticoncentration, and One-Way Puzzles"**
 
-*Alternative titles:*
-- "Symmetry-Resolved Gauge-Robust Quantum Hardness: One-Way Puzzles and Pseudorandom Unitaries from Encoding-Invariant Fermionic Resources"
-- "Quantum Cryptography from the Encoding Gauge: Gauge-Invariant Hardness via Non-Stabilizerness and Dynamical Lie Algebra Dimension"
-- "Representation-Independent Quantum Cryptography from Fermionic VQA Invariants"
-- "Encoding-Invariant Quantum Hardness: One-Way Puzzles and Pseudorandom Unitaries from the Clifford Gauge"
+*Alternatives:*
+- "One-Way Puzzles from Certified SYK-Type Random Circuits"
+- "Fermionic Quantum Advantage as a Cryptographic Primitive: Certified Majorana Circuits, Exact Anticoncentration and One-Way Puzzles"
+- "Symmetry, Certification and Sampling Hardness in Fermionic Circuits, with Applications to One-Way Puzzles"
+
+The v4.x title ("Gauge-Robust Quantum Cryptography: One-Way Puzzles and Pseudorandom Unitaries from Encoding-Invariant Quantum Resources") is retired. Its two headline notions do not survive scrutiny: gauge-robustness is automatic (Proposition R), and the PRU is a conjecture. The repository and package keep their names.
 
 ### 6.2 Abstract
 
-> Quantum cryptographic hardness is typically defined relative to a fixed representation of the underlying quantum system, leaving open whether adversaries might exploit representation freedom — the ability to re-encode the problem — to reduce computational difficulty. We introduce **gauge-robust quantum hardness**, a framework grounding cryptographic security in the representation-independent resources of fermionic variational quantum algorithms (VQAs): the dynamical Lie algebra dimension `dim(𝔤)` and non-stabilizerness `M₂`. These quantities are provably invariant under the full Clifford-group symmetry relating standard fermion-to-qubit encodings (Lemma 1), so any security construction built on them is immune to re-encoding attacks by construction. We show, however, that gauge invariance alone does not determine whether a given ansatz can support the strongest (quantum-adversary) form of this hardness: an ansatz's *other* symmetries bound how large a fraction of the maximal `dim(𝔤) = su(2ⁿ)` it can reach. We prove that the Fermi-Hubbard Hamiltonian variational ansatz — whose hopping and interaction generators conserve spin-up and spin-down particle number separately — has a DLA confined to a symmetry sector and never reaches the full `su(2ⁿ)`, at any depth or system size (exact computation: `dim(𝔤)=24` of a proved bound `35` at `n=4`; `343` of `399` at `n=6`); the bound itself remains exponential in `n`, so the family remains a valid classical-hardness witness. We further show that a random Majorana-monomial ("SYK-type") Hamiltonian family of a *single* degree is likewise confined by fermion-parity superselection, but that mixing an odd and an even Majorana degree breaks this superselection and reaches the full `su(2ⁿ)`. For this mixed-degree family we prove a deterministic sufficient criterion (Lemma A: any bracket-closed set of Majorana monomials containing all `2n` single Majoranas and one degree-3 monomial equals `su(2ⁿ)`) and give a polynomial-time, sound per-instance certificate implementing it, so that **key generation certifies full `dim(𝔤)=su(2ⁿ)` for every accepted key** rather than assuming it; a flavor-independent blanket theorem is shown to be impossible by explicit counterexample, exact numerics confirm fullness at `n=5,6,7,8`, and every random instance tested certifies. Building on this symmetry-resolved picture, we construct a family of **gauge-robust one-way puzzles** (in the sense of Khurana & Tomer) whose classical-adversary security follows, with a complete reduction proof, from the gauge floor theorem for either circuit family, and whose full quantum-adversary security follows, contingent on an explicitly flagged anticoncentration verification, from the concrete `P^#P`-hardness-of-approximate-sampling reduction of Khurana & Tomer, available specifically to the full-`su(2ⁿ)` (mixed-degree) family. We construct **pseudorandom unitaries (PRUs)** from this same full-algebra family, formally define **gauge-robustness** as a new PRU security property, and provide structural and oracle-based evidence that gauge-robust hardness is distinct from LWE, stabilizer decoding, and classical OWF-based assumptions. Two methodological byproducts are a new sparse Lie-closure algorithm for *grouped* (multi-term) generators (needed to compute the Fermi-Hubbard DLA correctly and orders of magnitude faster than dense linear algebra) and the certified key-generation procedure above — to our knowledge the first cryptographic construction whose expressivity precondition is machine-checked per instance rather than assumed. Our framework is the first to connect the resource theory of quantum magic and dynamical Lie algebras — including their symmetry classification — to quantum cryptographic hardness, and grounds these assumptions in physically motivated circuits used in computational chemistry, materials simulation, and the study of quantum-gravity-adjacent models (SYK).
+> We study random Majorana-monomial ("SYK-type") circuits as a physically motivated and certifiable source of quantum-advantage-based cryptography. Two exact symmetry results organize the landscape. Fermi-Hubbard variational circuits conserve spin-resolved particle number, so their dynamical Lie algebra is confined (exactly 24, 343 and 4658 dimensions, against proved bounds of 35, 399 and 4899, at 4, 6 and 8 qubits). A single Majorana degree is confined by fermion parity, whereas mixing an odd and an even degree reaches `su(2ⁿ)`. For the mixed-degree family we give a sound polynomial-time certificate of full Lie algebra and show that it is constructive: the bracket chains it harvests compile every Pauli rotation exactly from the circuit's own gates, with angles in `{kπ/8}`. With compile costs checked against a polynomial bound at key generation, every certified key is therefore universal at polynomial depth, and its output probabilities are `#P`-hard to compute in the worst case. Preparing a uniformly random stabilizer input makes the output ensemble's second and third moments exactly Haar, which proves anticoncentration. For this sampling family, a Cayley-path worst-to-average reduction shows that computing output probabilities exactly, or to additive error `2^{−O(M log M)}` for `M` rotations, is `#P`-hard on average. On this family we instantiate two one-way puzzles. The first is a multi-circuit cross-entropy puzzle whose correctness we prove and whose classical security reduces to XQUATH; it yields an inefficient-verifier proof of quantumness. The second is the Khurana–Tomer next-bit puzzle, secure against quantum adversaries under one standard-form average-case hardness conjecture and `P^#P ⊄ (io)BQP/qpoly`; it yields quantum bit commitments without one-way functions. We also prove an exact identity: the average collision probability of any uniform-phase Pauli-rotation circuit ensemble equals a Lagrangian-intersection statistic of random symplectic transvections. This makes the untwirled ensemble's anticoncentration classically computable far beyond statevector sizes, and numerics up to 48 qubits show Haar-level anticoncentration after a single layer. Finally, rebuilding the circuits natively in four standard fermion-to-qubit encodings gives identical invariants while Pauli weights change, which makes precise the sense in which the assumptions are representation-independent.
 
-### 6.3 Core Thesis
+### 6.3 Core Thesis (v5.0)
 
-The core thesis is a four-part claim (expanded from three, to make the symmetry dependency explicit):
+**Part A (symmetry decides expressivity).** Gauge invariance fixes *that* `dim(𝔤)` is representation-independent. An ansatz's physical symmetries fix *how large* it can be: charge conservation confines Hubbard HVA, parity confines single-degree Majorana circuits, and mixed degree escapes both. Proved, with exact numerics.
 
-**Part A (Physical):** The gauge-invariant resources `dim(𝔤)` and `M₂` are genuine, representation-independent computational hardness witnesses. A VQA circuit with large values of both cannot be efficiently classically simulated regardless of which fermion-to-qubit encoding is used. This is proved (encoding gauge paper, Lemma 1 & Proposition 1).
+**Part B (certification is constructive).** The full-DLA certificate does more than decide fullness. Its harvested bracket chains give exact compilations; with their costs bounded at key generation, certified instances are universal at polynomial depth and inherit worst-case `#P`-hardness. Along the Cayley path this worst-case hardness transfers to the average case for exact and near-exact computation (Theorem W2A). Proved.
 
-**Part B (Physical — new in this version):** Gauge invariance does not by itself determine the *magnitude* of `dim(𝔤)` relative to `su(2ⁿ)`. A circuit's other conserved symmetries can confine `dim(𝔤)` to a proper subalgebra at every system size. We prove this for Fermi-Hubbard HVA (charge conservation) and demonstrate a fix for the random Majorana family (mixing Majorana parity classes), each backed by exact numerics.
+**Part C (anticoncentration).** A random stabilizer input makes the second and third moments exactly Haar for every circuit, so anticoncentration and puzzle correctness hold unconditionally. For the untwirled ensemble, the collision identity makes anticoncentration classically computable, and the numerics support it after one layer (Conjecture AC-native).
 
-**Part C (Cryptographic — Classical):** Classical simulation hardness — which needs only `dim(𝔤)` super-polynomial, not maximal, by Proposition 1 — can be converted into a one-way-puzzle security argument against classical adversaries, **for either circuit family**. A scheme whose classical security reduces to simulating a gauge-invariant-hard circuit is secure against all polynomial-time classical adversaries, including those who attempt re-encoding to reduce simulation cost.
+**Part D (cryptography from sampling hardness).** With Parts B and C supplying worst-case hardness, average-case hardness of near-exact computation, and anticoncentration, the remaining assumption is a single standard-form average-case conjecture in the approximation regime (AH), or XQUATH in the classical setting. The Khurana–Tomer and Morimae–Shirakawa–Yamakawa frameworks then give one-way puzzles, quantum commitments and proofs of quantumness — none of which require one-way functions.
 
-**Part D (Cryptographic — Quantum):** When the VQA circuit family's output-probability-approximation problem is `P^#P`-hard in the worst case and satisfies the anticoncentration/interpolation structure of Khurana & Tomer (2024) — which is expected, by analogy with the 2-design requirement, to need `dim(𝔤) = su(2ⁿ)` at polynomial depth, a precondition proved to hold for Family B and proved *not* to hold for Family A — inversion is also hard for quantum polynomial-time adversaries, directly (their reduction targets BQP, not just BPP). Combined with Part C, this would give full one-way-puzzle security against quantum adversaries, for Family B, once the anticoncentration property is verified for our specific circuit family (open; §11.1).
+### 6.4 The Key Observations (v5.0)
 
-### 6.4 The Key Observation — The Bridge
+**Observation 1 (invariants are filters, not proofs).** Proposition 1 shows that large `dim(𝔤)` and `M₂` are necessary for classical hardness in every encoding. Certifying them rules out the two invariant-controlled simulators; it does not establish hardness.
 
-Six observations connect the encoding gauge paper to quantum cryptographic construction (five from the original framing, plus a new one on symmetry that governs which family can play which role):
+**Observation 2 (re-encoding robustness is free).** Efficient re-encodings are available to every adversary, so security is automatically encoding-independent (Proposition R). Invariance matters for *certification*, not for security definitions.
 
-**Observation 1 (Classical hardness from gauge floor):** By Proposition 1, if `dim(𝔤)` is super-polynomial and `M₂` is super-logarithmic, then `cost* > poly(n)` for any classical algorithm. This is a statement about magnitude, not about equality to `su(2ⁿ)`.
+**Observation 3 (the cryptographic template).** One-way puzzles from sampling hardness need three things: anticoncentration, average-case approximate hardness, and a complexity hypothesis. These are exactly KT Definition 5.1 plus `P^#P ⊄ (io)BQP/qpoly`.
 
-**Observation 2 (Gauge-invariance of classical hardness):** By Lemma 1, these conditions are encoding-independent. No adversary can choose a re-encoding that lowers `cost*` below the gauge floor. Classical hardness is representation-invariant.
+**Observation 4 (certification supplies worst-case hardness).** The certificate's chains are compilations, so worst-case `#P`-hardness of a deployed instance is a theorem, not an assumption.
 
-**Observation 3 (Quantum hardness from 2-design — requires full `su(2ⁿ)`):** When `dim(𝔤) = su(2ⁿ)` and the circuit depth is polynomial, the circuit family forms an approximate unitary 2-design. By the quantum unitary inversion lower bound, any quantum algorithm that inverts the circuit on a uniformly random key must make `Ω(2^{n/2})` quantum queries. This is exponential in `n`. **This observation's hypothesis is proved to hold for Family B and proved not to hold for Family A** (§7.4).
+**Observation 5 (twirling decouples correctness from hardness).** A random stabilizer input fixes the moments of order ≤ 3 exactly, for any circuit. Anticoncentration and puzzle correctness then become theorems, and hardness is isolated in one conjecture.
 
-**Observation 4 (Gauge-invariance of quantum hardness):** The 2-design property, where it holds, is a consequence of `dim(𝔤) = su(2ⁿ)`, which is itself gauge-invariant. Therefore, re-encoding the circuit before attempting quantum inversion does not help — the circuit family retains its 2-design properties in any encoding.
-
-**Observation 5 (Classical input/output with quantum evaluation):** Computing `fₙ(x, θ)` takes classical bitstrings as input and produces a classical bitstring as output (measurement outcome), but the computation is performed by a quantum circuit. This is precisely the classical-key/classical-puzzle structure of a one-way puzzle in the sense of Khurana & Tomer (2024), giving the construction a formal, non-relativized home in the established literature (§4.2).
-
-**Observation 6 (Symmetry determines which family reaches the full algebra — new):** Gauge invariance under the *encoding* Clifford group (Lemma 1) is orthogonal to, and does not imply, invariance under — or absence of — *other* conserved symmetries (particle number, fermion parity) that a specific ansatz's generators may respect. The former guarantees representation-independence of whatever `dim(𝔤)` turns out to be; the latter determines how large that `dim(𝔤)` can possibly be. A cryptographic construction that needs the full `su(2ⁿ)` (Observation 3) must therefore additionally verify that its chosen ansatz has no such confining symmetry — a check this document performs exactly for both proposed families (§7.4).
+**Observation 6 (second moments are blind to magic).** Uniform phases and Clifford-grid phases share the same second moment (Theorem D1′), so design or anticoncentration statements can never certify hardness on their own. This is why the q = 3 grid had to be excluded.
 
 ---
 
 ## 7. Technical Contributions in Detail
 
-### 7.1 Contribution 1: Gauge-Robust Hardness Definition
+### 7.1 Contribution 1 (revised, v5.0): What Gauge Invariance Does — and Does Not — Buy Cryptographically
 
 #### Motivation
 
-All existing notions of quantum computational hardness are defined for a specific circuit model and do not account for the representation freedom inherent in fermionic quantum problems. A circuit classified as "hard" under Jordan-Wigner encoding might be classically simulable under Bravyi-Kitaev encoding if the hardness is carried only by Pauli weight — a covariant quantity. The encoding gauge paper demonstrates this phenomenon precisely. The proposed paper formalizes a notion of hardness immune to this failure mode, and — new in this version — makes explicit that immunity to re-encoding attacks (gauge-robustness) is a separate property from reaching the maximal invariant resource value, which is instead governed by an ansatz's non-gauge symmetries.
+Versions 1.0–4.4 treated two statements as the cryptographic core of the program: (a) the gauge floor makes large `dim(𝔤)` and `M₂` a *lower bound* on classical simulation cost, and (b) security grounded in gauge-invariant resources is *immune to re-encoding attacks*, a new security property called gauge-robustness. Both statements are incorrect as cryptographic claims, for elementary reasons. This section states precisely what survives, because what survives is still useful: it is the encoding-independence of the *certified properties* and of the *assumptions*, not a new security notion.
 
-#### Formal Definition
+#### The gauge floor is a necessary-condition filter, not a hardness proof
 
-**Definition (Gauge-Robust Quantum Hardness):** A keyed family of fermionic VQA circuits `{C_n(k)}_{k ∈ 𝒦ₙ}` is *gauge-robustly hard* if:
+Proposition 1 (§3.3) concerns `cost*`, the encoding-optimised cost of the three **known** simulation methods (Pauli propagation, Lie-algebraic simulation, stabilizer-rank simulation). Its operative content is the upper bound `cost* ≤ min(poly(dim 𝔤), 2^{O(M₂)})` together with its contrapositive (ii): if `dim(𝔤)` is polynomial or `M₂` is logarithmic, one of the known simulators is efficient — **in every encoding**, because both quantities are gauge-invariant. Large invariants are therefore **necessary** for classical hardness and say nothing about other algorithms. Counterexample to sufficiency: a depth-2 one-dimensional brickwork circuit of generic two-qubit gates interleaved with T gates has full `su(2ⁿ)` DLA and `M₂ = Θ(n)`, yet bond-dimension-16 matrix-product-state simulation samples it exactly in polynomial time.
 
-1. **Efficient evaluation:** There exists a uniform quantum polynomial-time algorithm that evaluates `C_n(k)` on quantum input states.
+The correct cryptographic role of the invariants: a family whose certificate reports full DLA and large `M₂` is certified **not to be broken by the two known invariant-controlled simulators, in any encoding**. That is a meaningful sanity filter for a candidate hard family; it is not a reduction.
 
-2. **Classical hardness (gauge floor):** For every efficient classical algorithm `A` and every encoding `E` in the standard family:
-   ```
-   Pr[ A(1ⁿ, E(C_n(k)), x) ≈ ⟨C_n(k)⟩_x ] ≤ negl(n)
-   ```
-   with hardness certified because `dim(𝔤(C_n(k)))` is super-polynomial AND `M₂(C_n(k))` is super-logarithmic in `n`. **This condition does not require `dim(𝔤) = su(2ⁿ)`** — a symmetry-restricted but still exponential `dim(𝔤)` (as in Family A) suffices.
+#### Re-encoding robustness is automatic
 
-3. **Quantum hardness (2-design):** The circuit family `{C_n(k)}` forms an approximate unitary 2-design, so for every quantum polynomial-time algorithm `A`:
-   ```
-   Pr[ A^{C_n}(1ⁿ, m) finds preimage of m ] ≤ negl(n)
-   ```
-   where the lower bound follows from the quantum unitary inversion lower bound of `Ω(2^{n/2})` queries. **This condition requires `dim(𝔤) = su(2ⁿ)`** (a necessary, though on its own not sufficient, precondition for an approximate 2-design over the full space); a family whose DLA is proved confined to a proper subalgebra cannot satisfy it at any depth, and must be excluded from claims resting on this condition.
+> **Proposition R (re-encoding robustness is free; proved).** *Let Π be any primitive whose security is defined against efficient adversaries, and let `C` be any re-encoding implementable by a polynomial-size circuit — all standard fermion-to-qubit encodings are related by polynomial-size Clifford circuits (JW ↔ parity and JW ↔ Bravyi-Kitaev by CNOT networks; ternary-tree by a Clifford computed from the Majorana symplectic map). If Π is secure when the adversary interacts with the encoding-E representation, it is secure when the adversary interacts with the encoding-E′ representation.* Proof: an adversary against E′ is simulated in E by applying `C†` before and `C` after each interaction (and `C` to any state/samples it receives). ∎
 
-Condition 2 provides the **gauge floor foundation** (classical security) and is available to any sufficiently expressive family. Condition 3 provides the **2-design foundation** (quantum security) and is available only to families additionally proved (or, short of proof, strongly evidenced) to reach the full `su(2ⁿ)`. Both, where available, are certified by the same gauge-invariant resources: `dim(𝔤)` and `M₂` — the difference between the two conditions is not which resource is used, but how large that resource must be.
+So the v4.x definition of a "gauge-robust PRU" (§7.3 of v4.4: security when the distinguisher queries `C U_k C†`) is implied by ordinary PRU security for **every** PRU — the v4.4 proof sketch itself never used any property of the circuit family — and the comparison table marking other constructions "✗ gauge-robust" was wrong. Gauge-robustness is withdrawn as a security novelty.
 
-#### The Gauge Attack and Its Impossibility
+#### What survives: encoding-invariant certification and assumption statements
 
-An adversary attempting a **gauge attack** tries to find an encoding `E*` that reduces the simulation cost below the gauge floor threshold. Lemma 1 of the encoding gauge paper directly rules this out over the full Clifford group: `dim(C𝔤C†) = dim(𝔤)` and `M₂(C|ψ⟩) = M₂(|ψ⟩)` for all Clifford `C`. This is re-verified in this document (§7.4.3) for the physically correct (grouped) Fermi-Hubbard generators, not only for their individual Pauli-term decomposition.
+1. **The certificates live at the Majorana level.** The full-DLA certificate (§7.4.2) and its constructive version (§7.7) operate on Majorana index masks, before any fermion-to-qubit map; their verdicts and compiled circuits are encoding-independent.
+2. **The assumptions are statements about the fermionic sampling problem.** The circuit family `𝒞_B` (§7.2) is defined by Majorana-monomial rotations and an occupation-number measurement. In Jordan-Wigner, parity and Bravyi-Kitaev encodings the occupation basis is a GF(2)-linear relabelling of the computational basis, so output distributions agree up to a bijection of outcomes; in ternary-tree encodings the occupation measurement is a Clifford-rotated measurement. Conjectures AH and XQUATH for `𝒞_B` therefore do not depend on the encoding in which an adversary chooses to work — which, by Proposition R, is the only sense in which they could.
+3. **Encoding-invariant witnesses are the right certification targets.** Gauge-covariant quantities (Pauli weight) change under re-encoding (verified natively: maximum generator weight 2/3/4/4 in JW/BK/parity/ternary-tree for the same Hubbard circuit, §7.4.3) and cannot certify anything about the fermionic problem; `dim(𝔤)` and `M₂` can.
+4. **Proposition (universal invariance of the DLA half; proved, unchanged from v4.3).** `dim(𝔤)` is invariant under conjugation by any unitary; `M₂` only under Cliffords (numerically: `dim 𝔤` stays 24 under a random dense unitary at `n=4`, while `M₂` of the reference state moves from 0 to 2.33 for a seeded Haar-random unitary, `--only legacy`).
 
-**Scope limitation, now partially lifted (v4.3):** The gauge floor was originally proved over the standard encoding family (Clifford-group orbit). The following proposition extends half of it, unconditionally, to *arbitrary* re-encodings:
+#### Hardness assumptions (replacing the v4.x "Average-Case Gauge-Robust Hardness Assumption")
 
-> **Proposition (Universal invariance of the DLA half of the floor — proved).** *`dim(𝔤)` is invariant under conjugation by ANY unitary `V`, Clifford or not: `A ↦ V A V†` is a Lie-algebra automorphism (it preserves brackets and linear independence), so `dim(V 𝔤 V†) = dim(𝔤)`. Hence the Lie-algebraic simulation component of Proposition 1's floor (`poly(dim 𝔤)`) survives every re-encoding whatsoever — the adversary's representation freedom is unlimited and it still cannot shrink the DLA.* Numerically verified: conjugating the grouped Hubbard generators by a random dense non-Clifford unitary at `n=4` leaves `dim(𝔤) = 24` unchanged, while `M₂` of the conjugated reference state jumps from `0.000` to `2.169` — confirming both halves of the dichotomy at once.
+The v4.x assumption ("a random circuit is gauge-robustly hard w.h.p.") was defined through the invalid gauge-floor reading and is withdrawn. The repaired layer uses exactly two named assumptions, both of the standard form used throughout sampling-based quantum advantage and its cryptographic applications, stated for the family `𝒞_B` of §7.2:
 
-What does *not* extend is the `M₂`/stabilizer-rank half: magic is famously not invariant under non-Clifford conjugation (that is what magic *measures*), so the `2^{O(M₂)}` component of the floor is genuinely Clifford-orbit-scoped. The correctly sharpened open problem is therefore narrower than before: *can a non-Clifford re-encoding lower the total floor* — which would require simultaneously (i) reducing the re-encoded circuit's magic and (ii) keeping the re-encoded gate set efficiently implementable, a nontrivial joint constraint (a `V` that de-magics the state is itself generically a high-`T`-count unitary, whose cost reappears in the simulation). This refined question is stated as the open problem, replacing the coarser "non-Clifford encodings are not covered."
+> **Conjecture AH(𝒞_B) (approximate average-case hardness; = Khurana–Tomer Definition 5.1(2) for 𝒞_B, with the quantifiers KT's proof uses; restated in v5.5).** *Let `𝒞_B` use angles on a `2^{q(n)}`-point grid with `q(n) ≥ 4`, and depth `L(n) ≥ L*(n)` (Lemma W2). There are a polynomial `p(n) ≥ 6`, a PPT oracle machine `R`, a polynomial `t_R` and an `n₀` with the following property. For every oracle `O` satisfying `|O(C,x) − p_C(x)| ≤ p_C(x)/p(n)` on at least a `1/3 − 1/p(n)` fraction of pairs `(C ← 𝒞_B, x ← {0,1}ⁿ)` at every size `n ≥ n₀`, `R^O` decides a fixed PP-complete language.* (Hence `P^#P ⊆ BPP^O` for every such `O`. KT's proof of their Theorem 5.1 uses a single machine `R` of this kind; a per-oracle phrasing would not supply it.)
 
-**A second, distinct scope limitation (new in this version):** Gauge-robustness is a statement about *encoding* freedom, not about an ansatz's own conserved charges. An adversary cannot shrink `dim(𝔤)` by re-encoding, but `dim(𝔤)` may already be small (relative to `su(2ⁿ)`) for reasons unrelated to encoding — namely, the ansatz's physical symmetries. This is not a weakness in the gauge-robustness argument; it is a distinct question (addressed in §7.4) about which the gauge-robustness argument, on its own, is silent.
+*Form of AH (corrected in v5.5).* AH asks for hardness against oracles that are accurate on only a constant fraction (`1/3 − 1/p`) of instances.
+- This is the constant-fraction form used for IQP and Fermion Sampling: KT Definition 5.1, identical to MSY Definition 3.10.
+- It is **stronger** than the `(1 − δ)`-fraction conjectures of random circuit sampling and BosonSampling, which only cover oracles that are accurate on almost all instances.
+- With a stabilizer 3-design input, no larger fraction can be certified from moments alone: the first three moments `(1, 2, 6)` are consistent with `Pr[2ⁿp > 0] ≈ 1/2`.
 
-#### Average-Case Hardness Assumption
+> **Conjecture XQUATH(𝒞_B) (Aaronson–Gunn 2019, Definition 1, instantiated; quantifiers explicit since v5.5).** *Let `L ≥ 1` (continuous angles, or a `q ≥ 4` grid). For every PPT algorithm `A` and every constant `c > 0` there is `n₀` such that for all `n ≥ n₀`, `E[(p₀ − A(C))²] > E[(p₀ − 2^{−n})²] − c·2^{−3n}`, where `C ← 𝒞_B` and `p₀ = p_C(0ⁿ)`.* At `L = 0` the conjecture is false (Remark XQ, §7.2). The random output mask makes `𝒞_B` invariant under appended NOT gates. Aaronson–Gunn's reduction needs this property of the circuit distribution; it is not part of XQUATH itself.
 
-The gauge floor (Proposition 1) is a worst-case statement: hard instances exist. Cryptographic security requires average-case hardness: a randomly sampled circuit from the family must be hard with high probability over the randomness of the key.
+Evidence for AH(𝒞_B) is listed with Theorem C2 (§7.2); caveats for XQUATH with Theorem C1.
 
-**This paper states average-case hardness as an explicit assumption:**
+### 7.2 Contribution 2 (repaired, v5.0): One-Way Puzzles from Certified Majorana Circuits
 
-> **Assumption (Average-Case Gauge-Robust Hardness):** For the Fermi-Hubbard HVA family (or the random Majorana family defined in Contribution 4), a randomly sampled circuit `C_n(k)` for `k ←$ 𝒦ₙ` is gauge-robustly hard with probability `1 − negl(n)` over the choice of `k`.
+#### Definitions used (from the literature, verified against the sources)
 
-This assumption is:
-- Supported by numerical evidence (§7.4 gives exact `dim(𝔤)` at multiple system sizes for both families, and the mixed-degree family's full-`su(2ⁿ)` result at `n=5,6,7,8` is exact, not sampled — every random instance tested reached the same maximal value, which is itself informative about how "generic" that outcome is)
-- Analogous in structure to the average-case hardness assumption underlying LWE (which also lacked a worst-case reduction for many years before Regev's theorem)
-- Flagged explicitly as an open problem for future work: proving a worst-case to average-case reduction for gauge-robust hardness, and — specific to Family B — proving (rather than exactly verifying at four sizes) that the full-`su(2ⁿ)` result holds for all `n`
+- **One-way puzzle** (Khurana–Tomer, arXiv:2409.15248, Definition 4.2): a QPT algorithm `Samp(1ⁿ) → (s, k)` (classical puzzle and key) and a Boolean function `Ver(s, k)` with **no efficiency requirement**; correctness `Pr[Ver(s,k) = ⊤] = 1 − negl(n)`; security: for every QPT adversary `A` with quantum advice, `Pr[Ver(s, A(s)) = ⊤] = negl(n)`.
+- **Distributional one-way puzzle** (KT Definition 4.3): for every QPT `A`, `SD({s,k}, {s, A(s)}) ≥ 1/p(n)`. These imply one-way puzzles (KT Theorem 4.3 = Chung–Goldin–Gray, CRYPTO 2024, Theorem 33).
+- **Classically-secure one-way puzzle** (Morimae–Shirakawa–Yamakawa, STOC 2025): as above but security only against classical PPT adversaries (uniform model); by definition (MSY Definition 2.12), correctness is `1 − negl`, while security only requires the adversary's winning probability to stay below `1 − 1/poly`. No gap amplification is known in the classical setting. **IV-PoQ exist iff classically-secure one-way puzzles exist** (MSY Theorem 1.1).
+- **KT Definition 5.1 (Uniform Approximation Hardness)**: a uniformly efficiently samplable family `𝒞` of circuits with polynomials `p, γ` such that (1) *anticoncentration*: `Pr_{C←𝒞, x←{0,1}ⁿ}[p_C(x) ≥ 1/(p(n)·2ⁿ)] ≥ 1/γ(n)`, and (2) *approximate hardness* as in Conjecture AH. **KT Theorem 5.1:** if `P^#P/qpoly ⊄ ioBQP/qpoly` and some family satisfies Definition 5.1, a family satisfying KT Definition 5.2 exists, and by KT Theorem 5.2 one-way puzzles exist (informally, KT Theorem 1.1: under Definition 5.1, one-way puzzles exist **iff** `P^#P ⊄ (io)BQP/qpoly`).
 
-Stating this assumption clearly and prominently is not a weakness; it is rigorous scientific practice and is the correct approach for a first paper introducing a new hardness assumption.
+#### The certified Majorana sampling family `𝒞_B`
 
-### 7.2 Contribution 2: Gauge-Robust One-Way Puzzle Construction
+> **Definition (𝒞_B).** Public parameters: a Family-B instance accepted by the cost-bounded certificate (full DLA, and every compiler Pauli rotation compiles into at most `B(n) = 8n⁴` generator rotations; certified key generation, §7.4.2/§7.7), with signed Hermitian generators `h_1,…,h_m` (`m = C(n,3)+C(n,4)`), a depth `L`, and an angle precision (continuous, or a `2^q`-point grid with **q ≥ 4**; Theorems C1 and W2A use continuous angles, Theorem C2 a grid). The instance is a deterministic function of `n`: key generation tries a fixed seed schedule (§7.7). A circuit `C ← 𝒞_B` is described by: a uniformly random stabilizer state `|s⟩` (classical description: affine support, linear and quadratic phase forms — sampled exactly, `core/stabilizer.py`), i.i.d. uniform angles `θ_{ℓ,j}`, and a uniformly random mask `a ∈ {0,1}ⁿ`. It prepares `|s⟩`, applies `U(θ) = Π_{ℓ=1}^{L} Π_{j=1}^{m} e^{−iθ_{ℓ,j} h_j}`, then `X^a`, and measures in the occupation (Jordan-Wigner computational) basis.
 
-#### Construction Design
+The classical description is efficiently samplable; the circuit is QPT-evaluable (Clifford preparation of `|s⟩`, and each `e^{−iθh}` is an O(n)-gate Pauli rotation). The q ≥ 4 condition is not cosmetic: for q = 3 every gate `e^{−i(kπ/4)h}` is Clifford, so the whole circuit is classically simulable (corrected Lemma D3, §7.3); the implementation rejects q ≤ 3.
 
-**Why Expectation Value Output is Replaced:**
+> **Proposition AC (exact anticoncentration; proved).** *For every certified instance, every `L`, and every fixed angle vector `θ`:*
+> ```
+> E_{s,a}[ 2ⁿ Σ_x p_C(x)² ]   = 2^{n+1}/(2ⁿ+1)             (< 2)
+> E_{s,a}[ 2^{2n} Σ_x p_C(x)³ ] = 6·4ⁿ/((2ⁿ+1)(2ⁿ+2))        (< 6)
+> ```
+> *Consequently `Pr_{C←𝒞_B, x←{0,1}ⁿ}[p_C(x) ≥ 1/(2·2ⁿ)] ≥ 1/8`, i.e. KT Definition 5.1(1) holds with `p(n) = 2`, `γ(n) = 8`. More generally `Pr[p_C(x) ≥ 1/(p·2ⁿ)] ≥ (1 − 1/p)²/2`, which is at least `1/3` for `p ≥ 6`; so Definition 5.1(1) also holds with `γ = 3` whenever `p(n) ≥ 6`.*
 
-The earlier version proposed `fₙ(x, θ) = ⟨ψ_ref(x)| U†(θ) O U(θ) |ψ_ref(x)⟩` as the OWF output. This has two problems: (a) it outputs a real number, making preimage definition ambiguous; (b) multiple `(x, θ)` pairs generically produce the same real number, making the function non-injective in a cryptographically problematic way.
+*Proof.* Uniformly random stabilizer states form an exact complex-projective 3-design (Kueng–Gross 2015; Webb 2016; Zhu 2017; verified exactly in the test suite by enumerating all 6/60/1080 stabilizer states at `n = 1/2/3`). For fixed `V = X^a U(θ)`, `E_s[(V|s⟩⟨s|V†)^{⊗t}] = V^{⊗t} E_s[|s⟩⟨s|^{⊗t}] V^{†⊗t}`, which equals the Haar moment for `t ≤ 3` because the Haar moment (the normalised symmetric projector) commutes with `V^{⊗t}`. The two displayed quantities are linear functionals of the `t = 2, 3` moments, whose Haar values are standard. For the corollary apply Paley–Zygmund to `Y = 2ⁿ p_C(x)` with `x` uniform: `E[Y] = 1` and `E[Y²] = E[2ⁿ Σ_x p_C(x)²] < 2`, so `Pr[Y ≥ 1/2] ≥ (1/2)²/2 = 1/8`. With threshold `1/p`, the same inequality gives `(1 − 1/p)²/2`. ∎
 
-**Redesigned Output:**
+Measured (sanity check, `collision_statistics`): `E[2ⁿΣp²] = 1.932 ± 0.022` vs 1.939 (`n=5`) and `1.960 ± 0.011` vs 1.969 (`n=6`); fraction of `(C,x)` with `p ≥ 1/(2·2ⁿ)` ≈ 0.61, far above the proved 1/8.
 
-The function outputs a classical bitstring obtained by measuring the output state:
+> **Proposition U (certified universality ⇒ worst-case #P-hardness; proved, §7.7).** *For every instance accepted by the cost-bounded certificate (§7.7), every Pauli rotation `e^{−iαP}` is an exact, explicitly computable product of generator rotations, and each Clifford+T gate compiles exactly into at most `9B(n)` generator rotations (`B(n) = 8n⁴`), with all angles in `{kπ/8}` (the q = 4 grid). Hence for every stabilizer input `|s⟩` and every Clifford+T circuit `V` with `g` gates there are angles `θ*` at depth `L ≤ 9B(n)(g + n² + 3n)` with `U(θ*)|s⟩ = V|0ⁿ⟩` up to a global phase. Computing `p_C(x)` exactly is therefore #P-hard over the support of `𝒞_B`, and approximating it within constant multiplicative error is #P-hard in the worst case (via `PostBQP = PP`, Aaronson 2005; Kuperberg 2015).*
 
-```
-fₙ : {0,1}^{poly(n)} → {0,1}ⁿ
-
-fₙ(x, θ) = m
-```
-
-where:
-- `x ∈ {0,1}^{p(n)}` encodes both the reference state and the circuit parameters (p(n) = poly(n))
-- The circuit parameters `θ` are discretized to `{0,1}^{q(n)}` (q(n) = poly(n)) via standard binary encoding
-- The reference state `|ψ_ref(x)⟩` is the Hartree-Fock state specified by `x` (Family A) or a computational basis state (Family B)
-- `U(θ)` is the VQA unitary under a fixed canonical encoding `E₀`
-- `m ∈ {0,1}ⁿ` is the outcome of measuring `U(θ)|ψ_ref(x)⟩` in the computational basis
-
-This is precisely the classical-key/classical-puzzle structure of a one-way puzzle per Khurana & Tomer (2024): classical input, quantum computation, classical output. Evaluation is deterministic given `(x, θ)` in the sense required for the security game below (a fixed PRF key determines `θ` from `x`, so `fₙ(x)` is a well-defined random variable over measurement outcomes for fixed `x`, not over an independently re-randomized `θ`).
-
-**Probabilistic evaluation:** Because quantum measurement is probabilistic, `fₙ(x, θ)` is a random variable. For the OWF security game, the adversary must find `(x', θ')` such that `fₙ(x', θ') = m` with non-negligible probability over the measurement randomness. This is the standard definition for quantum-computable OWFs with probabilistic output.
-
-**Alternative (deterministic variant):** If a deterministic OWF is required, define `fₙ(x, θ)` as the most likely measurement outcome (the computational basis state with maximum Born probability). Computing this exactly requires exponential classical simulation (by the gauge floor), but can be computed quantumly by running the circuit many times and taking the majority outcome. This variant is harder to analyze but avoids probabilistic output.
-
-#### Security Reduction (Two-Part, Family-Qualified, One-Way-Puzzle Formulation)
-
-**Samp / Vrfy (recast from `fₙ` into Khurana-Tomer's `(Samp, Vrfy)` form):**
-```
-Samp(1ⁿ):
-1. Sample x ←$ {0,1}^{p(n)}, derive θ₀ from x via a quantum-secure PRF
-2. Run the quantum circuit and measure: m ← fₙ(x, θ₀)
-3. Output key k = (x, θ₀), puzzle s = (1ⁿ, m)   [more generally, s may include
-   several independent samples m₁,...,m_r of fₙ(x,θ₀), to let Vrfy check
-   statistical closeness rather than exact equality — see the deterministic-
-   variant note below]
-
-Vrfy(k' = (x', θ'), s = (1ⁿ, m)):
-   Accept iff fₙ(x', θ') = m (single-sample case), or iff the empirical
-   distribution of r fresh measurements of U(θ')|ψ_ref(x')⟩ is
-   TV-close to the sample distribution recorded in s (multi-sample case)
-```
-
-**One-wayness (adversary goal):** given only the puzzle `s`, output *any* key `k'` such that `Vrfy(k', s) = 1` — not necessarily the original `(x,θ₀)`. This "any valid key" formulation is the one-way-puzzle security notion of §4.2, and is what removes the earlier "preimage uniqueness" patch: non-uniqueness of valid keys is part of the primitive's definition, not an exception to it.
-
-**Theorem (Gauge-Robust One-Way Puzzle Security — informal, family-qualified):** Under the Average-Case Gauge-Robust Hardness Assumption, `(Samp, Vrfy)` built on **either** circuit family is a one-way puzzle secure against classical adversaries (Part 1). Built on **Family B specifically**, and contingent on the anticoncentration verification flagged in §4.2/§11.1, it is additionally conjectured secure against quantum adversaries via the Khurana-Tomer `P^#P`-hardness route (Part 2).
-
-**Proof structure — Part 1 (Classical adversary hardness; both families):**
-1. Suppose classical algorithm `A` wins the one-way-puzzle game with non-negligible probability `ε(n)`
-2. `A` must identify some `(x', θ')` reproducing (exactly, or in TV distance) the puzzle's recorded output(s) — this requires knowing the output distribution of `U(θ')|ψ_ref(x')⟩` well enough to reproduce a high-probability outcome or the distribution itself
-3. Computing the output distribution of `U(θ)` for any fixed `(x, θ)` requires classically simulating the VQA circuit
-4. By Proposition 1 (gauge floor), this simulation costs at least `min(poly(dim(𝔤)), 2^{O(M₂)})` — super-polynomial when the hardness conditions hold, for either family, since neither the proof of Proposition 1 nor its hypothesis requires `dim(𝔤)` to be maximal
-5. Therefore no classical polynomial-time `A` can win with non-negligible probability
-
-**Proof structure — Part 2 (Quantum adversary hardness; Family B only; contingent, not yet closed):**
-1. Khurana & Tomer show that if approximating a circuit family's output probabilities is `P^#P`-hard in the worst case and the family's output distribution satisfies an anticoncentration property enabling a polynomial-interpolation worst-case-to-average-case reduction, then the resulting one-way puzzle is secure against quantum polynomial-time adversaries directly (their reduction targets BQP with quantum advice, not just classical BPP)
-2. This is the **same species of worst-case-hardness-of-approximation claim** as the gauge floor (Proposition 1), applied to a specific, established complexity assumption (`P^#P ⊄ (io)BQP/qpoly`) rather than to a from-scratch design-theoretic inversion-lower-bound argument
-3. Whether our circuit family's output-probability-approximation problem satisfies the required worst-case hardness and anticoncentration structure is **not yet established** and is the single open technical item this construction now depends on (§11.1) — by analogy with the DLA-to-2-design connection, it is expected to require `dim(𝔤) = su(2ⁿ)`, a precondition **proved** to hold for Family B (§7.4.2) and **proved not to hold** for Family A (§7.4.1)
-4. If established, no quantum polynomial-time `A` can win the one-way-puzzle game with non-negligible probability, for Family B
-
-**Gauge-robustness of the one-way puzzle:** An adversary who re-encodes the circuit `U(θ)` to `CU(θ)C†` for some Clifford `C` before attempting to solve the puzzle faces the same invariant resources in the re-encoded circuit (Lemma 1). The puzzle's hardness is unchanged by such re-encoding — for whichever of the two hardness components (classical only, or classical + quantum) the underlying family supports.
-
-**Relationship to the earlier QC-OWF formulation:** the single-output security game used in Version 3.0 (find `(x',θ')` with `fₙ(x',θ')=m` exactly) is recovered as the special case `r=1` above, and remains available as a strictly *stronger* (harder-to-prove) claim should a QC-OWF-style reduction later be found (§4.2, §8.2 Work 1).
-
-#### Formal Proof, Classical-Adversary Part (New, v4.1 — full reduction, not sketch)
-
-This makes the informal Part 1 proof above fully explicit as a reduction, in standard cryptographic-proof style (contrapositive: adversary against the puzzle ⟹ algorithm violating the gauge floor).
-
-**Setup.** Fix `n`, and let `𝒢` denote the gauge-robust circuit family (Family A or Family B) with `dim(𝔤(n))` super-polynomial and `M₂(n)` super-logarithmic (the Average-Case Gauge-Robust Hardness Assumption, §7.1). Let `Samp`/`Vrfy` be as defined above, with `r` fresh samples per puzzle.
-
-**Claim.** *If there exists a classical probabilistic polynomial-time (PPT) adversary `A` and a polynomial `p(·)` such that*
-```
-Pr[ (k,s) ← Samp(1ⁿ); k' ← A(1ⁿ, s) : Vrfy(k', s) = 1 ] ≥ 1/p(n)   for infinitely many n,
-```
-*then there exists a classical PPT algorithm `B` that, for infinitely many `n`, outputs an `ε`-approximation (in total variation distance, `ε = 1/(3p(n))`) of the output distribution of `U(θ)|ψ_ref(x)⟩` for a `1/p(n)`-fraction of `(x,θ)` pairs, i.e. a classical simulator succeeding on a non-negligible fraction of instances.*
-
-**Proof (reduction `B`, using `A` as a subroutine).**
-1. `B` receives no input beyond `1ⁿ`; it runs `Samp(1ⁿ)` itself to obtain `(k=(x,θ), s)` — this is legitimate because `Samp` is efficiently computable classically *given the ability to run the quantum circuit* (the only quantum step in `Samp` is executing `U(θ)` and measuring; `B` is granted quantum-circuit-execution access as an oracle exactly as the gauge floor's cost measure `cost*` already accounts for, so this step does not smuggle in extra classical power — see the note below).
-2. `B` discards `k` and feeds only `s` to `A`, obtaining `k' = (x',θ') ← A(1ⁿ,s)`.
-3. `B` checks `Vrfy(k',s)`. By hypothesis, this accepts with probability `≥ 1/p(n)` over `B`'s (`=Samp`'s) own randomness and `A`'s.
-4. Conditioned on acceptance, `Vrfy`'s definition (§7.2) means the empirical output distribution of `U(θ')|ψ_ref(x')⟩` recorded by `s` is `ε`-close in TV distance to the *true* distribution of `U(θ')|ψ_ref(x')⟩` for the specific `θ'` output by `A` — i.e., `A`'s output key, fed back through the (efficiently, classically executable) description of `U(θ')|ψ_ref(x')⟩`'s claimed sampling behavior, functions as an `ε`-accurate classical description of that distribution.
-5. `B` outputs this description. By steps 3–4, `B` succeeds (outputs an `ε`-accurate classical description of the true circuit's output distribution) with probability `≥ 1/p(n)`, for a `1/p(n)`-fraction of the `(x,θ)` pairs sampled by `Samp` — establishing the Claim.
-
-**Step 6 — deriving the contradiction.** By Proposition 1 (the gauge floor), any classical algorithm producing such a description for *any non-negligible fraction* of instances requires cost at least `min(poly(dim(𝔤(n))), 2^{O(M₂(n))})`, which is super-polynomial in `n` under the stated hardness conditions. Since `B` runs `A` (PPT) plus one call to `Vrfy` (efficiently checkable given the recorded samples in `s`, by definition) plus polynomial classical bookkeeping, `B` itself runs in polynomial time — contradicting the super-polynomial lower bound. Hence no such `A` exists, i.e. the one-way puzzle is secure against classical PPT adversaries, **for either circuit family** (since Proposition 1's hypothesis is family-agnostic — only "`dim(𝔤)` super-polynomial" is required, which both families satisfy per §7.4). ∎
-
-**Note on the quantum step in `Samp`:** this proof is a reduction between *classical* algorithms (`A`, `B`) that are each granted the same oracle access to running the (quantum) circuit `U(θ)` and measuring it — exactly the access the gauge floor's `cost*` measure already quantifies as "encoding-optimized simulation cost." The reduction shows that breaking the puzzle classically is *at least as hard as* the gauge floor's classical simulation cost; it does not (and does not need to) show anything about a quantum adversary's power, which is addressed separately and only conditionally in Part 2 (§7.2 above, contingent on §11.1's open anticoncentration item).
-
-**What this closes vs. does not close:** this reduction is now a complete, explicit proof for the classical-adversary half of Contribution 2 (previously only sketched), for either circuit family, under the stated Average-Case Gauge-Robust Hardness Assumption — this assumption itself (worst-case Proposition 1 holding on average for a random key) remains an explicit, stated, unproven assumption, exactly as flagged in §7.1, in the same spirit as LWE's average-case hardness.
-
-#### Security Parameter Estimates
-
-The exact `dim(𝔤)` and `M₂` computed in §7.4 are, at the tested sizes (`n ≤ 8`), far below cryptographic scale — this was already true in the original documentation's projections and remains true; nothing here changes the *qualitative* scaling argument, only replaces a previously wrong Family A number (`dim(𝔤)=60` at `n=4`, from an incorrect individual-Pauli-term count) with the correct one (`24`), and adds exact Family B data that did not previously exist.
-
-| Security level | Required `dim(𝔤)` | Required `M₂` | Estimated `n` (qubits) | Applicable family |
-|---|---|---|---|---|
-| 64-bit classical | `> 2^{64}` | `> 64` | `n ≈ 33` | Either (A or B) |
-| 128-bit classical | `> 2^{128}` | `> 128` | `n ≈ 65` | Either (A or B) |
-| 256-bit classical | `> 2^{256}` | `> 256` | `n ≈ 129` | Either (A or B) |
-| 128-bit quantum | `Ω(2^{n/2}) > 2^{128}` | — | `n ≈ 256` | **Family B only** |
-
-The binding constraint for quantum security (Grover-type bound) requires `n ≈ 256` logical qubits, and — new in this version — requires using Family B specifically, since Family A cannot satisfy the `dim(𝔤)=su(2ⁿ)` hypothesis this bound depends on. This is beyond NISQ devices but within the scope of fault-tolerant quantum computing. The paper should state this clearly: the construction targets the fault-tolerant era, not NISQ.
-
-#### Technical Challenges to Address
-
-- **Preimage/key non-uniqueness:** Multiple `(x, θ)` pairs may produce the same output `m` (or a statistically close distribution) with non-negligible probability. Under the earlier QC-OWF formulation this required an ad hoc "allow any valid preimage" patch; under the one-way-puzzle formulation adopted here (§4.2, §7.2) this is handled natively — the adversary's goal is already defined as producing *any* valid key, so no patch is needed.
-- **Discretization — RESOLVED exactly (v4.3, Lemma D3):** two separate concerns, both now closed. (i) *DLA:* `dim(𝔤)` is a property of the generator set alone and does not reference parameter values at all, so discretizing `θ` cannot change it — there was never anything to prove here beyond stating this. (ii) *Distribution:* the 2-design/anticoncentration statements concern the ensemble over random `θ`; **Lemma D3 (proved):** for rotation phases drawn uniformly from an `N`-point grid `{2πk/N}`, all trigonometric moments entering the second-moment operator (`E[cos²2φ]`, `E[sin²2φ]`, `E[cos2φ sin2φ]`, and the first-moment analogues) equal their continuous-uniform values **exactly** whenever `N ∤ a` for `a ∈ {1,2,3,4}` — i.e. for any `N ≥ 5`, in particular any `q ≥ 3`-bit grid — because `Σ_{k=0}^{N−1} e^{i·a·2πk/N} = 0` unless `N | a`. Key-derived parameters (PRF output bits mapped to a `2^q`-point grid, `q ≥ 3`) therefore give a second-moment operator *identical* to the idealized continuous ensemble: every 2-design and anticoncentration statement in §7.3 transfers with zero discretization loss. (Verified numerically: 3-bit grid moments match `1/2, 1/2, 0` to machine precision.)
-- **Worst-case to average-case:** As stated in §7.1, this remains open. The paper presents the construction under the average-case assumption and flags the reduction as future work.
-- **Family selection is now a load-bearing design decision, not a detail:** earlier drafts treated Family A and Family B as interchangeable instantiations of the same abstract construction. They are not: only Family B can carry Part 2 of the security proof. The paper must state which family each claimed security property applies to, throughout.
-
-### 7.3 Contribution 3: Pseudorandom Unitary Scheme with Gauge-Robustness
-
-#### Background on PRUs
-
-A **pseudorandom unitary (PRU)** is a keyed family of unitary circuits `{U_k}_{k ∈ 𝒦}` such that for any polynomial-time quantum distinguisher `D` making polynomially many queries:
-```
-| Pr[D^{U_k}(1ⁿ) = 1] − Pr[D^H(1ⁿ) = 1] | < negl(n)
-```
-where `H` is a Haar-random unitary. PRUs imply quantum money, quantum commitments, and quantum message authentication codes.
-
-#### Proposed PRU Construction (Family B)
-
-**Key idea:** Use the mixed-degree random Majorana Hamiltonian family (Family B; §7.4.2), whose DLA is proved to equal `su(2ⁿ)` exactly at every tested size, with a pseudorandom key `k` (selecting circuit parameters `θ_k` from a PRF) as the PRU. **Family A (Fermi-Hubbard HVA) is explicitly not used for this construction**, since a PRU requires approximating a Haar-random unitary on the *full* space, and Family A's charge-conservation symmetry (§7.4.1) makes this provably impossible at any depth: a symmetry-restricted circuit can be indistinguishable, at best, from a Haar-random unitary *within its own conserved sector*, which is a different and weaker (and differently useful) primitive than a full-space PRU. The invariant resources of Family B guarantee:
-
-1. The circuit approximates a unitary 2-design (condition on `dim(𝔤)` and depth — see below), since `dim(𝔤)=su(2ⁿ)` is proved for this family
-2. The key pseudorandomness makes it computationally indistinguishable from Haar-random
-3. Gauge-robustness: security holds in any encoding
-
-**Formal Construction:**
+#### Construction C1 — the k-circuit XHOG puzzle (classically-secure one-way puzzle / IV-PoQ)
 
 ```
-PRU family {U_k}_{k ∈ {0,1}^n}, built on Family B (mixed Majorana degree):
-
-1. Let F : {0,1}^n × {0,1}^n → {0,1}^{poly(n)} be a quantum-secure PRF
-2. For key k ∈ {0,1}^n, compute θ_k = F(k, ·) (use PRF to generate circuit parameters)
-3. U_k = U(θ_k): the mixed-degree random Majorana circuit (Contribution 4,
-   Family B) with parameters θ_k
+Samp(1ⁿ):  sample C_1,…,C_k ← 𝒞_B independently; run each once: z_i ← C_i.
+           Output puzzle s = (C_1,…,C_k) and key (z_1,…,z_k).
+Ver(s, z): [unbounded] accept iff  (1/k) Σ_i 2ⁿ p_{C_i}(z_i) ≥ b      (default b = 3/2)
 ```
 
-#### Polynomial-Depth 2-Design Guarantee (Strengthened, v4.1 — literature scaffolding identified for the non-local-gate-set gap)
+> **Theorem C1.** *Let `N = 2ⁿ`, `μ_n = 2N/(N+1)`, `ν_n = 6N²/((N+1)(N+2))` and `1 < b < μ_n`.*
+> *(i) Correctness (proved): `Pr[Ver rejects an honest key] ≤ exp(−k(μ_n − b)²/(2ν_n))`. So `k ≥ K_n·λ ln 2`, with `K_n = 2ν_n/(μ_n − b)²`, gives error `≤ 2^{−λ}`. At `b = 3/2`, `K_n = 48N²(N+1)/((N+2)(N−3)²)`; it exceeds 48 for every `n` and decreases to 48 (`K_5 ≈ 56.7`, `K_8 ≈ 49.0`). The choice `k(n) = ⌈K_n·n ln 2⌉` gives correctness error `≤ 2^{−n}`.*
+> *(ii) Classical security (reduction): if a PPT classical adversary has expected average score `S = E[(1/k)Σ_i 2ⁿ p_{C_i}(z_i)] ≥ 1 + ε`, for a constant `ε > 0` and infinitely many `n`, then XQUATH(𝒞_B) is false. Hence, under XQUATH(𝒞_B), for every PPT adversary and every constant `δ > 0`, the winning probability is below `1/b + δ` for all large `n`.*
+> *Consequently, under XQUATH(𝒞_B) (`L ≥ 1`), Construction C1 is a classically-secure one-way puzzle with `(1 − negl)` correctness and soundness `1/b + o(1)` (`2/3 + o(1)` at `b = 3/2`). It is also directly an inefficient-verifier proof of quantumness: a PPT first verifier samples and sends `C_1,…,C_k`, the prover returns `z`, and an unbounded second verifier runs `Ver`; completeness is (i) and soundness is (ii). MSY Theorem 1.1 (IV-PoQ exist iff classically-secure one-way puzzles exist) gives the general equivalence.*
 
-This was flagged in earlier versions as the critical technical gap, since Brandão-Harrow-Horodecki's original theorem is proved for *geometrically local* random circuits, while Family B's monomials act on arbitrary (non-local, all-to-all) `k`-subsets. A follow-up literature search (undertaken specifically to make progress on this item and the identically-shaped anticoncentration item of §11.1) found that this exact gap — all-to-all/non-local gate architectures — is no longer an unaddressed corner of the design-theory literature:
+*Proof of (i).* The honest scores `X_i = 2ⁿ p_{C_i}(z_i)` are i.i.d. and nonnegative, with `E[X] = 2ⁿ E[Σ_x p²] = μ_n` and `E[X²] = 2^{2n} E[Σ_x p³] = ν_n` (Proposition AC). Maurer's inequality for sums of nonnegative independent variables (Maurer 2003), `Pr[Σ_i(E X_i − X_i) ≥ t] ≤ exp(−t²/(2 Σ_i E X_i²))`, with `t = k(μ_n − b)`, gives the bound. At `b = 3/2`, `μ_n − 3/2 = (N − 3)/(2(N + 1))`, which gives the stated `K_n`; and `K_n > 48` because `N²(N+1) − (N+2)(N−3)² = 5N² + 3N − 18 > 0`. ∎
 
-- **Dalzell, Harrow, Koh & La Placa, "Random Quantum Circuits Anticoncentrate in Log Depth"** (arXiv:2011.12277, PRX Quantum **3**, 010333, 2022): proves anticoncentration in `O(log n)` depth (`Ω(n log n)` gates) not only for nearest-neighbor 1D architectures but explicitly for **long-range and all-to-all gate architectures** — exactly Family B's topology. This is the most direct literature match found for Family B's specific gap.
-- **Haferkamp & Hunter-Jones, "Improved Spectral Gaps for Random Quantum Circuits: Large Local Dimensions and All-to-All Interactions"** (arXiv:2012.05259, Phys. Rev. A **104**, 022417, 2021): gives an unconditional spectral gap for the **all-to-all / complete-graph interaction architecture** specifically — directly relevant to the depth-to-2-design question (not just anticoncentration), since spectral gap controls design-formation rate.
-- **Cotler, Hunter-Jones, Liu & Yoshida, "Chaos, Complexity, and Random Matrices"** (arXiv:1706.05400, JHEP **11**, 048, 2017): for Brownian (continuously re-randomized) SYK-type Hamiltonians — the direct physical relative of Family B — proves approximate unitary `k`-design formation at time (depth) scaling *linearly* in the number of Majorana modes, i.e. genuinely fast (better than many local architectures require).
+*Proof of (ii)* (adapting Aaronson–Gunn Theorem 1 from "k samples of one circuit" to "one sample from each of k circuits", with an optimised estimator). Given the XQUATH challenge `C ← 𝒞_B` with target `p₀ = p_C(0ⁿ)`, the reduction:
+- picks `j ← [k]` and `w ← {0,1}ⁿ`, and sets `C_j := X^w C` (a shift of the output mask);
+- samples the other `C_i ← 𝒞_B` itself (descriptions are classical) and runs the adversary to obtain `z`;
+- outputs `p̂ = c·2^{−n}` if `z_j = w` and `p̂ = 2^{−n}` otherwise, for a constant `c > 1`.
 
-**Resolution (v4.3): the design question is now reduced *exactly* — not by analogy — to an explicit Markov chain, with a qualitative convergence theorem proved and quantitative gaps measured.**
+Because `𝒞_B` is invariant under mask shifts, `C_j ~ 𝒞_B`, and conditioned on the adversary's entire view `w` is uniform. Also `j` is hidden, since all positions are identically distributed. Therefore `Pr[z_j = w] = 2^{−n}` and `E[p₀·1{z_j = w}] = 2^{−n} E[p_{C_j}(z_j)]`, and a direct expansion gives
+```
+E[(p₀ − 2^{−n})²] − E[(p₀ − p̂)²] = (c − 1)(2S − c − 1)·2^{−3n}.
+```
+If `S ≥ 1 + ε`, the choice `c = 1 + ε` makes the improvement at least `ε²·2^{−3n}` for infinitely many `n`, contradicting XQUATH(𝒞_B). For the corollary: scores are nonnegative, so `S ≥ b·Pr[win]`, and `Pr[win] ≥ 1/b + δ` gives `S ≥ 1 + bδ`. Aaronson–Gunn fix `c = b`, which yields only the threshold `1/2 + 1/(2b)`. The identity holds exactly for every adversary and every `c`; the tests verify it by exhaustive enumeration (§11.3). ∎
 
-**Theorem D1 (Exact Second-Moment Reduction — the Pauli-Mixing Chain; proved).** *Consider Family B's circuit ensemble with each rotation phase drawn independently and uniformly from a `≥3`-bit grid (exactly what PRF-derived key bits produce; by Lemma D3 below this has identical moments to the continuous uniform). For a single rotation `V = e^{−iφP}` with Pauli generator `P`, conjugation acts on a Pauli `Q` as: `V Q V† = Q` if `[Q,P]=0`, and `V Q V† = cos(2φ)Q + sin(2φ)(iPQ)` if `{Q,P}=0`. Averaging the two-fold channel over `φ` (using `E[cos²2φ] = E[sin²2φ] = 1/2`, `E[cos2φ sin2φ] = 0`, exact for the grid): the second-moment operator of one circuit layer, restricted to the diagonal Pauli sector, equals **exactly** the transition operator of the following Markov chain on the `4ⁿ−1` nontrivial Paulis: process the generators in circuit order; at generator `P`, a state `Q` anticommuting with `P` moves to `Q` or `PQ` with probability `1/2` each; commuting states are fixed. The chain is doubly stochastic (uniform is stationary), and the ensemble forms an `ε`-approximate 2-design at depth `L = O(log(1/ε)/gap)` where `gap = 1−|λ₂|` of the one-layer chain.* (Per-move mixing coefficients verified numerically to 4 decimal places; discrete 3-bit grid moments exact to machine precision.)
+Why `k` independent circuits instead of `k` samples of one circuit (as in XHOG): independence makes correctness follow from moments of order ≤ 3, which the stabilizer twirl fixes exactly. Concentration of the per-circuit collision probability would need control of fourth moments, which the twirl does not provide (stabilizer states are not a 4-design; verified: the 4th frame potential differs from Haar).
 
-**Theorem D2 (Qualitative Design Convergence for Certified Instances; proved).** *Let the instance be accepted by the DLA certificate of §7.4.2, so `dim(𝔤) = su(2ⁿ)` unconditionally. Then the support of one layer's unitary distribution (which includes the identity, at all-zero angles) generates a dense subgroup of the projective unitary group, and by the Itô–Kawada equidistribution theorem (a random walk on a compact group whose step distribution is not supported on a coset of a proper closed subgroup converges weakly to Haar measure), the depth-`L` ensemble converges weakly to Haar as `L → ∞`. Consequently, for every `t` and every `ε > 0` there exists a finite depth at which the ensemble is an `ε`-approximate `t`-design.* This is unconditional for every certified key; what it does not by itself provide is a *uniform-in-`n` polynomial* depth bound — that is supplied by Theorem D4′ below (proved modulo two flagged write-up residuals, for instances passing the extended certificate).
+Measured (`n = 5…10`, 64 circuits each; table in §11.2): honest scores ≈ 2.0; uniform guessing ≈ 1.0. The natural classical attack — round every angle to the Clifford grid `{kπ/4}` and sample the resulting stabilizer circuit (Gottesman–Knill) — scores well below the threshold, and its score approaches 1 as `n` grows, because the rounding errors accumulate over `Θ(n⁴)` rotations per layer.
 
-**Measured spectral gaps (exact, this document — the transition matrix is built explicitly and diagonalized):**
+The puzzle threshold is the wrong yardstick for XQUATH, though. Feed the same spoofer into the best linear estimator of `p_C(0ⁿ)`. Its gain over the trivial estimator, in units of `2^{−3n}`, is `2ⁿ·E[ε]²/E[η]`, where `ε = 2ⁿΣpq − 1` and `η = 2ⁿΣq² − 1` (exact, `reproduce_v5_numerics.py --only xhog`):
+- 3.9 and 1.4 at `n = 5, 6`, so the rounding spoofer violates XQUATH at those tiny sizes;
+- 0.05 at `n = 7`;
+- below the 64-circuit noise floor from `n = 8`, where the predicted `ε ≈ 0.95^M` is about `10⁻³`.
 
-| `n` | `#` generators/layer | chain states | `\|λ₂\|` | gap per layer | certified full DLA? |
+Caveats on XQUATH:
+- *Gao et al.* Gao, Kalinowski, Chou, Lukin, Barak & Choi (PRX Quantum 5, 010334, 2024) give evidence against XQUATH ("our results appear to refute XQUATH, at least in some instances"). Their algorithm omits gates to split a circuit into small patches. They argue that it refutes XQUATH for local `D`-dimensional architectures with non-maximally-entangling two-qubit gates, up to the scrambling depth `~n^{1/D}` (for 1D, at least for a reasonable modification). `𝒞_B` is all-to-all: splitting it into patches would require omitting `Θ(n⁴L)` rotations, about 7/8 of each layer at a balanced cut (attack study below), so it lies outside that regime. XQUATH-type assumptions should still be presented as conjectures, with this caveat.
+- *What XQUATH(𝒞_B) asks.* At the `2^{−3n}` scale it is a statement about single Pauli expectations (Remark XQ below).
+- *Amplification.* MSY note that no amplification is known for classically-secure one-way puzzles. This is why Theorem C1 claims soundness `1/b + o(1)` rather than negligible soundness.
+
+> **Remark XQ (XQUATH(𝒞_B) is a statement about single Pauli expectations).** *Write the output state as `X^a ψ` with `ψ = U(θ)|s⟩`, and `x_S = ⟨ψ|Z_S|ψ⟩`, so that `p₀ = 2^{−n} Σ_S (−1)^{S·a} x_S`. Expand any estimator over the uniform mask as `p̂ = 2^{−n} Σ_S (−1)^{S·a} y_S`, with `y_S` functions of `(s, θ)` and `y_∅ = 1` (which is optimal). Parseval over the mask gives*
+> ```
+> E[(p₀ − 2^{−n})²] − E[(p₀ − p̂)²] = 2^{−2n} E[ Σ_{S≠∅} (2 x_S y_S − y_S²) ].
+> ```
+> *Knowing a single `x_z` exactly (`y_z = x_z`, all other `y_S = 0`) therefore gains `2^{−2n}E[x_z²] = 2^{−2n}/(2ⁿ + 1) ≈ 2^{−3n}`, by the stabilizer 2-design. Hence:*
+> - *at `L = 0`, `x_z = ⟨s|Z_z|s⟩` is a stabilizer expectation computable by Gottesman–Knill, and XQUATH(𝒞_B) is false; the conjecture is stated for `L ≥ 1`;*
+> - *for `L ≥ 1`, XQUATH(𝒞_B) says that no PPT algorithm predicts the Heisenberg-evolved Z-string expectations `⟨s|U†Z_S U|s⟩` — each of typical size `2^{−n/2}` — well enough to explain an `Ω(2^{−n})` share of their total variance (about 1). Pauli- and Majorana-propagation methods are therefore the attack class XQUATH(𝒞_B) must withstand (Remark MP bounds their gain). Their known guarantees are additive errors of `1/poly`, far above the `2^{−n/2}` scale needed here, and assume locally scrambling layers (Angrisani et al. [99]).*
+>
+> *Puzzle security is less fragile than XQUATH. Samplers whose output distribution has low-degree Fourier support have negligible XHOG advantage (Proposition FS, attack study below), although samplers that post-process exact few-body correlators do better at small `n`. The identity and the `2^{−2n}/(2ⁿ+1)` gain are verified exactly in the tests.*
+
+#### Construction C2 — the Khurana–Tomer next-bit puzzle (quantum-secure; corrected in v5.2 and v5.5)
+
+Theorem C2 uses `𝒞_B` with angles on a `2^{q(n)}`-point grid, `q(n) ≥ 4`, and depth `L(n) ≥ L*(n)` (Lemma W2).
+- *Why a grid.* KT's construction needs the point probabilities of whole circuit descriptions. With continuous angles every point has probability 0, and KT Definition 5.2 degenerates.
+- *Average-case evidence for grids.* Theorem W2A's path leaves the grid. A `q`-bit grid is exactly the law of `q`-bit truncations of uniform angles, so Corollary W2A-R covers fine grids (`q(n)` of order `A(M)` bits) as far as its bit-model version holds (sketched there). For constant `q` the average-case evidence is open.
+
+```
+D_n (built from 𝒞_B in the proof of KT Theorem 5.1):
+           ℓ ← [t(n)];  C ← 𝒞_B(ℓ);  y ← C (one measurement);  b ← {0,1};
+           σ = (b, C, y) if b = 1, and σ = (b, C, 0^ℓ) if b = 0,
+           encoded injectively and padded to a fixed length N(n).
+Samp(1ⁿ):  σ ← D_n;  i ← {0,…,N(n)−1}.
+           Output puzzle σ_1…σ_i and key σ_{i+1}.
+```
+This is KT Theorem 5.2's next-bit puzzle, applied to the distribution `D_n` that the proof of KT Theorem 5.1 constructs from a Definition-5.1 family (checked against the KT text, §5).
+- `t(n)` is a polynomial fixed by that proof: `t(n) > t_R(t_M(n))`, with `t_R` from Conjecture AH and `t_M` from the hypothesis of Theorem C2.
+- The mode bit `b` lets the hardness argument estimate both the probability of `C` and the joint probability of `(C, y)`.
+- KT Theorem 5.2 assumes fixed-length samples. The padding to `N(n)` bits provides them, and KT's bounds hold with `N(n)` in place of `n`.
+- Sizes below `n₀` — including `ℓ < 5`, where no certified instance exists — may use any fixed family, because Conjecture AH, as stated in §7.1, only constrains sizes `n ≥ n₀`.
+
+Construction C2 itself is a `1/poly`-distributional one-way puzzle: its key is one bit, so a random guess already succeeds with probability about 1/2. KT Theorem 4.3 (= Chung–Goldin–Gray Theorem 33) amplifies it into a one-way puzzle. That amplification depends on the gap polynomial, and hence on AH's `p`.
+
+*Correction (v5.2).* Versions 5.0–5.1 displayed a simpler *native* puzzle, which KT's theorems do not cover:
+```
+Samp(1ⁿ):  C ← 𝒞_B;  y ← C;  i ← {0,…,n−1}.
+           Output puzzle (C, i, y_1…y_i) and key y_{i+1}.
+```
+KT Theorem 5.1 gives native approximation hardness (KT Definition 5.2) to the derived `D_n` above, not to the native law of `(C, y)`.
+- *The native variant needs its own assumption.* It is a distributional one-way puzzle under **Conjecture NAH(𝒞_B)**: the law of `(C, y)`, with `C ← 𝒞_B` (grid angles) and `y ← C`, has native approximation hardness (KT Definition 5.2). NAH is plausible, but it is neither proved nor known to follow from AH.
+- *Why NAH suffices.* KT's Claims 5.3–5.6, run over the `n` positions of `y`, turn a successful next-bit adversary into an estimate of `p_C(y)`. Multiplying by `Pr[C]` — explicitly computable for grid angles, a uniform mask and the stabilizer sampler's product of uniform choices — estimates the probability of `(C, y)`, contradicting NAH. NAH is sufficient; it is not known to be necessary.
+- *In the code,* `NextBitPuzzle` implements the native variant for small-`n` demonstrations, and `kt_theorem51_sample` draws from `D_n`.
+- Theorem C2's statement is unaffected.
+
+> **Theorem C2.** *Let `𝒞_B` use a `2^{q(n)}`-point angle grid (`q(n) ≥ 4`) and depth `L(n) ≥ L*(n)`. Suppose Conjecture AH(𝒞_B) holds and `P^#P/qpoly ⊄ ioBQP/qpoly` (the hypothesis of KT Theorem 5.1). Then:*
+> - *`𝒞_B` satisfies KT Definition 5.1 (anticoncentration by Proposition AC, with `γ = 3`);*
+> - *one-way puzzles secure against QPT adversaries with quantum advice exist, obtained from Construction C2 by KT Theorem 4.3 (KT Theorems 5.1, 5.2, 4.3);*
+> - *hence quantum bit commitments exist (Khurana–Tomer, STOC 2024).*
+
+*Proof.*
+- Conjecture AH supplies Definition 5.1(2), with its polynomial `p(n) ≥ 6` and `γ = 3`.
+- Proposition AC gives Definition 5.1(1) with the same `p` and `γ = 3`, since `Pr[p_C(x) ≥ 1/(p·2ⁿ)] ≥ (1 − 1/p)²/2 ≥ 1/3`.
+- The family is uniformly efficiently samplable: the instance is a deterministic function of `n` (§7.7), and stabilizer inputs, grid angles and masks are sampled exactly.
+- The rest is KT Theorems 5.1, 5.2 and 4.3 and KT 2024. ∎
+
+*Remark (NP-oracle adversaries).* KT §1.2 remarks informally that under `P^#P ⊄ ioBQP^NP` their constructions resist adversaries with an NP oracle; no theorem backs this. With advice, the matching hypothesis is `P^#P/qpoly ⊄ ioBQP^NP/qpoly`, and every reduction in the chain must relativize. Chung–Goldin–Gray also prove their amplification for non-uniform adversaries only. We therefore do not claim NP-oracle security.
+
+Status and evidence for Conjecture AH(𝒞_B). AH has the constant-fraction form of the IQP and Fermion Sampling conjectures, which is stronger than the `(1 − δ)`-fraction form of random circuit sampling and BosonSampling (§7.1).
+
+For `𝒞_B` the following ingredients are **proved**:
+- worst-case `#P`-hardness on the family's support (Proposition U, for cost-certified instances);
+- anticoncentration (Proposition AC);
+- hiding (the mask shift maps `(C, x)` to `(C′, 0ⁿ)` with `C′ ~ 𝒞_B`);
+- since v5.1 (item O2), average-case `#P`-hardness of exact computation on a `3/4 + 1/poly` fraction (Theorem W2A), and of computation to additive error `2^{−O(M log M)}` on a `1 − O(1/M)` fraction (Corollary W2A-R), for continuous angles; grids are discussed with Construction C2.
+
+Two gaps to AH remain open, as for every sampling proposal:
+- *accuracy:* AH asks for relative error `1/poly`, i.e. additive error about `2^{−n}/poly`;
+- *success fraction:* AH covers oracles that are right on only a `1/3 − 1/p` fraction, while the reductions need a `3/4 + 1/poly` or a `1 − O(1/M)` fraction (Berlekamp–Welch decoding needs more than half of the answers correct).
+
+An alternative quantum-advantage route: MSY Theorem 3.12 (the "quantum advantage assumption" plus `P^#P ⊄ ioBPP^NP` gives quantum advantage samplers, and hence IV-PoQ). Applied to `𝒞_B`, this gives a second route to IV-PoQ from Conjecture AH instead of XQUATH.
+
+#### Average-case hardness of exact and near-exact computation (new, v5.1): Theorem W2A
+
+*Notation.* Fix a certified instance with generators `h_1,…,h_m` (`n ≥ 5`) and a depth `L`, and list the `M = Lm` rotations in the order they are applied. A continuous-angle circuit is `C = (s, θ, a)`, with `θ ∈ [0, 2π)^M`, `U(θ) = Π_{j=1}^{M} e^{−iθ_j h_j}` and `p_C(x) = |⟨x|X^a U(θ)|s⟩|²`. `𝒟_L` is the law of `C ← 𝒞_B`, i.e. `s`, `θ` and `a` independent and uniform. Instances are described in Cayley coordinates `u_j = tan(θ_j/2) ∈ ℝ ∪ {∞}`; by Lemma W1, under `𝒟_L` the vector `u` is distributed as `Cauchy(0,1)^{⊗M}`, and the reduction below needs only field operations and comparisons.
+
+> **Lemma W1 (Cayley form).** *For a Hermitian Pauli `h` and `u = tan(θ/2)` (`θ ≢ π mod 2π`), `e^{−iθh} = (I − iuh)(I + iuh)^{−1} = (I − iuh)²/(1 + u²)`. If `θ ~ U[0, 2π)`, then `u` is standard Cauchy.*
+
+*Proof.* `h² = I` gives `(I − iuh)² = (1 − u²)I − 2iuh` and `(I + iuh)(I − iuh) = (1 + u²)I`. Moreover `cos θ = (1 − u²)/(1 + u²)` and `sin θ = 2u/(1 + u²)`. Finally, `θ/2` is uniform on `[0, π)`, and the tangent of an angle that is uniform on a half-period is standard Cauchy. ∎
+
+The first identity says that each gate is the Cayley transform of `uh`. The reduction below interpolates these Cayley parameters linearly. Movassagh's Cayley path [88] instead multiplies the worst-case gate by a Cayley-scaled random gate, `θ_j(t) = θ*_j + 2 arctan(t·u^r_j)`. Its KL divergence does not depend on `u*`, and it has `D(0) = 1`. Either path works here.
+
+> **Lemma W2 (embedding, via Proposition U).** *Let the instance pass the cost-bounded certificate (§7.7). Let `V` be an `n`-qubit Clifford+T circuit with `g` gates, `|s⟩` a stabilizer state and `a ∈ {0,1}ⁿ`. Let `C_s` be the `O(n²)`-gate Clifford circuit that prepares `|s⟩` exactly, including the global phase. Compiling the gate list `C_s^†, V, X^a` with the certified compiler gives angles `θ* ∈ {kπ/8}^M` (padded with zeros) such that `X^a U(θ*)|s⟩ = e^{iφ} V|0ⁿ⟩` whenever `L` is at least the packed depth `L_V(s, a) ≤ L*(n, g) := 9B(n)(g + n² + 3n)`, `B(n) = 8n⁴`. Reducing each `θ*_j` modulo `π` into `[−π/2, π/2)` changes `U(θ*)` only by a sign, and afterwards `|u*_j| = |tan(θ*_j/2)| ≤ 1`.*
+
+*Proof.* Proposition U compiles every gate exactly (up to a phase) into at most `9B(n)` generator rotations with angles in `{kπ/8}`. A gate is a product of at most 9 rotations about `Z_q`, `X_q` or `Z_aZ_b`, and the cost-bounded certificate guarantees that each costs at most `B(n)`. `C_s` has at most `n² + 3n` gates, and each packed layer holds at least one rotation. Since `X^a X^a = I`, we get `X^a (X^a V C_s^†) C_s|0ⁿ⟩ = V|0ⁿ⟩`. The circuit `C_s` applies `H` to the pivot qubits of the reduced-echelon support basis, writes the phase form with `S`, `Z` and `CZ` (corrected for the mod-2 linear form), fans out with CNOTs, and applies `X` on the shift (`core/stabilizer.py: stabilizer_preparation_circuit`). It is verified exactly, global phase included, against the sampler's statevector for all 60 states at `n = 2` and for random states up to `n = 6`. ∎
+
+> **Lemma W3 (rational path).** *Fix `s` and `a`, `u* ∈ [−1, 1]^M` and `u^r ∈ ℝ^M`. Let `u_j(t) = (1 − t)u*_j + t u^r_j` and `θ_j(t) = 2 arctan u_j(t)` (mod `2π`). Then for every `x`, `p_{(s,θ(t),a)}(x) = Q(t)/D(t)²`. Here `D(t) = Π_j (1 + u_j(t)²) ≥ 1` is known to the reduction, and `Q(t) = |⟨x⊕a| Π_j (I − iu_j(t)h_j)² |s⟩|²` is a real polynomial of degree `≤ 4M`.*
+
+*Proof.* Lemma W1, gate by gate. The amplitude `A(t) = ⟨x⊕a| Π_j (I − iu_j(t)h_j)² |s⟩` is a polynomial of degree `≤ 2M`. For real `t`, `|A(t)|² = A(t)·Ā(t)`, where `Ā` is `A` with conjugated coefficients. ∎
+
+> **Lemma W4 (closeness).** *If `u^r ~ Cauchy(0,1)^{⊗M}`, `|u*_j| ≤ 1` and `1/2 ≤ t ≤ 1`, then `TV(law θ(t), U[0, 2π)^M) ≤ (1 − t)M/√2`.*
+
+*Proof.* The map `θ ↔ u` is a bijection off a null set, so it suffices to compare the laws of `u`. Here `u_j(t) ~ Cauchy((1 − t)u*_j, t)`. The Chyzak–Nielsen closed form [94],
+```
+KL(Cauchy(μ₁,γ₁) ‖ Cauchy(μ₂,γ₂)) = log( ((γ₁+γ₂)² + (μ₁−μ₂)²) / (4γ₁γ₂) ),
+```
+gives `KL_j = log(1 + (1 − t)²(1 + u*_j²)/(4t)) ≤ (1 − t)²/(2t) ≤ (1 − t)²`. Pinsker's inequality then gives `TV_j ≤ (1 − t)/√2`, and TV is subadditive over independent coordinates. ∎
+
+The bound is nearly tight per gate. For a single gate at `1 − t = 10⁻³`, the exact TV (by quadrature) is `3.2·10⁻⁴` for `u* = 0` and `4.5·10⁻⁴` for `u* = 1`. The Pinsker values are `3.5·10⁻⁴` and `5.0·10⁻⁴`, and the bound gives `7.1·10⁻⁴`. Summing the KL divergence over the independent coordinates and applying Pinsker once gives the sharper `TV ≤ (1 − t)√(M/2)`. It would enlarge `Δ` by a factor `√M` and lower the leading constant of `A(M)` from 12 to about 10; we keep the simpler per-gate bound.
+
+**Worst case.** For a 3-CNF formula `φ` on `k` variables, let `R_φ` be a reversible Toffoli circuit that writes `φ(x)` into an output qubit and returns its scratch qubits to `|0⟩`. Set `V_φ = (H^{⊗k} ⊗ X_out)·R_φ·(H^{⊗k} ⊗ I)`. Then `⟨0|V_φ|0⟩ = #φ/2^k ≥ 0`, so `p⋆ := |⟨0|V_φ|0⟩|² = (#φ)²/4^k` determines `#φ`. `V_φ` is a polynomial-size Clifford+T circuit: `Toffoli = H·CCZ·H`, and CCZ needs seven T gates and no ancilla (`core/stabilizer.py: ccz_gates`). After padding with idle qubits there is a polynomial `g(n)` such that computing `p⋆` for `n`-qubit circuits of size `≤ g(n)` is `#P`-hard, both exactly and to additive error `4^{−k}/4`, because the values lie on the grid `4^{−k}ℤ`. Write `L*(n) := L*(n, g(n)) = 9B(n)(g(n) + n² + 3n)`.
+
+> **Theorem W2A (average-case `#P`-hardness of exact computation; proved, real-number model).** *Let `(I_n)` be instances accepted by the cost-bounded certificate and computable in `poly(n)` time. Let `L ≥ L*(n)`, `M = Lm`, and let `β = β(n) ≥ 4` be a polynomial. If a deterministic oracle `𝒪` satisfies `Pr_{C←𝒟_L}[𝒪(C) = p_C(0ⁿ)] ≥ 3/4 + 1/β` for all sufficiently large `n`, then `P^#P ⊆ BPP^𝒪`. (If the instances are given as advice instead, the conclusion is `P^#P ⊆ BPP^𝒪/poly`.) By hiding, the same holds for an oracle that is exact on a `3/4 + 1/β` fraction of pairs `(C, x)`. Model: as in [88], instances are real vectors — here in Cayley coordinates — and the reduction is a BSS machine (exact field operations and comparisons) on Boolean inputs.*
+
+*Proof.* Given `V = V_φ`, run `T = ⌈β² ln(1/η)/2⌉` independent trials of the following:
+1. Sample `s` and `a` uniformly and compute `θ*` (Lemma W2), reduced so that `|u*| ≤ 1`.
+2. Sample `u^r ~ Cauchy(0,1)^{⊗M}`. Set `d = 4M`, `K = ⌈8βd⌉`, `e = ⌊(K − d − 1)/2⌋` and `Δ = 1/(2√2βM)`, and fix distinct points `t_1, …, t_K ∈ [1 − Δ, 1]`.
+3. Query `𝒪` on `C_i = (s, θ(t_i), a)` and set `Q̃_i = 𝒪(C_i)·D(t_i)²`.
+4. Decode `{(t_i, Q̃_i)}` with Berlekamp–Welch (degree `d`, at most `e` errors) and output `Q̂(0)/D(0)²`.
+
+Return the value output by a strict majority of trials, and read off `#φ` from `p⋆ = (#φ)²/4^k`.
+
+*Correctness:*
+- *Each query is nearly random.* By Lemma W4, every `C_i` is within `MΔ/√2 = 1/(4β)` of `𝒟_L`. Hence `Pr[𝒪(C_i) ≠ p_{C_i}(0ⁿ)] ≤ 1/4 − 1/β + 1/(4β) = 1/4 − 3/(4β)`.
+- *The correct values interpolate to `p⋆`.* By Lemma W3, the values `Q(t_i) = p_{C_i}(0ⁿ)·D(t_i)²` lie on one polynomial of degree `≤ d`. By Lemma W2, `Q(0)/D(0)² = p_{(s,θ*,a)}(0ⁿ) = p⋆`.
+- *A single trial succeeds with probability above 1/2.* Berlekamp–Welch returns `Q` whenever at most `e` answers are wrong (`K ≥ d + 2e + 1`). By Markov's inequality, with `e + 1 ≥ (K − d)/2`,
+  ```
+  Pr[more than e wrong] ≤ (1/2 − 3/(2β))·K/(K − d) ≤ (1/2 − 3/(2β))·8β/(8β − 1) ≤ 1/2 − 1/β.
+  ```
+  The last step is exact: `(1/2 − 1/β) − (1/2 − 3/(2β))·8β/(8β − 1) = (7/2 + 1/β)/(8β − 1) > 0`. So each trial outputs `p⋆` with probability `≥ 1/2 + 1/β`, independently of the other trials.
+- *Majority vote.* By Hoeffding's inequality, the strict majority equals `p⋆` except with probability `≤ η`. All other steps take time polynomial in `n`. ∎
+
+> **Corollary W2A-R (robust version; proved in the real-number model, bit model sketched).** *In the setting of Theorem W2A, suppose `𝒪` satisfies `Pr_{C←𝒟_L}[ |𝒪(C) − p_C(0ⁿ)| ≤ ε ] ≥ 1 − 1/(8(4M + 1))` for some `ε ≤ 2^{−(A(M) + 2k + 2)}`, where*
+> ```
+> A(M) = log₂ Λ_{4M} + 2M·log₂(1 + (32M/π)²) + 4M·log₂(32√2·(4M + 1)·M)  ≤  12·M·log₂M + 47·M,
+> Λ_d ≤ (2/π)·ln(d + 1) + 1   (Lebesgue constant of d + 1 Chebyshev nodes).
+> ```
+> *Then `P^#P ⊆ BPP^𝒪`. In words: average-case `#P`-hardness persists up to additive error `2^{−O(M log M)}`.*
+
+*Proof.* The reduction uses `K = d + 1` Chebyshev nodes on `[1 − Δ′, 1]`, with `Δ′ = 1/(8√2KM)`, and no error correction.
+- *Good event.* Let `G` be the event that all `K` answers are `ε`-accurate and every `|u^r_j| ≤ T := 32M/π`. By Lemma W4 and a union bound, `Pr[some answer is inaccurate] ≤ K(1/(8K) + MΔ′/√2) = 3/16`. Also `Pr[some |u^r_j| > T] ≤ M·(2/π)·arctan(1/T) ≤ 2M/(πT) = 1/16`. Hence `Pr[G] ≥ 3/4`.
+- *Error at the nodes.* On `G`, `|u_j(t_i)| ≤ T`. Therefore `D(t_i)² ≤ (1 + T²)^{2M}` and `|Q̃_i − Q(t_i)| ≤ ε(1 + T²)^{2M}`. The interpolant `Q̂` through the nodes satisfies `sup_{[1−Δ′, 1]} |Q̂ − Q| ≤ Λ_d·ε(1 + T²)^{2M}`, where `Λ_d` is the Lebesgue constant of the Chebyshev nodes [96].
+- *Extrapolation to `t = 0`.* `Q̂ − Q` has degree `≤ d`, so Chebyshev's extremal property [96] gives `|Q̂(0) − Q(0)| ≤ |T_d(2/Δ′ − 1)|·sup|Q̂ − Q| ≤ (4/Δ′)^d·Λ_d·ε(1 + T²)^{2M} = 2^{A(M)}·ε`. Paturi's lemma, used in the earlier robust versions of BFNV and Movassagh [88], would give `2^{O(M³)}` here.
+- *Rounding.* Since `D(0) ≥ 1`, `|Q̂(0)/D(0)² − p⋆| ≤ 2^{A(M)}·ε ≤ 4^{−k}/4`, so rounding to `4^{−k}ℤ` returns `p⋆`.
+- *Amplification.* The median of `O(log 1/η)` trials, each correct with probability `≥ 3/4`, is wrong with probability `≤ η`.
+- *Bit model (sketch, not a proof).* A Turing-machine reduction cannot sample continuous Cauchy endpoints or compute exact truncations, so its queries follow a discrete law, and Lemma W4 does not apply verbatim. In the bit model the oracle receives `b`-bit truncations of the angles, with its guarantee stated against `p_C` of the untruncated circuit; since `|∂p/∂θ_j| ≤ 2`, an oracle that is `ε/2`-accurate on the truncated circuit meets it once `4πM·2^{−b} ≤ ε/2`. The standard repair runs as follows. Couple `ũ = tan(π(V − 1/2))`, with `V` on a `2^{−b′}` grid, to the continuous endpoint. On `G` the angles then move by at most `2π(1 + T²)2^{−b′}`. Each `θ_j(t_i)` has bounded density, so the probability that any of the `KM` angles crosses a truncation boundary is `O(KM(1 + T²)2^{b − b′})`, and `b′ = b + O(log KMT)` suffices. The oracle then answers the path polynomial built from `ũ` within `ε + 4πM(1 + T²)2^{−b′}`, while `Q(0)` and `D(0)` do not depend on the endpoint. Finally, use rational nodes with a Lebesgue-constant bound, and spend the unused part of the `4^{−k}/4` rounding slack on arithmetic error. Kondo–Mori–Movassagh [92] treat this level of detail the same way (they "ignore rounding issues"). ∎
+
+**Where this sits:**
+- *Relation to the literature.* Theorem W2A is the `𝒞_B` instance of the exact average-case hardness of random circuit sampling. Bouland–Fefferman–Nirkhe–Vazirani [88] prove the latter for Taylor-truncated discretizations of Haar gates, with success fraction 8/9. Movassagh [88] proves it for exact Haar circuits along a Cayley path, with the same `3/4 + 1/poly` fraction as Theorem W2A.
+- *What is specific to `𝒞_B`.* The embedding (Lemma W2): worst-case instances enter every instance accepted by the cost-bounded certificate through the compiler, under stabilizer and mask randomization. The cost bound is needed, because without it compile costs are unbounded (up to `1.8·10⁶` rotations for one Pauli rotation at `n = 5`; §7.7). The closed-form Cauchy closeness (Lemma W4) is a convenience, not a new idea: random-angle paths already appear in Krovi [93] for random-phase IQP and QAOA circuits.
+- *Robustness.* Corollary W2A-R is the `𝒞_B` case of Kondo–Mori–Movassagh [92], Theorem 1: additive error `2^{−Ω(m log m)}` on a `1 − O(1/m)` fraction under BPP reductions, proved the same way (a union bound over the nodes, then extrapolation). Bouland–Fefferman–Landau–Liu [91] tolerate a constant fraction `η < 1/4` with a robust Berlekamp–Welch decoder, under `BPP^NP` reductions. Krovi [93] obtains `2^{−O(m)}` with a constant failure fraction under BPP reductions, by robust regression (Kane–Karmalkar–Price). Whether Krovi's method transfers to `𝒞_B` is open; it would improve Corollary W2A-R in both respects.
+- *Limitations.* In terms of `n`, `M = L·(C(n,3) + C(n,4)) = Θ(n⁴L)`. The tolerated error is therefore far smaller than the `2^{−O(n log² n)}` that Mathur–Kerenidis [80] prove for log-depth fermionic linear optics. The theorems cover continuous angles; for a `q`-bit grid the path leaves the grid, and the grid version is open. The distance to Conjecture AH (relative error `1/poly`, i.e. additive error `≈ 2^{−n}/poly`) remains open here, as for every other sampling proposal (O1).
+
+**Measured** (`reproduce_v5_numerics.py --only w2a`; tests in `TestWorstToAverage`):
+- *Embedding (Lemma W2).* The test circuit is the IQP-form circuit `V = H^{⊗4} D_f H^{⊗4}` for a cubic `f` over `F₂`. Here `D_f = diag((−1)^{f(x)})` uses 7-T CCZ gates, `⟨0|V|0⟩ = gap(f)/16` and `p⋆ = 1/16`. With random `(s, a)`, `X^a U(θ*)|s⟩ = e^{iφ} V|0⟩` holds to `6·10⁻¹⁵` at `n = 5…8`. The packed depth is 8.2k–11.1k layers at `n = 5, 6` and 2.8k–4.1k layers at `n = 7, 8`. That is `M = 1.2–5.1·10⁵` rotation slots, of which 5.6k–22k are nonzero; compilation gets cheaper as `n` grows (§7.7).
+- *Exact end-to-end decoding.* Steps 2–4 were run in exact rational arithmetic on one full layer: `M = m = 15/35/70` at `n = 5/6/7`, so the degree is `60/140/280`. The targets are 12-bit dyadic approximations of `tan(θ*/2)` for `θ*` on the `q = 4` grid, so they lie off the grid. Queries are made in Cayley coordinates, and the nodes are equispaced on `[1/2, 1]` with `K = 4M + 2e + 1`, not the theorem's `⌈8βd⌉` points on `[1 − Δ, 1]`. The experiment therefore validates Lemma W3 and exact Berlekamp–Welch decoding on `𝒞_B` instances, not the reduction with the theorem's parameters. The oracle is exact except on a fixed pseudo-random set of instances of density 10–20%. Berlekamp–Welch over ℚ is implemented by decoding modulo `2⁶¹ − 1` to locate the agreement set, followed by exact interpolation and exact verification. Every trial recovered `p(0)` as the identical rational number:
+  - `n = 5`: 10/10 trials, with 9–25 of 91 or 111 answers corrupted;
+  - `n = 6`: 3/3 trials, with 16–20 of 201 corrupted;
+  - `n = 7`: 1/1, with 40 of 381 corrupted.
+
+  The recovered values agree with floating-point simulation to `10⁻¹⁶`.
+- *Robust parameters.* At the measured `M`, `A(M)` (computed with the exact `|T_d|`) is `3.7·10⁷` bits at `n = 5` and `1.4·10⁸` bits at `n = 8`, within 2% of `12M log₂M + 47M`. With `β = 8`, the exact theorem uses `K = 3.8·10⁷` points at `n = 5` and has per-trial success probability `≥ 0.68`.
+
+#### Why the v4.x single-output puzzle fails (kept for the record)
+
+1. *Correctness:* re-running the honest key reproduces a single recorded outcome only with probability `Σ_x p(x)² ≈ 2/2ⁿ` (measured 0.078 at `n=5`, 0.031 at `n=6`).
+2. *Trivial keys:* with `θ′` unconstrained, the all-zero-angle key (identity circuit) and the basis state `|m⟩` verify with probability 1.
+3. *Multi-sample TV check:* polynomially many samples from anticoncentrated distributions over `2ⁿ` outcomes are almost surely distinct, so the empirical TV distance between the recorded and fresh samples is ≈ 1 even for the honest key.
+4. *Security proof:* used the gauge floor as a lower bound (§7.1), and its "classical" simulator ran the quantum circuit.
+
+#### Classical attack study (O6, started in v5.2; revised in v5.5 after an internal review)
+
+**Figures of merit.**
+- An attack is a classical algorithm that outputs a string `z ∼ q_C`. Its XHOG score is `E_{z∼q_C}[2ⁿ p_C(z)]`. The honest sampler scores about 2, uniform guessing exactly 1, and Construction C1 needs an average of at least `b = 3/2`.
+- For an attack that prepares a pure approximation `ψ′` of the output state, the relevant figure is the fidelity `F = |⟨ψ′|ψ⟩|²`. How the attacker uses `ψ′` matters (v5.5):
+  - *sampling* from `|ψ′|²` scores about `1 + F`;
+  - *post-selection*, outputting the heaviest of `K` candidate strings under `|ψ′|²`, scores about `1 + F(H_K − 1)`, where `H_K` is the `K`-th harmonic number. This is the white-noise model: if `ψ′ = √F ψ + √(1−F) ψ_⊥` with Porter–Thomas amplitudes, then `E[2ⁿp | 2ⁿq = y] = 1 − F + Fy`, and the largest of `K` exponentials has mean `H_K`.
+  - With `K = 2ⁿ`, `H_K ≈ n ln 2 + γ`, where `γ` is Euler's constant. So an exact simulator scores about `n ln 2 + γ`, not 2. Winning C1 on every circuit needs only `F ≈ 0.5/(n ln 2 + γ − 1)`: 0.098 at `n = 8` and 0.012 at `n = 60`.
+- The best linear estimator of `p_C(0ⁿ)` built from `ψ′` improves the mean squared error by about `F²·Var(p) ≈ F²·2^{−2n}`. An efficient attack would therefore start to falsify XQUATH(𝒞_B) at `F ≳ 2^{−n/2}`.
+
+**Attack classes and their decay laws.** All laws were checked against statevector emulations at `n = 6–14` with `L = 1`. Over the 14 settings with predicted `F ≥ 0.05`, the mean relative deviation is 3.4% and the maximum 14%. Below `F ≈ 2^{−n}`, the measurements sit at the random-overlap floor.
+
+| Attack | Classical cost | Fidelity law |
+|---|---|---|
+| Clifford rounding: every angle to the nearest `kπ/4`, then Gottesman–Knill | `poly(n)` | `F ≈ Π_j cos²δ_j`, with `δ_j` the rounding offsets; `E[cos²δ] = 0.950`, a factor `2^{−0.074}` per rotation on average; the typical rate is `E log₂cos²δ = −0.075` bits per rotation |
+| Near-Clifford: keep the gates with the largest `|δ_j|` exact, round the rest | sum over Cliffords, `Π_{kept} ξ(R(2θ_j))` with `ξ(R(φ)) = (cos(φ/2) + tan(π/8)·sin(φ/2))²` [97] | the same law, over the rounded gates only |
+| Pauli-path truncation: keep the paths with `≤ w` sine factors | `Σ_{k≤w} C(M, k)` paths | `F ≈ Pr[Σ_j Bernoulli(sin²θ_j) ≤ w]`; `F ≈ 1/2` needs `w ≈ M/2` |
+| Gate omission at a qubit cut, then exact simulation of the rest (*omission*) or a product of the two patch marginals (*patching*) [78] | `2^{size of the larger patch}` | `F ≈ Π_{omitted} cos²θ_j`: `2^{−#omitted}` on average, `2^{−2·#omitted}` typically (`E log₂cos²θ = −2`). In Jordan–Wigner the balanced cut keeps only `[C(n/2,3) + 2·C(n/2,4)]/[C(n,3) + C(n,4)] ≈ 1/8` of the rotations, because degree-3 supports reach qubit 0 (formula checked against the generator supports) |
+| Low-degree samplers: output distribution with Fourier support on sets of size `≤ k` | any | Proposition FS below: advantage `≤ n^k 2^{−n/2}` |
+| Full-support samplers built from few-body correlators, e.g. the *sign sampler* (`z_i = 1` iff `⟨Z_i⟩ < 0`) or the argmax of the degree-`≤ k` Fourier truncation (v5.5) | needs exact `k`-body correlators, which are themselves hard (Remark XQ) | outside Proposition FS: they beat its bound at small `n`, with an excess that decays (table below); no asymptotic bound is proved |
+| Post-selection on any attack: output the heaviest candidate under the attacker's own `|ψ′|²` (v5.5) | that of the attack, plus locating the heaviest string (up to `2ⁿ` amplitude evaluations; granted for free in the emulations) | `≈ 1 + F(H_K − 1)` |
+| Majorana propagation [103] and Pauli propagation [99]: Heisenberg evolution of `Z_S`, truncated by monomial length, Pauli weight or coefficient size (v5.5) | polynomial in the number of kept terms | Remark MP below: XQUATH gain `≤` captured Heisenberg weight `× 2^{−2n}/(2ⁿ+1)`; one layer already makes the captured weight Haar-like at `n ≥ 8` |
+| Near-Gaussian simulators (fermionic linear optics plus magic) [100]: round every angle to the nearest multiple of `π/2` — the only Gaussian points of a degree-3/4 rotation, a subset of its Clifford points `kπ/4` — or expand each gate as `cos θ·I − i sin θ·γ_S` | `Π_j (1 + |sin 2θ_j|)` for the two-term expansion: 0.683 bits per rotation, against 0.153 for the stabilizer extent. The random stabilizer input adds its own Gaussian extent | Gaussian rounding: `F ≈ Π_j cos²δ_j` with offsets up to `π/4`; `E[cos²δ] = 1/2 + 1/π = 0.818`, a factor `2^{−0.29}` per rotation on average (typical rate `−0.317` bits), about four times Clifford rounding's loss |
+| Exact statevector simulation | about `M·2^{n+3}` operations and `2^{n+4}` bytes | `F = 1` |
+
+Tensor networks give no known improvement over statevector simulation here.
+- Every balanced qubit cut is crossed by at least 7/8 of the rotations, and each crossing rotation (`cos θ·I − i sin θ·P_A ⊗ P_B`) contributes a bond of dimension 2. Spatial splittings, including Schrödinger–Feynman, therefore cost `2^{Θ(M)}`.
+- A contraction-order search was run on the exact amplitude network. The network makes each rotation a single hyperedge and absorbs diagonal factors into the wires, and it is verified against the statevector. The search used cotengra's hyper-optimiser [102] with 4 greedy trials per network (`max_repeats = 4`); the partition-based `labels` method did worse in trial runs. The best orders found have width 11/13/20 and log₂ cost 16.0/20.2/28.7 at `n = 6/8/10`. Contracting the same network in circuit order (statevector simulation) gives width 7/9/11 and log₂ cost 15.4/19.3/22.9. So the generic optimiser falls further behind as `n` grows. A longer search during the v5.5 internal review agreed: 128 greedy and greedy-plus-labels trials with subtree reconfiguration found widths 13 and 18 at `n = 8, 10`, still above circuit order. This is evidence, not a lower bound: we know of no method that contracts these all-to-all networks with width below `n` [101].
+
+> **Proposition FS (samplers with fixed low-degree Fourier support fail; proved).** *Let `𝒮` be a family of nonempty subsets of `[n]`, fixed in advance. Let `q_C` be the output distribution of any sampler, of unbounded power and depending arbitrarily on `C`, whose Fourier coefficients `q̂_C(S) = E_{x∼q_C}[(−1)^{S·x}]` vanish outside `𝒮 ∪ {∅}`. Then `E_{C←𝒞_B} E_{z∼q_C}[2ⁿ p_C(z)] ≤ 1 + |𝒮|/√(2ⁿ + 1)`. For degree-`≤ k` samplers, `|𝒮| ≤ n^k`, so the XHOG advantage is at most `n^k 2^{−n/2}`.*
+
+*Proof.* Let `p̂_C(S) = Σ_x p_C(x)(−1)^{S·x} = ⟨Z_S⟩`, the expectation of `Z_S` in the output state.
+- Fourier inversion gives the exact identity `2ⁿ Σ_x q_C(x) p_C(x) = Σ_S q̂_C(S) p̂_C(S)`.
+- The `S = ∅` term equals 1, and `|q̂_C| ≤ 1`. So the score minus 1 is at most `Σ_{S∈𝒮} |p̂_C(S)|`.
+- Fix the angles and the mask, and set `O = V†Z_S V`, which is traceless with `O² = I`. Since stabilizer states form a 2-design, `E_s[p̂_C(S)²] = (Tr(O)² + Tr(O²))/(2ⁿ(2ⁿ + 1)) = 1/(2ⁿ + 1)`.
+- Jensen's inequality, `E|X| ≤ √(E X²)`, completes the proof. ∎
+
+The identity and `E_s[p̂(S)²] = 1/(2ⁿ+1)` are verified exactly in the tests: all 1080 stabilizer states at `n = 3`, with a Haar-random `V`.
+
+> **Corollary FS-R (robust version; proved, v5.5).** *Suppose the sampler's output distribution satisfies `‖q_C − g_C‖₁ ≤ η` for some function `g_C` with Fourier support in `𝒮 ∪ {∅}`, `ĝ_C(∅) = 1` and `|ĝ_C| ≤ 1` (`g_C` need not be a distribution). Then `E[score] ≤ 1 + |𝒮|/√(2ⁿ+1) + η·(6·2ⁿ)^{1/3}`.*
+
+*Proof.*
+- The score of `q_C` differs from `2ⁿΣ_x g_C(x)p_C(x) = Σ_S ĝ_C(S)p̂_C(S)` by at most `η·2ⁿ max_x p_C(x)`.
+- The first term obeys the bound of Proposition FS, whose proof used only `|ĝ| ≤ 1`.
+- By Jensen and the exact third moment of Proposition AC, `E[2ⁿ max_x p] ≤ (E Σ_x (2ⁿp(x))³)^{1/3} = (6·2^{3n}/((2ⁿ+1)(2ⁿ+2)))^{1/3} < (6·2ⁿ)^{1/3}`. ∎
+
+The corollary is useful only when `η ≪ 2^{−n/3}`.
+
+*Scope of Proposition FS (corrected in v5.5).* The proof covers only samplers whose **output distribution** has Fourier support in a fixed `𝒮`. v5.2–v5.4 said "samplers built from few-body correlation functions"; that was false.
+- *What it covers.*
+  - The bound does not depend on depth.
+  - It covers degree-`≤ k` mixtures such as the low-degree samplers emulated below.
+  - Through Corollary FS-R, it covers samplers within small `ℓ₁` distance of a low-degree function.
+  - The low-weight Pauli-path algorithm of Aharonov–Gao–Landau–Liu–Vazirani [98] is covered only in this robust sense. Its truncated function `q̄` "is not necessarily a distribution", and samples are drawn from a distribution `ℓ₁`-close to it (BMS17, their Lemma 10). Corollary FS-R needs that distance to be `≪ 2^{−n/3}`.
+- *What it does not cover.*
+  - *Samplers that post-process few-body information.* These have full Fourier support. The sign sampler (`z_i = 1` iff `⟨Z_i⟩ < 0`) uses only the `n` one-body correlators. Yet it scores 2.05 ± 0.03 at `n = 6` and 1.56 ± 0.04 at `n = 8`, against the singleton bounds 1.74 and 1.50. The argmax of the exact degree-2 truncation scores 3.58 at `n = 6` and 2.01 at `n = 12` (table below).
+  - *Mechanism.* The low-degree part of `p` at the chosen string still obeys the FS bound. The excess is high-degree mass, correlated with the signs of the low-degree coefficients through the third moment `E_s[p̂(S)p̂(T)p̂(S△T)] = 2/((2ⁿ+1)(2ⁿ+2)) > 0`. This follows from a 3-design computation: only the two 3-cycles contribute, because `Z_S Z_T Z_{S△T} = I`. It is checked exactly over all 1080 stabilizer states at `n = 3`, for any `V` and mask. A second-moment argument cannot see it.
+  - *Status.* The excess decays quickly with `n` (table below). These samplers also presuppose exact correlators, which XQUATH(𝒞_B) says cannot be predicted (Remark XQ). But no asymptotic bound is proved for samplers that are arbitrary functions of the `𝒮`-coefficients. This is open, under O6.
+  - *Pauli propagation [99].* It also estimates high-weight observables such as marginal projectors, which give full-support samplers. Its proved guarantees assume locally scrambling layers, which 𝒞_B's fixed-generator layers are not. Remark MP treats propagation methods directly.
+  - At `L = 0` the output is a stabilizer state, which Gottesman–Knill samples exactly.
+
+> **Remark MP (Majorana and Pauli propagation against XQUATH; v5.5).** *Fix the angles and the mask, and expand `O_S = U†Z_S U = Σ_Q c_Q(S)·Q` over Pauli strings (equivalently, Majorana monomials), with `Σ_Q c_Q(S)² = 1`. In the notation of Remark XQ, let an attacker predict `x_S = ⟨s|O_S|s⟩` by `y_S = ⟨s|A_S|s⟩`. Here `A_S` is any operator supported on a set `V_S` of strings, chosen from `(θ, a)` without looking at `s`. Three methods have this form:*
+> - *Majorana propagation [103], truncated by monomial length;*
+> - *Pauli propagation [99], truncated by weight or by coefficient size;*
+> - *length truncation in the Schrödinger picture, since `⟨s|Q|s⟩ = 0` unless `±Q` stabilises `s`.*
+>
+> *Then*
+> ```
+> E_s[2 x_S y_S − y_S²] ≤ w_S/(2ⁿ + 1),    w_S = Σ_{Q∈V_S} c_Q(S)²,
+> ```
+> *with equality at `A_S = Π_{V_S} O_S`. Such an attack therefore gains at most `2^{−2n}(2ⁿ+1)^{−1} Σ_{S≠∅} w_S` in the XQUATH mean squared error. Falsifying XQUATH(𝒞_B) this way requires capturing a total Heisenberg weight `Σ_S w_S = Ω(1)`.*
+
+*Proof.*
+- For a state 2-design, `E_s[⟨s|A|s⟩⟨s|B|s⟩] = (Tr(AB) + Tr A·Tr B)/(2ⁿ(2ⁿ+1))`.
+- An identity component in `A_S` only adds `−a₀²`, so take `A_S = Σ_{Q∈V_S} a_Q Q`, traceless.
+- Then `E_s[x_S y_S] = Σ a_Q c_Q/(2ⁿ+1)` and `E_s[y_S²] = Σ a_Q²/(2ⁿ+1)`.
+- Completing the square, `2⟨a, c⟩ − ‖a‖² ≤ ‖Π_{V_S}c‖² = w_S`. ∎
+
+This is checked exactly over all 1080 stabilizer states at `n = 3`, for random sets `V` (`TestProofChecks`).
+
+*How much weight can be captured.* The table gives the exact weight of `O_S` for a single-qubit `S` after one layer (`L = 1`; `reproduce_v5_numerics.py --only attacks`; 40/20/6 instances). It is compared with a Haar-random `V†Z_S V`: exact class counts, and top-`K` by sampling. "Top `K`" is the largest weight that any adaptively chosen set of `K` strings can capture, so it bounds every truncation rule that keeps `K` terms.
+
+| `n` (`M`) | Majorana length `≤ 2 / 4 / 6` | Haar | Pauli weight `≤ 1 / 2 / 3` | Haar | top `K = n² / n³ / n⁴` | Haar |
+|---|---|---|---|---|---|---|
+| 6 (35) | 0.020 / 0.188 / 0.616 | 0.019 / 0.194 / 0.613 | 0.0049 / 0.037 / 0.162 | 0.0044 / 0.037 / 0.169 | 0.33 / 0.63 / 0.94 | 0.076 / 0.29 / 0.80 |
+| 8 (126) | 0.0021 / 0.039 / 0.227 | 0.0021 / 0.038 / 0.227 | 3.9e-4 / 4.3e-3 / 0.027 | 3.7e-4 / 4.2e-3 / 0.027 | 0.0125 / 0.070 / 0.325 | 0.0124 / 0.069 / 0.325 |
+| 10 (330) | 1.9e-4 / 5.9e-3 / 0.058 | 2.0e-4 / 5.9e-3 / 0.058 | 3.1e-5 / 4.1e-4 / 3.4e-3 | 2.9e-5 / 4.1e-4 / 3.5e-3 | 1.6e-3 / 0.012 / 0.081 | 1.6e-3 / 0.012 / 0.081 |
+
+*How to read it:*
+- From `n = 8` on, a single layer makes every single-qubit Heisenberg operator Haar-like at the level these attacks see. The weight on short Majorana monomials, the weight on low-weight Paulis, and even the best adaptive `K`-sparse capture all match the Haar values to within a few percent.
+- For a Haar-like `O_S`, any `K = poly(n)` kept strings capture `w_S = O(K·n/4ⁿ)`. Summed over the `2ⁿ` correlators, the gain is `2^{−3n}·poly(n)·2^{−n}`, far below the `2^{−3n}` scale.
+- At `n = 6` the operators are still sparse: 36 strings capture 0.33, against 0.08 for Haar. This is consistent with XQUATH(𝒞_B) failing at tiny sizes (Remark XQ).
+- *Why this should persist.*
+  - Every non-identity string anticommutes with at least 7, 24 and 54 of the `M` = 35, 126 and 330 generators of one layer at `n = 6, 8, 10`. That is `Θ(n³)`: the generators containing one particular Majorana.
+  - On average, each such uniform-angle rotation moves half of a monomial's weight to a product monomial (`E cos²2θ = 1/2`).
+  - That product is longer unless the overlap is at least two Majoranas. Only `O(ℓ³n)` of the `Θ(n⁴)` generators have such an overlap with a monomial of length `ℓ`.
+- This is evidence at `n ≤ 10` plus a heuristic, not a proof for all `n`.
+
+**Emulated XHOG scores** (continuous angles, `L = 1`; `reproduce_v5_numerics.py --only attacks`; means over 12/12/8/6/4 instances). These are scores of *sampling* attackers; post-selection is in the next table. The log₂ classical cost is given in brackets.
+
+| `n` (`M`) | honest | Clifford rounding [poly] | near-Clifford, half kept | near-Clifford, ¾ kept | path, `w = M/2` | omission / patching | degree-2 sampler (implemented) | exact simulation [log₂ ops] |
+|---|---|---|---|---|---|---|---|---|
+| 6 (35) | 2.09 | 1.16 | 1.83 [3.6] | 2.05 [4.9] | 1.55 [34] | 1.02 / 1.00 | 1.31 | [14.1] |
+| 8 (126) | 1.99 | 1.00 | 1.41 [13.2] | 1.90 [17.6] | 1.43 [125] | 1.00 / 1.00 | 1.14 | [18.0] |
+| 10 (330) | 1.95 | 1.00 | 1.11 [34.7] | 1.70 [46.5] | 1.48 [329] | 1.00 / 1.00 | 1.06 | [21.4] |
+| 12 (715) | 2.00 | 1.00 | 1.00 [75.4] | 1.55 [101] | — | 1.00 / 1.00 | 1.02 | [24.5] |
+| 14 (1365) | 2.00 | 1.00 | 1.00 [143] | 1.34 [191] | — | 1.01 / 1.00 | 1.01 | [27.4] |
+
+*How to read it:*
+- Clifford rounding stays far below the threshold for every `n ≥ 6`: 1.16 at `n = 6`, about 1.00 beyond. At `n = 6` its fidelity (0.19) does exceed the XQUATH level `2^{−3}`; XQUATH(𝒞_B) is an asymptotic statement, and it fails at such tiny sizes.
+- A *sampling* attacker using near-Clifford passes 1.5 only when between half and three-quarters of the gates are kept exact. That costs log₂ 13–18 at `n = 8`, 35–47 at `n = 10` and 75–101 at `n = 12`, and more than three-quarters (above 191) at `n = 14`. A *post-selecting* attacker needs far less (next table): half kept already gives 4.30, 2.87 and 1.79 at `n = 6, 8, 10`.
+- *Units.* The costs in brackets count stabilizer terms. Each term costs about `M·n²` further operations (`2^{13}` at `n = 8`), and norm estimation a further `δ^{−2}` [97, Eq. (14)].
+  - So near-Clifford at `n = 8` costs about `2^{26}`–`2^{31}` operations, against `2^{18}` for exact simulation.
+  - Counting these per-term costs, exact simulation is the cheapest known attack from `n = 8` on, and the gap grows with `M = Θ(n⁴L)` (next tables).
+  - v5.2–v5.4 compared mixed units and said "from `n ≈ 9`".
+- Omission and patching never exceed 1.02.
+- *Low-degree samplers.*
+  - The implemented degree-2 sampler (`u + λ(g − u)`) stays at `1 + O(n²/2ⁿ)`, but it is not optimal.
+  - The LP optimum over *all* distributions with Fourier support on sets of size `≤ 2` is 1.60, 1.35, 1.19 and 1.10 at `n = 6, 8, 10, 12`. Its excess shrinks by a factor of about 0.55 per two qubits, close to the `2^{−n/2}` rate of Proposition FS. So the bound's exponential rate cannot be improved, although its polynomial prefactor is loose.
+  - Exact single-qubit marginals give `1 + n/(2ⁿ+1)`. That follows from `E[p̂(S)²] = 1/(2ⁿ+1)`, not from Proposition FS: a product of marginals has full Fourier support.
+
+**Post-selection and full-support samplers (v5.5).**
+- *Sources.* Argmax scores are for the same emulated attacks (12/12/8/6/4 instances). Full-support samplers use 3000/1500/400/100 instances at `n = 6/8/10/12`, with the LP on the first 200/200/100/50.
+- Bounds and predictions are in brackets. `H_{2ⁿ}` is also the exact Haar value: for Haar states, `E[2ⁿ max_x p] = H_{2ⁿ}`.
+
+| `n` | exact simulation + argmax [`H_{2ⁿ}`] | near-Clifford ¼ / ½ / ¾ kept: sampling → argmax | path `w = M/2`: sampling → argmax | sign sampler [FS bound, singletons] | argmax of degree-2 truncation [FS bound, `k = 2`] | degree-2 sampler: implemented / LP optimum |
+|---|---|---|---|---|---|---|
+| 6 | 4.69 [4.74] | 1.43 → 3.01 / 1.83 → 4.30 / 2.05 → 4.53 | 1.55 → 3.07 | 2.05 ± 0.03 [1.74] | 3.58 [3.60] | 1.28 / 1.60 |
+| 8 | 6.13 [6.12] | 1.05 → 1.14 / 1.41 → 2.87 / 1.90 → 5.40 | 1.43 → 2.89 | 1.56 ± 0.04 [1.50] | 3.09 [3.25] | 1.14 / 1.35 |
+| 10 | 7.66 [7.51] | 1.00 → 1.32 / 1.11 → 1.79 / 1.70 → 5.51 | 1.48 → 4.37 | 1.32 ± 0.07 [1.31] | 2.30 [2.72] | 1.05 / 1.19 |
+| 12 | 8.69 [8.90] | — / 1.00 → 1.10 / 1.55 → 5.53 | — | 1.05 ± 0.10 [1.19] | 2.01 [2.22] | 1.02 / 1.10 |
+| 14 | 10.0 [10.3] | — / 1.00 → 0.19 / 1.34 → 2.38 | — | — | — | — |
+
+*How to read it:*
+- An exact simulator that post-selects scores within 2.5% of `H_{2ⁿ} ≈ n ln 2 + γ` at every `n`.
+- *Post-selection lifts every approximate attack.*
+  - Over the 14 settings with `F ≥ 0.05`, the argmax scores agree with `1 + F(H_{2ⁿ} − 1)` to within 1.3 standard errors in 13.
+  - The exception is `n = 14` with ¾ kept: 2.4 ± 0.5 against 4.2, from 4 instances.
+  - These scores favour the attacker, because locating the heaviest of all `2ⁿ` strings under `|ψ′|²` is granted for free.
+- *Full-support samplers.* The sign sampler and the degree-2 truncation argmax are the samplers of the FS scope paragraph.
+  - Both beat the low-degree samplers by a wide margin, and the sign sampler beats the singleton FS bound at `n = 6, 8`.
+  - Their excess decays with `n`, but at `n = 12` the degree-2 argmax still scores 2.0.
+  - They presuppose exact 2-body correlators, which are not efficiently computable for 𝒞_B (Remark XQ, Remark MP).
+
+**Costs at cryptographic sizes.** Analytic, from i.i.d. uniform angles, `L = 1`, all costs in log₂:
+
+| `n` | `M` | exact statevector (ops / bytes) | near-Clifford to `F = 1/2` | near-Clifford to `F = 2^{−n/2}` (XQUATH level) | near-Clifford, `q = 4` grid, to `F = 1/2` | near-Gaussian two-term expansion | path truncation to `F = 1/2` | omission at the balanced cut (log₂ F) | honest CNOTs per layer (JW / ternary tree) |
+|---|---|---|---|---|---|---|---|---|---|
+| 20 | 5,985 | 35.5 / 24 | 890 | 813 | 664 | 4,090 | 5,985 | -5,445 | 1.2·10^5 / 8.1·10^4 |
+| 30 | 31,465 | 47.9 / 34 | 4,774 | 4,577 | 3,586 | 21,462 | 31,465 | -28,280 | 8.6·10^5 / 5.0·10^5 |
+| 40 | 101,270 | 59.6 / 44 | 15,452 | 15,080 | 11,555 | 69,205 | 101,270 | -90,440 | 3.6·10^6 / 1.8·10^6 |
+| 50 | 249,900 | 70.9 / 54 | 38,108 | 37,501 | 28,547 | 170,589 | 249,898 | -222,300 | 1.1·10^7 / 4.9·10^6 |
+| 60 | 521,855 | 82.0 / 64 | 79,801 | 78,909 | 59,603 | 356,198 | 521,855 | -462,985 | 2.7·10^7 / 1.1·10^7 |
+| 80 | 1,663,740 | 103.7 / 84 | 254,648 | 253,010 | 189,938 | 1,135,221 | 1,663,740 | -1,471,080 | 1.1·10^8 / 3.8·10^7 |
+| 100 | 4,082,925 | 125.0 / 104 | 624,935 | 622,321 | 466,124 | 2,786,521 | 4,082,924 | -3,602,725 | 3.4·10^8 / 9.9·10^7 |
+
+Near-Clifford attacks cost about `0.15·M` bits whether the target is score 1.5 or the XQUATH level (about `0.11·M` on the `q = 4` grid), and the natural near-Gaussian expansion costs about `0.68·M`. Path truncation costs about `M` bits, and omission loses about `0.9·M` bits of fidelity. All three are `2^{Θ(n⁴L)}`, against `2^{n + O(log n)}` for exact simulation. (The Jordan–Wigner CNOT counts were corrected in v5.5: the degree-3 mean weight is `(n+1)/2 + 1`, not `(n+1)/2 + 2`; this changes only the `n = 30` entry at the precision shown.)
+
+**Cost of breaking Construction C1 (v5.5).**
+- Construction C1 uses `k` circuits, with `k` from the Maurer rule of Theorem C1(i): `k = 2130` at `λ = 64` and `4259` at `λ = 128`.
+- A sampling simulator must simulate half of them.
+- A post-selecting simulator outputs `argmax_x p_C(x)` on a fraction `f = (b − 1)/(n ln 2 + γ − 1)` of them and guesses uniformly on the rest.
+- Costs are log₂ operations, with statevector simulation of each circuit.
+
+| `n` | `f` | sampling, half of `k` (`λ = 64`) | post-selection, `⌈fk⌉` circuits (`λ = 64`) | post-selection (`λ = 128`) | near-Clifford to `F = f` (stabilizer terms; post-selecting) |
 |---|---|---|---|---|---|
-| 3 | 1 | 63 | 1.000000 | 0 (reducible) | No (confined) |
-| 4 | 5 | 255 | 1.000000 | 0 (reducible) | No (sub-maximal, §7.4.2) |
-| 5 | 15 | 1,023 | 0.528947 | **0.471** | Yes |
-| 6 | 35 | 4,095 | 0.013190 | **0.987** | Yes |
+| 20 | 0.037 | 45.6 | 41.9 | 42.9 | 851 |
+| 30 | 0.025 | 58.0 | 53.7 | 54.7 | 4,692 |
+| 40 | 0.018 | 69.7 | 64.9 | 65.9 | 15,321 |
+| 50 | 0.015 | 81.0 | 75.9 | 76.9 | 37,918 |
+| 60 | 0.012 | 92.0 | **86.7** | 87.7 | 79,546 |
+| 80 | 0.0091 | 113.7 | **108.0** | 109.0 | 254,248 |
+| 100 | 0.0073 | 135.0 | 129.0 | **129.9** | 624,369 |
 
-Two features are exactly as theory predicts: (i) the gap is zero precisely at the sizes where the DLA is not full (`n=3,4`) — the chain's reducibility *is* the DLA confinement, an independent cross-check of the §7.4.2 classification; (ii) the per-layer gap **grows** with `n` (0.47 → 0.99), because one layer applies `Θ(n⁴)` rotations while mixing requires only `Θ(n log n)` moves (Dalzell et al.'s gate-count lower bound), so deeper layers over-satisfy the requirement — pointing to `O(1)` layers sufficing asymptotically.
+Post-selection lowers the near-Clifford rounding budget only from 1 bit to `log₂(1/f)`, about 5–7 bits, so those costs barely move.
 
-**Measured anticoncentration (direct, this document).** Collision probability `E[Z] = E[Σ_x p(x)²]` versus the exact Haar value `2/(2ⁿ+1)`, for both the unit-phase ensemble (Theorem D1's) and the package's Gaussian-coupling ensemble:
+**Concrete sizes, against known attacks (revised in v5.5).**
+- *Best attack.* The best known classical attack is exact simulation with post-selection.
+- *No memory–time trade-off is known.* Every rotation is a hyperedge spanning about `0.43n`–`0.45n` qubits in Jordan–Wigner, and no contraction order below width `n + 1` was found. v5.2–v5.4 claimed that tensor-network slicing trades memory for time; that was unsupported.
+- *Cost at `n = 60`.* One circuit costs `2^{82}` operations and 16 EiB of memory. Construction C1 falls once 26 of its `k = 2130` circuits (`λ = 64`) are simulated. That is about `2^{86.7}` operations, not the `2^{92}` that v5.2–v5.4 gave for a sampling simulator. At `n = 80` it is `2^{108}`.
+- *Recommendation.* Both figures are below the 112–128-bit levels standard for cryptographic parameters. 128-bit security at `λ = 128` needs `n ≈ 100` (`2^{129.9}`). We therefore recommend `n ≥ 100` with `L = 1` for 128-bit security against known attacks; `n = 60` gives about 87 bits.
+- These are empirical estimates, not security proofs.
 
-| `n` | depth `L` | `E[Z]/Haar` (unit-phase) | `E[Z]/Haar` (Gaussian couplings) |
-|---|---|---|---|
-| 5 | 1 | 1.074 | 1.182 |
-| 5 | 2 | 1.013 | 1.093 |
-| 6 | 1 | 1.058 | 1.007 |
-| 6 | 2 | 0.994 | 0.964 |
+**Practicality caveat.** 𝒞_B is not a near-term design.
+- One layer has `Θ(n⁴)` high-weight rotations. At `n = 60` that is about `2.7·10⁷` CNOTs in Jordan–Wigner, or `1.1·10⁷` with the ternary-tree encoding. At the recommended `n = 100` it is `3.4·10⁸` or `9.9·10⁷`.
+- The encoding gauge is visible here. The encoding changes the honest cost by a factor of about 2.5, and leaves the classical hardness unchanged (Proposition R).
+- Sparse certified layers with `poly(n) ≪ n⁴` rotations, which might bring the family toward the near-term regime, are open item O9.
 
-The output distribution anticoncentrates in the precise Dalzell-et-al. sense (`E[Z] ≤ C·2/2ⁿ` with `C ≈ 1`) already at depth 1–2, for both ensembles. Independently, the output magic `M₂` at `n=5,6,7,8` matches the Haar-typical value `log₂((2ⁿ+3)/4)` to within `0.03` (§11.2) — a further direct Haar-typicality signature.
+**Second pass (v5.3): near-Gaussian simulators, the `q = 4` grid, and tensor networks.** Generated by `reproduce_v5_numerics.py --only attacks`; the tensor-network part needs `cotengra`.
+- *Near-Gaussian.* Gaussian rounding was emulated at `n = 6–10`. Its scores are 1.00, 0.96, 1.01, with fidelity already at the `2^{−n}` floor; Clifford rounding at `n = 6` still keeps `F ≈ 0.2`. The reason is structural. Each rotation's Gaussian points (`kπ/2`) are a subset of its Clifford points (`kπ/4`), so a gate's Gaussian rounding offset is never smaller than its Clifford offset. Under the per-gate fidelity law, Gaussian rounding therefore cannot improve on Clifford rounding. The natural two-term expansion costs about 4.5 times more bits per gate than the stabilizer extent. It is at least as large gate by gate, automatically, since `{I, γ_S}` is itself a Clifford decomposition of the gate. *Caveat:* we do not know the optimal Gaussian extent of a degree-4 rotation in closed form, so the cost figure is for the natural decomposition.
+- *`q = 4` grid* (angles `2πk/16`). Half the rotations are exactly Clifford and half are T-like, with offset `π/8`. The rounding offsets are exactly `0` or `π/8` (tested), and the fidelity law becomes `F ≈ cos²(π/8)^{#rounded T-like}`: with half the T-like gates rounded at `n = 6`, measured 0.270 against predicted 0.241. Keeping every T-like gate exact gives the exact state at a cost of `log₂(1/cos²(π/8)) = 0.228` bits per T-like gate, i.e. about `0.114·M` bits. That is 37 bits at `n = 10` against 21 for statevector simulation; costs at cryptographic sizes are in the table below. Theorem W2A does not cover this grid (§7.2).
+  - *Exact simulation is about one bit cheaper on this grid.* The Clifford half of the rotations (`±I`, Pauli gates and `π/4` rotations) can be conjugated to the end of the circuit, where they form one Clifford circuit. That leaves only the `≈ M/2` T-like rotations to simulate.
+  | `n` (`M`) | T-like gates | rounding: score, `F` (predicted) | half of T kept: score, `F` (predicted), cost | all T kept: score, cost |
+  |---|---|---|---|---|
+  | 6 (35) | 17.9 | 1.16, 0.103 (0.0649) | 1.34, 0.27 (0.241), 2.0 | 2.04, 4.1 |
+  | 8 (126) | 63.3 | 1.04, 0.00329 (7.53e-05) | 1.03, 0.00887 (0.00726), 7.2 | 2.01, 14.5 |
+  | 10 (330) | 160.0 | 1.00, 0.000983 (2.53e-11) | 1.01, 0.00146 (3.85e-06), 18.2 | 1.97, 36.6 |
+  | 12 (715) | 357.3 | 0.99, 0.000337 (2.74e-24) | 1.00, 0.000297 (1.06e-12), 40.8 | 2.01, 81.6 |
+- *Tensor networks.* See the contraction-order search under the attack table: the best orders found are wider than circuit-order contraction at every size tried, and the gap grows with `n`.
+- *Noise (no attack needed).* The honest sampler needs `F ≈ 1/2` to pass the 1.5 threshold. With a per-rotation error rate `ε`, an implementation keeps fidelity about `e^{−εM}`, which requires `ε ≲ 0.7/M`, i.e. `≈ 10⁻⁶` at `n = 60`. This is a logical error rate, so honest operation needs error correction. Noise-aware classical attacks (e.g. Aharonov et al. [98] at constant noise) become relevant only for a future near-term variant (O9).
+- *Still open.*
+  - No near-term variant exists yet (O9), so noise-aware classical attacks have nothing to target.
+  - O6 stays open-ended: new simulation algorithms must be checked as they appear.
+  - The v5.5 internal review found three attack families missing from v5.2–v5.4, all added in v5.5: post-selection, full-support samplers built from few-body correlators, and Majorana/Pauli propagation against XQUATH.
+  - A proved bound for full-support samplers that are functions of few-body correlators is open.
 
-**Theorem D4′ (Quantitative gap — polynomial depth, proved modulo two flagged residuals; v4.4, superseding Conjecture D4).** *Let the instance pass the **extended certificate**: the DLA certificate of §7.4.2 **plus** the detourability check (below). Then the one-layer chain gap satisfies `gap(n) ≥ Ω(1/poly(n))`, and consequently the ensemble is a `negl(n)`-approximate 2-design (diagonal sector) with Haar-grade anticoncentration at polynomially many layers.*
+#### Security parameter estimates
 
-The proof has three components, two fully proved here and one anchored to a published theorem:
+The v4.x table of required `dim(𝔤)`/`M₂` and "`n ≈ 256` for 128-bit quantum security" is withdrawn: it was derived from the invalid gauge-floor reading and the underived `Ω(2^{n/2})` inversion bound. Concrete parameters for Constructions C1/C2 follow the practice of sampling-based advantage: the instance size must exceed the reach of the best known classical simulators of `𝒞_B`, and `k = Θ(λ)` circuits give `2^{−λ}` correctness error (Theorem C1(i)). The attack study above (O6, v5.2–v5.5) finds exact simulation with post-selection to be the best known attack from `n = 8` on. Breaking Construction C1 then costs about `2^{86.7}` operations at `n = 60` and `2^{108}` at `n = 80` (`λ = 64`), and `2^{129.9}` at `n = 100` (`λ = 128`). We recommend `n ≥ 100` with `L = 1` for 128-bit security against known attacks. The honest cost is fault-tolerant-scale (O9).
 
-1. **Lemma P (product-vs-average; proved completely, elementary).** Each chain move is an *orthogonal projection* `Π_j` (the 2×2 averaging block is a projection; fixed states are untouched). For a product `M = Π_m···Π_1`: Pythagoras telescopes exactly, `1 − ‖Mf‖² = Σ_j ‖(I−Π_j)f_{j−1}‖²`; controlling the drift `‖f − f_{j−1}‖ ≤ Σ_{i<j} a_i ≤ √(mT)` via Cauchy–Schwarz yields `Σ_j ‖(I−Π_j)f‖² ≤ 2(1+m²)T`, and since `Σ_j ‖(I−Π_j)f‖² = m⟨f,(I−A)f⟩ ≥ m·γ_avg` for `f` orthogonal to the common fixed space (`A` = the averaged chain), one gets `T ≥ γ_avg/(4m)`, hence **`gap(M) ≥ γ_avg/(8m)`**. So the ordered one-layer product's gap reduces to the *averaged* chain's gap with only a `1/m` loss. (Verified numerically at `n=5`: measured product gap `0.471` vs the lemma's bound `2.1×10⁻⁴` — the bound is loose but valid, and only polynomiality matters.)
-2. **Anchor theorem (Haah–Liu–Tan, arXiv:2402.05239, Commun. Math. Phys. 406, 309 (2025); cited).** The random walk whose step is a rotation `e^{iθP/2}` by a *uniformly random* Pauli `P` has spectral gap `Ω(1/t)` on the order-`t` moment space — at `t=2`, a constant per-step gap for exactly our chain structure with the uniform-Pauli move set. This is the same Pauli-mixing chain analysis, proved for the fully-random move set via Lie-algebraic (quadratic Casimir) methods.
-3. **Lemma C (comparison with detours; proof at near-complete level — residual (i)).** Transfer the Haah–Liu–Tan gap from the uniform-Pauli move set to our fixed `m = Θ(n⁴)`-element structured set by Diaconis–Saloff-Coste comparison: route each uniform move `Q ↦ Q+P` through a canonical decomposition of `P` over a fixed spanning subset of our generators (length `≤ 2n`), inserting a single two-edge detour whenever a gating condition fails. Detour existence for *every* state and every routing generator is guaranteed by **detourability**: for each generator `g`, the set `H_g = {h : ⟨g,h⟩ = 1}` of generators anticommuting with `g` spans `F₂^{2n}` — for then a state `Q` with no valid helper would lie in `span(H_g)^⊥ = {0}`. The routing is translation-covariant up to the canonical detour choice, giving congestion `poly(n)` and hence `γ_avg ≥ γ_uniform/(poly(n)·m)`.
+### 7.3 Contribution 3 (revised, v5.0): Pseudorandom Unitaries (Conjecture) and Design/Anticoncentration Theory
 
-**The detourability check (poly-time; implemented as `certify_mixing_preconditions`, tested).** Whether every `H_g` spans `F₂^{2n}` is plain Gaussian elimination over the generator set — a per-instance certificate in the same spirit as §7.4.2's. Empirically: **passes with full rank for all 126 generators at `n=8`, every seed tested**; necessarily fails at `n ≤ 6` (with only `~m/2 < 2n·2` anticommuting generators available, spanning is impossible) — which is immaterial, since at those sizes the one-layer gap is simply *computed exactly* (table above) rather than bounded. For large `n` the check holds with overwhelming probability by the same union-bound technique as the group-span lemma of §7.4.2. Crypto-scale instances (`n ≥ 65`) are deep inside the asymptotic regime.
+#### Status of the PRU construction
 
-**Honest residuals (what keeps D4′ from being a fully closed theorem):** (i) the congestion audit of Lemma C — the routing and detour construction are explicit and the counting is standard-shape, but the final constant-level bookkeeping has not been written out line by line; (ii) the analysis covers the *diagonal* Pauli sector of the second-moment operator, which governs collision probability/anticoncentration; the off-diagonal pair sectors have the identical product-of-projections structure with paired moves `(Q,Q′) ↦ (Q+P, Q′+P)` and the same method applies, but the write-up is not duplicated here; (iii) independent verification of Lemmas P and C by a specialist, as for every in-house proof in this program. None of the three is an open *problem* — they are unfinished *write-ups* of identified arguments, a categorically different status from the pre-v4.4 Conjecture D4.
+`U_k = U(θ_k)` with `θ_k` derived from a quantum-secure PRF (implemented as `GaugeRobustPRU`). Two facts fix its status:
 
-**Supporting evidence (unchanged and now corroborating a theorem rather than a conjecture):** exact gaps `0.471`, `0.987` at `n=5,6` (monotone toward 1, far above any poly bound needed); the `Θ(n⁴)`-moves-per-layer vs `Θ(n log n)`-needed counting argument; Dalzell et al.'s constant-depth-per-layer results for all-to-all Haar-gate architectures.
+- **An approximate 2-design is not a PRU.** The Clifford group is a unitary 3-design yet efficiently distinguishable from Haar with few queries; pseudorandomness against polynomially many queries needs computational assumptions, not low moments.
+- **PRUs already exist from quantum-secure one-way functions.** Metger, Poremba, Sinha & Yuen (FOCS 2024) give non-adaptive PRUs; Ma & Huang (arXiv:2410.10116) give adaptive and strong PRUs; Schuster, Haferkamp & Huang (arXiv:2407.07754) reach `poly(log n)` depth in 1D and `poly(log log n)` with all-to-all connectivity. The PRF used here already assumes one-way functions, so a PRF-keyed Family-B PRU cannot be an existence result.
 
-**Consequence for the Khurana-Tomer route (§4.2, §11.1; updated for D4′):** the previously monolithic open item — "verify anticoncentration for Family B" — is now: qualitative part **proved** (Theorems D1–D2), quantitative part **proved modulo two flagged write-up residuals** (Theorem D4′, for instances passing the extended certificate), with measured anticoncentration Haar-grade at depth 1–2 at every tested size. The worst-case `P^#P`-hardness side is supported by universality: a certified instance's gate set generates a dense subgroup of `SU(2ⁿ)`, making the family universal at polynomial depth, so exact output-probability computation for worst-case instances inherits `#P`-hardness by the standard encoding arguments used for universal families (Khurana-Tomer's framework then supplies the worst-case-to-average-case machinery, now resting on D4′ rather than a conjecture).
+> **Conjecture PRU(𝒞_B).** For depth `L = poly(n)`, the PRF-keyed (or truly-random long-key) Family-B circuit is a non-adaptive PRU.
 
-**Note:** The circuits do not need to be random at the level of which monomials are included (the monomial set — `k∈{3,4}`, all `C(n,3)+C(n,4)` subsets — is fixed); randomness enters only through the key-derived rotation angles, which is exactly the setting of Theorem D1.
+The long-key variant (angles taken directly from a uniformly random `mLq`-bit key, with no PRF) would be a MicroCrypt-style candidate not relying on one-way functions. Gauge-robust PRU security (v4.x Definition) is withdrawn by Proposition R. PRUs are no longer a contribution claim of the paper; they appear as a conjecture in the discussion.
 
-#### Formal Gauge-Robust PRU Security
+#### Design theory (corrected statements)
 
-**Definition (Gauge-Robust PRU):** A keyed unitary family `{U_k}` is a *gauge-robust PRU* if:
+- **Theorem D1 (scope corrected).** The exact second-moment reduction to the Pauli-mixing Markov chain holds for the **unit-phase** ensemble (rotation angles i.i.d. uniform, or on a grid `{2πk/N}` with `N ∤ 2, 4`). Earlier versions applied it to the package's Gaussian-coupling circuits (`φ = θ·J_S`), for which `E[cos 2φ] ≠ 0` mixes the diagonal and off-diagonal sectors; it does not apply there. The cryptographic family `𝒞_B` and `apply_unit_phase_layers` implement the unit-phase ensemble; `_compute_unitary` keeps the Gaussian (Trotterised-SYK) convention for physics studies only.
 
-1. **Standard PRU security:** For any quantum polynomial-time distinguisher `D`:
-   ```
-   | Pr[D^{U_k}(1ⁿ) = 1] − Pr[D^H(1ⁿ) = 1] | < negl(n)
-   ```
+> **Theorem D1′ (collision identity; new, proved).** *For the unit-phase ensemble started in `|0ⁿ⟩`,*
+> ```
+> E_θ[ 2ⁿ Σ_x p_θ(x)² ]  =  E_b[ 2^{dim(Λ ∩ W_b Λ)} ]  =  E_b[ 2^{n − rank X(W_b|_Λ)} ],
+> ```
+> *where `Λ ⊂ F₂^{2n}` is the Z-type Lagrangian (stabilizer group of `|0ⁿ⟩`), `b` is a uniformly random coin vector, `W_b = Π_j T_{g_j}^{b_j}` is the product (in circuit order) of the symplectic transvections `T_g(v) = v + ⟨v,g⟩g` of the generators, and `X(·)` is the X-block.*
 
-2. **Gauge-robustness:** For any encoding `E'` (Clifford `C`) and any quantum polynomial-time distinguisher `D'`:
-   ```
-   | Pr[D'^{CU_kC†}(1ⁿ) = 1] − Pr[D'^H(1ⁿ) = 1] | < negl(n)
-   ```
-   i.e., querying the PRU in re-encoded form still does not allow efficient distinguishing.
+*Proof.* Expand `|0⟩⟨0| = 2^{−n}Σ_{P∈Λ}P` and `Σ_x |xx⟩⟨xx| = 2^{−n}Σ_{Q∈Λ} Q⊗Q`. Averaging one rotation with uniform phase sends a diagonal pair `P⊗P` to itself if `[P,g] = 0`, and to `½(P⊗P + R⊗R)` with `R ∝ gP` otherwise. It sends an off-diagonal pair `A⊗B` (`A ≠ B`) either to zero (exactly one of `A, B` anticommutes with `g`), to itself, or to `½(A⊗B + gA⊗gB)`, which is still off-diagonal. Off-diagonal pairs therefore never return to the diagonal, and they contribute nothing to `Σ_Q Tr(QA)Tr(QB)`. The diagonal sector is the Markov chain "`v ↦ v + g` with probability ½ when `⟨v,g⟩ = 1`", i.e. the random transvection `T_g^{b}` with a fresh fair coin. Coupling all starting vectors through the same coins gives `E[2ⁿZ] = Σ_{v∈Λ} Pr[W_b v ∈ Λ] = E_b|Λ ∩ W_b^{−1}Λ|`. ∎
 
-**Why property 2 holds:** The re-encoded circuit `CU_kC†` has the same `dim(𝔤)` (Lemma 1) and therefore the same 2-design properties. An approximate 2-design in any encoding is computationally indistinguishable from Haar-random by standard PRU security arguments. Gauge-robustness follows automatically — **conditioned on the base family already satisfying the (family-dependent) 2-design hypothesis**, which is why this construction is stated for Family B.
+*Verification:* exact chain and exhaustive coin enumeration agree to machine precision (`n = 4, 5`; difference 0.0), and a statevector Monte Carlo of the continuous-angle ensemble agrees within one standard error (`validation/anticoncentration.py`, tests `TestCollisionIdentity`).
 
-**Security proof structure:**
-- Assume a distinguisher `D'` breaks gauge-robust PRU security
-- `D'` queries `CU_kC†` for some Clifford `C` it chooses
-- Construct a reduction `B` that simulates `D'` using queries to `U_k` (by applying `C†` before and `C` after each query)
-- `B` breaks standard PRU security — contradiction if `{U_k}` is a PRU
-- Therefore `D'` cannot distinguish `CU_kC†` from Haar-random
+*Consequences.* (1) The off-diagonal "residual (ii)" of v4.4's D4′ is irrelevant for anticoncentration. (2) The average collision probability of **any** uniform-phase Pauli-rotation ensemble is classically estimable in `poly(n)` time per sample, by Gaussian elimination over GF(2) instead of statevector simulation. This is a reusable tool, since uniform-phase Pauli-rotation ensembles include QAOA-type circuits with random angles and Haah–Liu–Tan-type designs. (3) Stated with Clifford angles: uniform phases have the same second moment as random `{0, π/4, π/2, 3π/4}` rotations, which are Clifford. Second-moment information is therefore blind to magic, which is exactly why the next item matters.
 
-#### Comparison with Existing PRU Constructions
+- **Lemma D3 (corrected).** Grid moments equal the continuous ones whenever `N ∤ 2` and `N ∤ 4`. But for the 3-bit grid (`N = 8`, angles `kπ/4`) **every gate is Clifford**, so the "zero discretization loss" ensemble is classically simulable (verified: `M₂ = 0` exactly for every 3-bit draw at `n = 5`, versus `M₂ ≈ 3.0–3.2` for 4-bit draws). Key-derived angles need **q ≥ 4** (enforced in code).
+- **Theorem D2 (corrected).** Itô–Kawada convergence to Haar needs the support to generate a dense subgroup. This fails for the Clifford-only `q = 3` grid and holds for continuous angles or `q ≥ 4` (non-Clifford angles together with certified universality, Proposition U).
+- **D4′ downgraded to a conditional statement.** Lemma P is proved and correct, and is properly a bound on the **singular-value** gap of the non-normal one-layer chain. The Haah–Liu–Tan anchor (CMP 406, 309 (2025): spectral gap `Ω(1/t)` for uniformly random Pauli rotations) is correctly cited. **Lemma C (comparison with detours) is unproven**, so the polynomial-depth bound is now open item O5, not a theorem. Measured one-layer diagnostics (seed 1; `scripts/reproduce_v5_numerics.py --only spectrum`):
 
-| Construction | Hardness basis | Gauge-robust? | Quantum-native? |
-|---|---|---|---|
-| Ji et al. (2018) via OWFs | Classical OWF | ✗ | ✗ |
-| Ananth et al. (2022) via PRSs | PRS existence | ✗ | Partial |
-| Kretschmer et al. (2021) | Oracle separation | ✗ | ✗ |
-| **Proposed (this paper, Family B)** | **Gauge-invariant resources, proved full `su(2ⁿ)`** | **✓** | **✓** |
+| `n` | `m` | `\|λ₂\|` | eigenvalue gap | singular-value gap | averaged-chain gap | Lemma-P bound |
+|---|---|---|---|---|---|---|
+| 5 | 15 | 0.5289 | 0.471 | 0.400 | 0.0255 | 2.1×10⁻⁴ |
+| 6 | 35 | 0.01319 | 0.987 | 0.921 | 0.0842 | 3.0×10⁻⁴ |
 
-The proposed PRU is the first to use gauge-invariant quantum resources as the hardness foundation and the first to possess the gauge-robustness property. It is built on the specific circuit family (mixed-degree random Majorana Hamiltonians) proved in this document to satisfy the necessary `dim(𝔤)=su(2ⁿ)` precondition.
+#### Native anticoncentration (no stabilizer twirl): Conjecture AC-native and evidence
+
+> **Conjecture AC-native.** *For certified Family-B instances, `E_θ[2ⁿΣ_x p_θ(x)²] ≤ c·2^{n+1}/(2ⁿ+1)` for an absolute constant `c` after `L = O(1)` layers of the unit-phase ensemble started in `|0ⁿ⟩`.*
+
+The crypto theorems do **not** depend on this (they use the stabilizer twirl), but it is the physically natural statement. Exact values from the chain (seed 1, ratio to Haar `2^{n+1}/(2ⁿ+1)`):
+
+| `n` | `L = 1` | `L = 2` |
+|---|---|---|
+| 4 (DLA not full) | 2.025 | 1.446 |
+| 5 | 1.047 | 0.998 |
+| 6 | 0.9975 | 1.000007 |
+| 7 | 1.0004 | — |
+
+Monte Carlo via Theorem D1′ (classical, far beyond statevector sizes; seed 2026, `scripts/reproduce_v5_numerics.py`):
+
+| `n` | rotations per layer `m` | samples | `L = 1`: `E[2^k]` | `L = 2`: `E[2^k]` | `Pr(k = 0 / 1 / 2 / 3)` at `L = 1` |
+|---|---|---|---|---|---|
+| 8 | 126 | 400 | 1.96 ± 0.07 | 2.12 ± 0.08 | 0.435 / 0.428 / 0.113 / 0.023 |
+| 12 | 715 | 400 | 1.91 ± 0.06 | 2.07 ± 0.08 | 0.433 / 0.428 / 0.125 / 0.015 |
+| 16 | 2,380 | 400 | 2.06 ± 0.07 | 1.91 ± 0.07 | 0.383 / 0.448 / 0.145 / 0.025 |
+| 20 | 5,985 | 300 | 2.15 ± 0.09 | 2.05 ± 0.10 | 0.373 / 0.430 / 0.163 / 0.033 |
+| 24 | 12,650 | 300 | 1.90 ± 0.07 | 2.08 ± 0.10 | 0.450 / 0.403 / 0.133 / 0.013 |
+| 32 | 40,920 | 200 | 2.04 ± 0.10 | 1.82 ± 0.07 | 0.380 / 0.460 / 0.135 / 0.025 |
+| 40 | 101,270 | 120 | 2.21 ± 0.17 | — | 0.392 / 0.408 / 0.167 / 0.025 |
+| 48 | 211,876 | 80 | 1.99 ± 0.13 | — | 0.363 / 0.488 / 0.138 / 0.013 |
+| uniformly random Lagrangian (`n → ∞`) | — | — | 2 | 2 | 0.419 / 0.419 / 0.140 / 0.020 |
+
+Here `k = dim(Λ ∩ W_bΛ)`, so `E[2^k] = E[2ⁿΣ_x p(x)²]` by Theorem D1′; the Haar value is `2^{n+1}/(2ⁿ+1) → 2`. The last row is the exact limiting law `Pr(k) = 2^{−k(k+1)/2} / (Π_{i=1}^{k}(1 − 2^{−i}) · Π_{i≥1}(1 + 2^{−i}))`, the intersection statistics of a uniformly random stabilizer state.
+
+After **one layer**, at every size from 8 to 48 qubits, the collision moment agrees with the Haar value within statistical error. The largest deviation is 2.6σ, at `n = 32`, `L = 2`, and it lies on the favourable side. The distribution of `k` is consistent with the uniformly-random-Lagrangian law. This is strong evidence for Conjecture AC-native with `c ≈ 1` at `L = 1`. The same statement for states of this size would be far out of reach for statevector simulation.
 
 ### 7.4 Contribution 4: Explicit Circuit Family Construction and Symmetry Classification
 
@@ -732,7 +973,7 @@ where `H_hop(i,i+1) = c†_{i,σ}c_{i+1,σ} + h.c.` (a Hermitian sum of four Maj
 
 *Proof sketch:* `H_hop` moves one fermion of a fixed spin species between adjacent sites, preserving the count of each species separately; `H_int` is diagonal in the occupation-number basis and therefore commutes with any number operator. Verified as a runtime consistency check (not merely asserted) at `n=4,6` via direct matrix computation: `[H_k, N↑] = [H_k, N↓] = 0` for every generator `H_k`, to numerical precision `10^{-9}`.
 
-**Corollary (Symmetry Bound, proved):** *Since every generator commutes with `N↑` and `N↓`, the generated Lie algebra `𝔤` lies within the joint commutant of `{N↑, N↓}`, which is block-diagonal over the `C(L,a)·C(L,b)` sectors indexed by `(N↑,N↓)=(a,b)`. The largest such sector has dimension `C(2L,L)` (taking `a=b=L/2`... more precisely the maximal single-charge sector, e.g. `N↑=L`), so:*
+**Corollary (Symmetry Bound, proved; justification corrected in v5.0):** *Every generator commutes with `N↑` and `N↓`, so the generated Lie algebra `𝔤` lies in their joint commutant: the operators that are block-diagonal over the joint sectors `(N↑,N↓) = (a,b)`, of dimension `d_ab = C(L,a)·C(L,b)`. This commutant has real dimension `Σ_{a,b} d_ab² = (Σ_a C(L,a)²)² = C(2L,L)²` (Vandermonde's identity) and contains the identity. `𝔤` does not contain the identity (verified: removing the identity components of the interaction generators leaves `dim 𝔤` unchanged at `n = 4, 6`), so `𝔤` is a proper subspace and:* (Versions ≤ 4.4 attributed the bound to a single "largest sector of dimension `C(2L,L)`"; that argument was wrong, but the number is right.)
 ```
 dim(𝔤) ≤ C(2L, L)² − 1
 ```
@@ -759,7 +1000,7 @@ The `n=8` value became computable exactly via a new **charge-sector decompositio
 
 Gauge invariance of the corrected value was independently re-verified via exact dense Clifford conjugation of the true generator matrices (not the individual-Pauli decomposition): `dim(𝔤)=24` at `n=4` under Jordan-Wigner, Bravyi-Kitaev, parity, and ternary-tree encodings, identically.
 
-**Cryptographic consequence (strengthened by the exact `n=8` value):** Family A's `dim(𝔤)` is proved to never equal `su(2ⁿ)`, at any system size — it cannot support the 2-design / PRU construction of Contribution 3, nor the quantum-adversary component of Contribution 2's one-way puzzle, at any depth. For the **classical**-adversary hardness component (which by Proposition 1 requires only super-polynomial `dim(𝔤)`), the exact sequence is now `24, 343, 4658` at `n = 4, 6, 8`, with the ratio to the proved exponential bound `C(2L,L)²−1` *increasing* (`0.686 → 0.860 → 0.951`): the DLA is empirically a `(1−o(1))` fraction of an exponentially growing bound, i.e. the strongest evidence yet that `dim(𝔤)` is genuinely `Θ(4ⁿ/n)`-scale exponential. A closed-form proof of the asymptotic rate remains open, but the earlier caveat ("only two exact points, growth rate unclear") no longer applies.
+**Cryptographic consequence (revised, v5.0):** Family A's `dim(𝔤)` never equals `su(2ⁿ)`, so Family A is not universal on the full space. Its v4.x role as a "classical-hardness witness" rested on the invalid gauge-floor reading (§7.1) and is withdrawn. The exact sequence `24, 343, 4658` (`n = 4, 6, 8`), whose ratio to the proved bound rises `0.686 → 0.860 → 0.951`, remains a clean symmetry-classification result: the DLA is empirically a `(1−o(1))` fraction of an exponentially growing bound. Whether Hubbard-HVA sampling satisfies KT Definition 5.1 within its exponentially large charge sectors is open (item O8).
 
 **Why Fermi-Hubbard HVA (unchanged from earlier version):**
 - Physically motivated: used extensively in quantum chemistry and condensed matter simulation
@@ -801,7 +1042,7 @@ The `k=4` (even) result is an **exact** match to the parity-preserving subalgebr
 | 7 | {3,4} | 70 | **16,383** | 16,383 | **Exact** |
 | 8 | {3,4} | 126 | **65,535** | 65,535 | **Exact** |
 
-Four independent, exact confirmations (`n=5,6,7,8`), each obtained by constructing the full generator set (`C(n,3)+C(n,4)` monomials, drawn with independent random Majorana-type assignments) and running the exact sparse Lie closure (§7.6) to convergence, verified against `4ⁿ−1`. At `n=4` the closure never reaches the full `255`: this is a finite-size edge effect (only `C(4,3)+C(4,4)=5` generators exist at this size, too few to guarantee saturation), and — because with so few generators the result depends on the random Majorana-flavor draw — the exact value is *instance-dependent* (dimensions from `8` to `24` are observed across 20 seeds; the notebook's default configuration prints `8`). Crucially, the per-instance certificate of §7.4.2 correctly **declines to certify every one** of these sub-maximal `n=4` instances (verified across 20 seeds) — a direct check of the certificate's soundness at a size where it *should* reject. No specific `n=4` value is therefore load-bearing; the full-`su(2ⁿ)` claim is stated as holding *from `n=5` onward*, which is what has been checked and, from `n=5` up, certified per instance.
+Four independent, exact confirmations (`n=5,6,7,8`), each obtained by constructing the full generator set (`C(n,3)+C(n,4)` monomials, drawn with independent random Majorana-type assignments) and running the exact sparse Lie closure (§7.6) to convergence, verified against `4ⁿ−1`. At `n=4` the closure never reaches the full `255`: this is a finite-size edge effect (only `C(4,3)+C(4,4)=5` generators exist at this size, too few to guarantee saturation), and — because with so few generators the result depends on the random Majorana-flavor draw — the exact value is *instance-dependent* (seeds 0–19 give dimensions `9`–`24`, and the validation default seed 42 gives `8`; reproducible via `scripts/reproduce_v5_numerics.py --only legacy`). Crucially, the per-instance certificate of §7.4.2 correctly **declines to certify every one** of these sub-maximal `n=4` instances (verified across 20 seeds) — a direct check of the certificate's soundness at a size where it *should* reject. No specific `n=4` value is therefore load-bearing; the full-`su(2ⁿ)` claim is stated as holding *from `n=5` onward*, which is what has been checked and, from `n=5` up, certified per instance.
 
 **Status of this claim (resolved in certified form, v4.2):** the claim is now supported by a **complete deterministic theorem plus an efficient per-instance certificate**, implemented and tested in the reference code. The structure of the resolution, and why it takes this specific "certified" form rather than a blanket theorem, is as follows.
 
@@ -813,81 +1054,66 @@ Four independent, exact confirmations (`n=5,6,7,8`), each obtained by constructi
 
 Verified numerically as an independent check (exact: closure of `{all singles} ∪ {one triple}` = `1023` at `n=5`, `4095` at `n=6`; regression-tested).
 
+**Relation to the Pauli Lie-algebra classification (v5.0).** Aguilar, Cichy, Eisert & Bittel (arXiv:2408.00081) classify all Pauli-generated Lie algebras, so deciding fullness for Majorana monomials is covered by their theory in principle. Lemma A and the certificate below are an explicit, **constructive** special case: they output bracket chains, which §7.7 turns into exact compilations.
+
 **The certificate (implemented: `RandomKLocalFermionHamiltonian.certify_full_dla`).** Rather than proving each random instance good, the instance is *checked*, in polynomial time, by explicitly harvesting the `2n` singles via short bracket chains: (1) *first singles* — a degree-3 generator whose three Majorana factors all appear in a degree-4 generator brackets with it (`3·4−3 = 9` odd) to yield the quad's fourth index, a single; (2) *spreading* — a single `x` inside a quad `Q` gives the 3-set `Q\{x}`; a 3-set sharing exactly two indices with a triple generator (`9−2 = 7` odd) gives a 2-set ("edge"); edges compose transitively; and a single spreads across any edge containing it; (3) *fallback* — if the fast harvest stalls (observed only at `n=5`, where merely `C(5,4)=5` quads exist), a degree-truncated closure (discarding all bracket results above a fixed small degree cap — polynomial for fixed cap) widens the search. Every harvested element is produced by a genuine bracket chain from the actual generators, so the certificate is **sound**: *acceptance implies `dim(𝔤) = 4ⁿ−1` unconditionally, by Lemma A* — no probabilistic assumption enters the claim made about any accepted instance. Certified key generation (`generate_certified`) resamples flavors until acceptance.
 
 **Keygen-efficiency lemmas (probabilistic — these govern only how often resampling occurs, never the correctness of an accepted key):**
 
 - *First-single lemma (proved).* Partition the modes into `⌊n/4⌋` disjoint 4-subsets. Within each, the quad generator and its 4 sub-triple generators draw flavors independently; each sub-triple matches the quad's flavors on its 3 modes with probability `(1/2)³ = 1/8`, so the block yields no first single with probability `(7/8)⁴`, and — the blocks being disjoint, hence independent — no block yields one with probability at most `(7/8)^{4⌊n/4⌋} ≈ 0.586^{⌊n/4⌋} = e^{−Ω(n)}`. (This deliberately undercounts: only disjoint blocks are used.)
-- *Spreading lemma (proved, v4.3 — with exact constants, numerically corroborated).* **Claim:** with probability `1 − 2n²(15/16)^{C(n−2,2)} = 1 − e^{−Ω(n²)}` over the flavor draws, *every* pair of Majorana vertices `u = (m_u, f_u)`, `v = (m_v, f_v)` on distinct modes is joined by a **direct** degree-2 edge in the Lie closure. **Proof:** fix such a pair and any helper mode pair `{a,b} ⊆ [n]∖{m_u, m_v}`. The two triple generators on `S₁ = {m_u, a, b}` and `S₂ = {m_v, a, b}` share exactly the two Majorana indices at `a` and `b` — hence anticommute (`3·3−2 = 7` odd) and bracket to the degree-2 monomial `{u, v}` — precisely when `A_{S₁}` picks flavor `f_u` at `m_u`, `A_{S₂}` picks `f_v` at `m_v`, and the two agree at `a` and at `b`: probability exactly `(1/2)⁴ = 1/16`. Distinct helper pairs involve disjoint generator pairs, so the `C(n−2,2)` events are mutually independent, giving `P(no direct edge for this pair) = (15/16)^{C(n−2,2)}`; a union bound over the `< 2n²` vertex pairs completes the claim. Same-mode vertex pairs connect through any third vertex, and a single Majorana spreads along any edge containing it (`1·2−1 = 1` odd), so combined with the first-single lemma, **all `2n` singles are harvested with probability `1 − e^{−Ω(n)}`** — Lemma A then certifies fullness. **Numerical corroboration:** measured direct-edge coverage `33%` at `n=6` and `64%` at `n=8` versus the formula's predictions `1−(15/16)⁶ = 32.1%` and `1−(15/16)^{15} = 62.1%` — agreement to within sampling error at both sizes. (Note the proof uses only *triple* generators for edges; quads enter only through the first-single lemma. The certificate implementation harvests these generator-generator edges directly, bucketed by shared index pair.) With this proof, **every probability lemma governing keygen efficiency is now fully proved** — nothing about certified key generation remains at sketch level.
+- *Spreading lemma (proved, v4.3 — with exact constants, numerically corroborated).* **Claim:** with probability `1 − 2n²(15/16)^{C(n−2,2)} = 1 − e^{−Ω(n²)}` over the flavor draws, *every* pair of Majorana vertices `u = (m_u, f_u)`, `v = (m_v, f_v)` on distinct modes is joined by a **direct** degree-2 edge in the Lie closure. **Proof:** fix such a pair and any helper mode pair `{a,b} ⊆ [n]∖{m_u, m_v}`. The two triple generators on `S₁ = {m_u, a, b}` and `S₂ = {m_v, a, b}` share exactly the two Majorana indices at `a` and `b` — hence anticommute (`3·3−2 = 7` odd) and bracket to the degree-2 monomial `{u, v}` — precisely when `A_{S₁}` picks flavor `f_u` at `m_u`, `A_{S₂}` picks `f_v` at `m_v`, and the two agree at `a` and at `b`: probability exactly `(1/2)⁴ = 1/16`. Distinct helper pairs involve disjoint generator pairs, so the `C(n−2,2)` events are mutually independent, giving `P(no direct edge for this pair) = (15/16)^{C(n−2,2)}`; a union bound over the `< 2n²` vertex pairs completes the claim. Same-mode vertex pairs connect through any third vertex, and a single Majorana spreads along any edge containing it (`1·2−1 = 1` odd), so combined with the first-single lemma, **all `2n` singles are harvested with probability `1 − e^{−Ω(n)}`** — Lemma A then certifies fullness. **Numerical corroboration:** measured direct-edge coverage `34%` at `n=6` and `62%` at `n=8` (20 seeds each; `--only legacy`) versus the formula's predictions `1−(15/16)⁶ = 32.1%` and `1−(15/16)^{15} = 62.0%` — agreement to within sampling error at both sizes. (Note the proof uses only *triple* generators for edges; quads enter only through the first-single lemma. The certificate implementation harvests these generator-generator edges directly, bucketed by shared index pair.) With this proof, **every probability lemma governing keygen efficiency is now fully proved** — nothing about certified key generation remains at sketch level.
 - *Supporting group-level lemma (proved).* At the coarser group-theoretic level (`F₂`-span of the Majorana index vectors, ignoring which brackets vanish): for any nonzero functional `w ∈ F₂^{2n}`, if `w` distinguishes the two flavors at some mode `j`, every one of the `C(n−1,2) + C(n−1,3)` monomials touching `j` is orthogonal to `w` independently with probability `1/2`; if `w` is flavor-blind at every mode it reduces to a functional on mode-subsets, which cannot annihilate all 3-subset indicators unless zero (3-subset indicators span `F₂ⁿ` for `n ≥ 5`). A union bound over the `4ⁿ − 1` nonzero functionals gives `P(span ≠ F₂^{2n}) ≤ 4ⁿ · 2^{−C(n−1,2)−C(n−1,3)} = 2^{−Ω(n³)}`.
 
-**Empirical acceptance behavior:** 12 of 12 random instances tested (`n = 5, 6`, six seeds each) accept — 10 via the fast harvest alone, 2 (both at the quad-starved size `n=5`) via the truncated-closure fallback in under `0.1` s. All four original exact closure computations (`n=5,6,7,8`) are consistent (all reached full dimension).
+**Empirical acceptance behavior (re-verified in v5.0, `--only legacy`):** All 12 random instances tested (`n = 5, 6`, seeds 0–5) are accepted, all by the fast harvest. Since the v4.3 upgrade that harvests generator–generator edges directly, the truncated-closure fallback is no longer needed at these sizes; under the v4.2 harvest, 2 of the 12 needed it. All four original exact closure computations (`n=5,6,7,8`) are consistent (all reached full dimension). Over seeds 0–39 (v5.5): the full-DLA certificate accepts 34/40 at `n = 5` and 40/40 at `n = 6, 7, 8`; the cost-bounded certificate (§7.7) accepts 30/40 at `n = 5` and 40/40 at `n = 6–8`. (The code's earlier remark that every tested instance was accepted immediately referred to seeds 0–5 only.)
 
 **Combined assessment (updated, v4.3):** this item is now **fully closed, at both levels**. Per instance: every deployed key carries an unconditional mathematical proof of full `su(2ⁿ)` (Lemma A + its passed certificate). Generically: with the spreading lemma now proved (above), the complete chain — first-single lemma (`e^{−Ω(n)}` failure) + spreading lemma (`e^{−Ω(n²)}` failure) + Lemma A — establishes the pure-mathematics statement **"for all `n ≥ 5`, a random flavor assignment reaches full `su(2ⁿ)` with probability `1 − e^{−Ω(n)}`" as a theorem**, no longer a conjecture with a gap. The only remaining curiosity-grade open question is a structural characterization of the (provably nonempty, exponentially rare) bad-assignment set — of independent Lie-theoretic interest but with no bearing on any claim in this document.
 
-**Cryptographic consequence:** Family B (mixed degree, default construction) is the family that supports Contribution 3 (PRU) and the quantum-adversary component of Contribution 2 (the one-way puzzle), since it is the one proved (at every tested size) to satisfy `dim(𝔤)=su(2ⁿ)`.
+**Cryptographic consequence (revised, v5.0):** Family B (mixed degree) is the family the repaired crypto layer is built on. Certified instances are universal at polynomial depth (Proposition U, §7.7), and with a random stabilizer input they form the sampling family `𝒞_B` of §7.2.
 
 **Why Random Majorana / SYK-type (updated from earlier version):**
 - Average-case hardness support: random instances are not special, so the hardness assumption for a random key is well-motivated; the *exact, not merely typical,* saturation of `su(2ⁿ)` at every tested size is stronger support than the earlier version had
 - Direct connection to the Sachdev-Ye-Kitaev (SYK) model literature, itself connected to quantum chaos, random circuit sampling hardness, and (via holography) quantum gravity — giving the hardness assumption additional physical grounding beyond the earlier "generic Hamiltonian" framing
 - Mixing Majorana degree is a **structural requirement**, not a free design choice: a single-degree family (of either parity) is proved/observed confined to roughly half of `su(2ⁿ)` and must not be used where the full algebra is required
 
-#### 7.4.3 Re-Verification of Gauge Invariance for the Corrected Constructions
+#### 7.4.3 Re-Verification of Gauge Invariance — Natively, in Four Correct Encodings (v5.0)
 
-Both corrected families were re-checked for Lemma 1 compliance (dimension invariance under Clifford re-encoding), using the physically correct generators in each case:
+Earlier versions conjugated one fixed (Jordan-Wigner) generator set by the CNOT network attributed to each encoding. That check is invariant by construction, and the code's "Bravyi-Kitaev" encoding violated the CAR while its parity and ternary-tree encodings were identical to Jordan-Wigner. In v5.0 all four encodings are correct:
+- Jordan-Wigner;
+- parity and Fenwick-tree Bravyi-Kitaev, defined by exact, sign-tracked conjugation through their CNOT networks;
+- ternary tree, built from root-to-leg paths.
 
-- Family A: dense Clifford conjugation of the true grouped generators, `dim(𝔤)=24` identical across Jordan-Wigner, Bravyi-Kitaev, parity, ternary-tree at `n=4`.
-- Family B: fast symbolic Clifford conjugation (valid for single-Pauli generators, since dimension of a Lie closure is insensitive to the sign of any one generator), confirmed invariant at multiple sizes for both single- and mixed-degree constructions.
+All four are CAR-checked for `n ≤ 10` and certified Clifford-equivalent by an explicit symplectic map. The circuits are now **rebuilt natively** in each encoding: generators come from that encoding's own Majoranas, and the reference state is re-prepared as the same occupation state. Equality of the invariants is therefore a genuine check.
 
-#### Unifying the Two Families
+| Circuit | JW | BK | Parity | Ternary tree |
+|---|---|---|---|---|
+| Family A (`n=4`, `L=2`): `dim 𝔤` | 24 | 24 | 24 | 24 |
+| Family A: `M₂` of the output (same parameters) | 0.946781453938 | identical to `10⁻¹²` | identical | identical |
+| Family A: max generator Pauli weight (gauge-*covariant*) | 2 | 3 | 4 | 4 |
+| Family B (`n=5`): `dim 𝔤` | 1023 | 1023 | 1023 | 1023 |
 
-The paper presents both families with an explicit division of labor, not as interchangeable options:
-- **Family A (Hubbard HVA)** for **physical grounding, experimental relevance, and the classical-hardness half of the construction** — these are circuits that quantum chemists actually run, and their symmetry-restricted-but-exponential DLA still certifies classical simulation hardness via the gauge floor.
-- **Family B (mixed-degree random Majorana)** for **the quantum-hardness half of the construction (2-design, PRU) and for provable/verified average-case hardness** — the DLA claim is exactly verified (not conjectured) at four system sizes, and the family additionally supports classical hardness trivially (its `dim(𝔤)` is, by construction, at least as large as any symmetry-restricted family's).
+(Regression tests: `TestNativeGaugeInvariance`, `TestEncodings`.)
 
-The security argument for classical-adversary one-way-puzzle security can be built on **either** family; the security argument for quantum-adversary one-way-puzzle security and for the PRU construction **must** be built on Family B.
+#### Unifying the Two Families (revised, v5.0)
 
-### 7.5 Contribution 5: Separation from Existing Assumptions
+- **Family A (Hubbard HVA):** physical grounding and the cleanest exact symmetry-classification result (charge-sector bound, exact DLA through `n=8`). It has no cryptographic role in v5.0; item O8 asks whether it could have one within its sectors.
+- **Family B (mixed-degree random Majorana):** the certified, universal family on which `𝒞_B` and both one-way puzzles are built.
 
-#### Why This Matters
+### 7.5 Contribution 5 (reframed, v5.0): Positioning in MicroCrypt — Independence from OWFs and LWE
 
-For gauge-robust hardness to be a *genuinely new* cryptographic assumption, evidence must show that:
-1. Gauge-robust hardness does not reduce to LWE or stabilizer decoding
-2. LWE/stabilizer decoding hardness does not trivially imply gauge-robust hardness
-3. The assumption classes are, in some formal sense, independent
+#### What can honestly be said
 
-#### The Structural Argument (Symplectic vs. Lattice Geometry)
+Versions 4.3–4.4 presented a "no symmetry-respecting reduction" proposition from Assumption G to LWE (via Landazuri–Seitz bounds on representations of `Sp(2n, F₂)`) and two oracle constructions as "specified". On re-examination the proposition is not a theorem. Nothing forces a reduction to induce a homomorphism between the two symmetry groups, and the draft argument stops mid-sentence ("dimension exponential in... more precisely"). The oracle constructions were sketches whose verification was never carried out. Both are withdrawn as claims; the representation-theoretic contrast between `Sp(2n, F₂)` and lattice basis changes is kept only as informal motivation.
 
-**LWE hardness** is defined over the lattice geometry of `ℤₙ^q`, with symmetry group `GL(n, ℤ)` (basis changes). The Clifford group has no natural action on this structure; re-encoding a lattice problem does not yield a fermionic quantum circuit problem.
+The repaired layer is positioned the way the literature positions every sampling-based primitive:
 
-**Gauge-robust hardness** is defined over the Lie-algebraic and stabilizer properties of quantum circuits, with symmetry group `Sp(2n, F₂)` (symplectic group over GF(2) — the Clifford group modulo phases). This structure is fundamentally quantum and has no classical analogue.
+1. **Not based on one-way functions.** Constructions C1 and C2 use no PRF or OWF. They live in MicroCrypt: Kretschmer (TQC 2021) and Kretschmer–Qian–Tal (STOC 2025) show, relative to oracles, that such quantum primitives can exist even when classical one-way functions (hence LWE-based cryptography) do not.
+2. **NP-oracle adversaries (not claimed; corrected in v5.5).** Khurana–Tomer (§1.2) remark informally that under `P^#P ⊄ ioBQP^NP` their constructions remain secure against adversaries with an NP oracle, but no theorem backs this (Remark after Theorem C2). If it were established — with `P^#P/qpoly ⊄ ioBQP^NP/qpoly` and relativizing reductions — then, since search-LWE is an NP search problem, an adversary that breaks LWE outright would not by itself break Construction C2. Until then, "separation from LWE" means only that no implication from LWE is known (item 3).
+3. **No known implication from LWE.** LWE hardness is not known to imply Conjecture AH(𝒞_B) or XQUATH(𝒞_B); the assumptions concern different objects (average-case `#P`-hardness of approximating output probabilities, versus distinguishing noisy linear equations).
+4. **Stabilizer decoding (Lu, Poremba, Quek & Ramkumar 2026).** That is a classical-evaluation (PQC) assumption about decoding random stabilizer codes, structurally unrelated to output-probability hardness of non-Clifford circuits; no reduction in either direction is known.
 
-**The structural separation, formalized (v4.3).** To make the claim precise rather than impressionistic, state both assumptions with their instance spaces and symmetry actions:
+#### What is not claimed
 
-> **Assumption L (decisional LWE):** for `(A, b) ∈ ℤ_q^{m×n} × ℤ_q^m`, distinguish `b = As + e` (small `e`) from uniform. The instance space carries the natural action of lattice basis changes (`GL_n(ℤ_q)` on the secret side); hardness is preserved under this action, and every known algorithmic attack (BKW, lattice reduction, algebraic) operates on this module structure.
->
-> **Assumption G (average-case gauge-robust hardness, §7.1):** for a key-sampled Family A/B circuit and recorded samples, produce any key reproducing the output distribution. The instance space carries the action of the encoding gauge group `𝒞ₙ/U(1) ≅ Sp(2n, F₂)` on the Pauli group (permutation + sign), under which the hardness witnesses `dim(𝔤)`, `M₂` are invariant (Lemma 1) — and, for the DLA witness, invariance extends to all of `U(2ⁿ)` (§7.1, v4.3 proposition).
-
-**Proposition (No structure-respecting reduction; formalized version of the structural argument).** *Any Karp-style reduction `R` from Assumption G to Assumption L that respects the instance symmetries — i.e., maps gauge-equivalent circuit instances to basis-equivalent LWE instances — would induce a group homomorphism from (a quotient of) `Sp(2n, F₂)` into `GL_m(ℤ_q)`'s symmetry data compatible with `R`'s instance map. `Sp(2n, F₂)` is (for `n ≥ 3`) a finite simple group modulo center of order `~2^{2n²+n}`, with smallest faithful linear representations of dimension exponential in... more precisely, of dimension `≥ (2ⁿ−1)(2ⁿ⁻¹−1)/ (q-dependent)` by Landazuri–Seitz lower bounds on minimal representation degrees of finite simple groups of Lie type; a polynomial-size reduction cannot carry a faithful copy of this action.* The force of the statement is deliberately scoped: it rules out *symmetry-respecting* reductions (the kind every known LWE self-reduction and attack is), not arbitrary ones — an unconditional separation of the assumptions would separate complexity classes and is not claimed. This is the precise, defensible form of the "different algebraic universes" intuition, and it applies identically to both circuit families, since it concerns the encoding gauge group, not the ansatz-specific symmetries of §7.4.
-
-#### Oracle Separation (constructions specified; verification scoped)
-
-**Following the methodology of Kretschmer (2021)** [Ref. 40], two relativized worlds, each specified concretely enough that the remaining work is the verification argument, not the design:
-
-**Oracle O₁ (LWE-easy, gauge-robust-hard):** `O₁` takes `(A, b)` and returns the lexicographically smallest valid `(s, e)` decomposition if one exists (breaking search-LWE by definition). Relative to `O₁`: LWE collapses. For gauge-robust hardness to survive, one must show a PPT machine with `O₁` access still cannot simulate the circuit family's output distributions: the standard route is a diagonalization/counting argument — `O₁`'s responses are determined by lattice data independent of any circuit instance, so oracle answers give at most `poly` bits of advice about a `2^{Ω(n)}`-entropy simulation task; the verification obligation is making this counting argument rigorous against adaptive queries (the step that is specified but not yet carried out).
-
-**Oracle O₂ (gauge-robust-easy, LWE-hard):** `O₂` takes a circuit description `(family, key, x)` and returns the exact output distribution of the corresponding gauge-robust circuit (breaking Assumption G by definition). Relative to `O₂`: gauge-robust hardness collapses. For LWE to survive, one must show `O₂` does not help lattice distinguishing: here the natural route is a simulation argument — `O₂`'s answers are efficiently computable from the (exponential-time) circuit-simulation function, a fixed function of circuit instances only, and a random-oracle-style independence argument separates this from the LWE distribution family; the verification obligation is again the adaptive-query analysis.
-
-**Status (honest):** the constructions above are fully specified; the adaptive-query verification arguments are standard in shape (Kretschmer 2021; Kretschmer-Qian-Tal 2025 carry out arguments of exactly this kind) but are *not* carried out in this document — they are the appropriate workload for the cryptography collaborator, and per the practice in the field the paper presents the formalized structural proposition as primary evidence with these oracle constructions as specified-but-unverified sketches.
-
-#### Separation from Stabilizer Decoding (Lu et al. 2026)
-
-Lu et al. (2026) prove that stabilizer decoding hardness does not reduce to LPN. Their argument uses the symplectic structure of stabilizer codes. The proposed paper can adapt this methodology to show gauge-robust hardness is distinct from stabilizer decoding:
-
-- **Stabilizer decoding:** Hard instance is a random stabilizer code; hardness is about decoding (finding a low-weight error given a syndrome)
-- **Gauge-robust hardness:** Hard instance is a random fermionic Hamiltonian circuit; hardness is about inversion (finding circuit parameters given a measurement output)
-
-These are structurally different problems: decoding is a combinatorial search over a code space; inversion is a variational search over a continuous parameter space. The hardness mechanisms are algebraically distinct.
+No unconditional separation (it would separate complexity classes), no oracle separation specific to `𝒞_B`, and no "symmetry-respecting reduction" theorem. An oracle separation specific to `𝒞_B` (for example, relative to an LWE-breaking oracle) would follow the Kretschmer-style templates. It is listed as optional future work (item O7).
 
 ### 7.6 Contribution 6: A Sparse Lie-Closure Algorithm for Grouped Generators
 
@@ -897,22 +1123,57 @@ This contribution is new in this version and is a direct methodological byproduc
 
 **The algorithm:** Represent each grouped generator as a sparse real vector in the (orthogonal) Pauli basis: `{(x,z) → coefficient}`. The Lie bracket of two such vectors, `{A,B} := i(AB−BA)`, is computed by pairwise combination of their Pauli-term summands: terms that commute contribute nothing; terms that anticommute contribute a signed Pauli term to the result (the sign obtained from the same validated Pauli-multiplication table used elsewhere in this framework), with coefficients from colliding terms summed. Basis membership (linear independence of a new candidate vector against the current basis) is tested by Gram-Schmidt orthogonalization using the Pauli-basis inner product (exact, since distinct Pauli strings are orthogonal), rather than the set-membership test valid only for single-Pauli generators.
 
-**Validation:** The algorithm's output was cross-checked against a dense closure of the same generators (materialized as `2ⁿ×2ⁿ` matrices) at `n=4`, where both are tractable: both methods give `dim(𝔤)=24`, exactly. The sparse algorithm computed this in well under a second; the equivalent dense computation, while feasible at this size, does not scale — this is what makes exact computation at `n=6` (`dim(𝔤)=343`, taking on the order of a minute) and partial computation at `n=8` (reaching a confirmed lower bound of `4257` before being capped for time) practical at all.
+**Validation:** The algorithm's output was cross-checked against a dense closure of the same generators (materialized as `2ⁿ×2ⁿ` matrices) at `n=4`, where both are tractable: both methods give `dim(𝔤)=24`, exactly. The sparse algorithm computed this in well under a second; the equivalent dense computation, while feasible at this size, does not scale — this is what makes exact computation at `n=6` (`dim(𝔤)=343`, taking on the order of a minute) practical at all. At `n=8` this sparse closure was capped at a lower bound `≥ 4257`; the exact value `4658` was later obtained with the charge-sector method (§7.4.1).
 
 **Relationship to prior work:** This is a direct generalization of the sparse Pauli Lie-closure technique already used in the encoding gauge paper, extended from single generators to grouped (multi-term) generators via Gram-Schmidt orthogonalization in the Pauli basis. It is offered as a reusable tool for any future DLA computation on ansätze with multi-term, shared-parameter generators — a common circuit-design pattern (Trotterized Hamiltonian evolution) well beyond the two families studied here.
 
-### 7.7 Contribution 7: DLA-Certified Key Generation
+### 7.7 Contribution 7 (extended, v5.0): Constructive DLA Certification — Certified Keygen and Certified Universality
 
-This contribution distils the resolution of the mixed-degree full-`su(2ⁿ)` question (§7.4.2) into a reusable cryptographic construction pattern. The full technical content — Lemma A, the impossibility of a flavor-independent theorem, the certificate algorithm, and the keygen-efficiency lemmas — is given in §7.4.2; this section states the contribution at the level of a design principle.
+This contribution distils §7.4.2 into a reusable construction pattern, and v5.0 makes it **constructive**.
 
-**The principle.** Every quantum-cryptographic construction whose security rests on a circuit family reaching a target dynamical Lie algebra faces a gap between the *generic* claim ("a random circuit from this family has `dim(𝔤) = su(2ⁿ)`") and the *instance* actually deployed ("this key's circuit does"). Prior constructions in this area (and Version 3.0 of this document) close that gap by assumption or by numerics at a few sizes. We instead close it *per instance and in polynomial time*: key generation samples a circuit, runs the sound certificate of §7.4.2 (Lemma A: harvest the `2n` single Majoranas via explicit Lie-bracket chains), and accepts only if the certificate proves `dim(𝔤) = su(2ⁿ)` — resampling otherwise.
+**The principle (unchanged).** A cryptographic construction that relies on a circuit family reaching a target Lie algebra faces a gap between the generic claim ("a random instance reaches `su(2ⁿ)`") and the deployed instance. Certified key generation closes it per instance and in polynomial time: sample, run the sound certificate (Lemma A: harvest the `2n` single Majoranas through explicit bracket chains), and resample on rejection.
+
+**New in v5.0: the certificate is a compiler.** For anticommuting Hermitian Paulis `A, B`, `e^{−iπ/4 A} B e^{+iπ/4 A} = iBA = s·R` with `s = ±1`, where `R` is the Pauli of the monomial `A △ B`. Hence
+
+```
+e^{−iαR} = e^{−iπ/4·A} · e^{−i(αs)·B} · e^{+iπ/4·A},     cost(R) = 2·cost(A) + cost(B).
+```
+
+Recording, for every harvested element, the pair it was bracketed from turns every bracket chain of the certificate into an exact gate sequence. Lemma A's constructive proof extends this from the `2n` singles to **every** Majorana monomial, and so to every Pauli rotation (`RandomKLocalFermionHamiltonian.compile_majorana_rotation`, `compile_pauli_rotation`, `layered_angles`, `certify_universality`).
+
+> **Proposition U (certified poly-depth universality; proved).** *If an instance passes the certificate, then (i) every rotation `e^{−iαP}` (any Pauli string `P`) is an exact, explicitly computable product of the instance's generator rotations, with every conjugating angle equal to `±π/4`; (ii) with the conjugator chosen as the cheaper parent, the cost of a monomial of degree `d` is `O(d)` times the cost of the singles; (iii) the gate set `{X₀, Z_j, X_jX_{j+1}, Y_jY_{j+1}, Z_jZ_{j+1}}` (Jordan-Wigner reading; monomials of degree ≤ 4) is compiled at cost `O(1)` whenever the harvest uses direct generator-generator edges, which holds with probability `1 − e^{−Ω(n²)}` by the spreading lemma; (iv) the **cost-bounded certificate** (v5.5) additionally computes, at key generation, the exact compile cost of every compiler Pauli rotation (`Z_q`, `X_q`, `Z_aZ_b`), and accepts only if all are at most `B(n) = 8n⁴`. For every instance it accepts, Clifford+T circuits of size `s` compile exactly into at most `9B(n)·s` generator rotations with all angles in `{kπ/8}`. The family is therefore universal at polynomial depth, and its output probabilities are #P-hard in the worst case.*
+
+*Why the cost bound is needed (v5.5, found by an internal review).*
+- Part (i) proves that a compilation exists, not that it is short. The cost recursion `cost(r) = 2·cost(conj) + cost(other)` grows like `3^{derivation depth}`, and nothing bounds the depth of an accepted harvest.
+- Over seeds 0–39 (`reproduce_v5_numerics.py`, `universality_cost_survey`), the worst compile cost among `Z_q`, `X_q`, `Z_aZ_b` has median 963 at `n = 5`, but reaches 20,821–1,764,513 on four certified seeds. At `n = 6, 7, 8` it is at most 1125, 707 and 481.
+- The cost-bounded certificate accepts 30/40 seeds at `n = 5` and 40/40 at `n = 6–8`, and it keeps every seed behind the published numbers (`n = 5–14`).
+- Key generation tries the fixed seed schedule `seed, seed + 1, …`, so the accepted instance is a deterministic function of `n` and the seed.
+
+We have no proof that a cost-certified instance exists at every `n` with probability tending to 1. Parts (ii)–(iii) suggest it, and the bound never binds at `n ≥ 6` in our data.
+
+*Proof.* (i) Induction along the recorded recipes, using the identity above with the sign `s` computed from the actual Pauli product. (ii)–(iii) follow from the cost recursion and the explicit derivations of Lemma A, which use singles as conjugators. (iv) SWAP routing plus the Euler decomposition `H ∝ e^{−iπ/4 Z} e^{−iπ/4 X} e^{−iπ/4 Z}` on qubit 0, and `CZ ∝ e^{iπ/4 Z_j} e^{iπ/4 Z_k} e^{−iπ/4 Z_jZ_k}`. ∎
+
+*Verification (test suite):* compiled sequences reproduce `cos α·I − i sin α·P` to `≈10⁻¹⁴` for all singles, bilinears, quartics, the full-parity monomial, and arbitrary Pauli rotations (e.g. `X` on the last qubit, `Z…Z`, `XYZ…`) at `n = 5, 6`. Packed layers reproduce the same unitary through the fast statevector simulator. Compilation costs (generator rotations per gate; certified instances, seed 1; `scripts/reproduce_v5_numerics.py --only universality`):
+
+| `n` | max cost of a single Majorana | max cost over the universal gate set | mean cost over the gate set |
+|---|---|---|---|
+| 5 | 31 | 253 | 48.7 |
+| 6 | 25 | 207 | 32.8 |
+| 7 | 13 | 83 | 16.9 |
+| 8 | 9 | 53 | 10.8 |
+| 9 | 3 | 41 | 10.1 |
+| 10 | 3 | 41 | 9.7 |
+| 11 | 3 | 41 | 9.6 |
+| 12 | 3 | 35 | 9.2 |
+
+Costs **decrease** with `n`: from `n = 9` on, every single Majorana is a "first single" (a direct triple–quad bracket, cost 3), as the first-single and spreading lemmas predict.
 
 **What it buys.**
-- *Unconditional per-key guarantee.* Because the certificate is sound (every harvested operator is produced by a genuine bracket chain from the actual generators), an accepted key carries a mathematical proof of full DLA — no average-case or genericity assumption enters the guarantee made about any deployed key. This is strictly stronger than the "holds for a random instance with high probability" statements typical of this literature.
-- *Assumption hygiene.* The probabilistic content (first-single, spreading, group-level lemmas, §7.4.2) governs only the *expected number of keygen resamples* (empirically ≈1), never the correctness of an accepted key. The security theorems therefore do not inherit a genericity assumption at this step.
-- *Detection of genuine bad instances.* A flavor-independent fullness theorem is impossible (the all-same-flavor counterexample, §7.4.2), so bad draws genuinely exist; certified keygen detects and discards them rather than shipping a silently confined circuit.
+- *Unconditional per-key guarantees.* Every accepted key carries a proof of full DLA **and** an explicit universality compiler; no genericity assumption enters any statement about a deployed key.
+- *Worst-case hardness for free.* Proposition U supplies the worst-case `#P`-hardness that sampling-based conjectures (Conjecture AH) are built on, for the specific deployed instance.
+- *Detection of bad instances.* A flavor-independent fullness theorem is impossible (the all-same-flavor counterexample), so certified keygen discards such draws.
 
-**Novelty.** To the authors' knowledge this is the first cryptographic construction whose Lie-algebraic expressivity precondition is *machine-checked at key generation* rather than assumed or spot-verified. The pattern is reusable for any DLA-based quantum-cryptographic primitive. Implementation and regression tests accompany the paper (`certify_full_dla`, `generate_certified`).
+**Relation to the Pauli Lie-algebra classification.** Aguilar, Cichy, Eisert & Bittel (arXiv:2408.00081, 2024) classify **all** Lie algebras generated by Pauli strings. They give six Clifford-inequivalent families, efficiently computable criteria for universality, and state that an explicit algorithm is left to future work. Deciding whether a set of Majorana monomials generates `su(2ⁿ)` is therefore covered in principle by their theory. Our certificate is a special-purpose, explicit and **constructive** criterion: it outputs bracket chains and exact compilations, which their classification does not. Its novelty is in that constructive output, in its use at key generation, and in the probabilistic keygen-efficiency lemmas — not in decidability. The paper must cite and position against this work.
 
 ---
 
@@ -942,10 +1203,15 @@ A systematic literature search was conducted across the following axes:
 - "symmetry restricted dynamical Lie algebra" (new)
 - "SYK model pseudorandom unitary" (new)
 - "particle number conservation variational quantum circuit expressivity" (new)
+- "one-way puzzles quantum advantage" (new, v5.0)
+- "fermion sampling anticoncentration" (new, v5.0)
+- "Pauli Lie algebra classification" (new, v5.0)
+- "pseudorandom unitaries from one-way functions" (new, v5.0)
+- "XQUATH linear cross-entropy spoofing" (new, v5.0)
 
 **Date range:** All available literature, with particular attention to 2022–2026.
 
-**Result:** Zero papers found that bridge the encoding gauge framework (or any fermion-to-qubit encoding theory) with quantum cryptographic construction. Zero papers use `dim(𝔤)` or `M₂` as cryptographic hardness witnesses in a security reduction. Zero papers connect the symmetry classification of DLAs (an established topic in the VQA expressivity literature, e.g. Wiersema et al. 2024, Ragone et al. 2024) to cryptographic hardness or to which circuit families can support a full-space 2-design.
+**Result:** Zero papers found that bridge the encoding gauge framework (or any fermion-to-qubit encoding theory) with quantum cryptographic construction. Zero papers use `dim(𝔤)` or `M₂` as cryptographic hardness witnesses in a security reduction. Zero papers connect the symmetry classification of DLAs (an established topic in the VQA expressivity literature, e.g. Wiersema et al. 2024, Ragone et al. 2024) to cryptographic hardness or to which circuit families can support a full-space 2-design. **(v5.0)** The extended search found the frameworks and competitors listed as Works 16–21. The repaired paper must position against them; in particular Fermion Sampling (Work 19) and the Pauli Lie-algebra classification (Work 20).
 
 ### 8.2 Closest Existing Works and Separation Analysis
 
@@ -1080,471 +1346,259 @@ Proves a constructive, black-box equivalence: one-way puzzles exist **if and onl
 
 **Verdict:** Does not pre-empt. A distinct, independently-discovered equivalence theorem in the same MicroCrypt landscape; not adopted as the primary route here because it requires formalizing the gauge floor in the specific "proper learning" technical sense their theorem uses, which is at least as much new work as verifying anticoncentration for the Khurana-Tomer route. Retained as a second candidate path and cross-check on the overall direction (both routes converge on "distribution/circuit-learning hardness begets one-way puzzles").
 
-### 8.3 Non-Overlap Summary Table
+#### Work 16 (new, v5.0): Morimae, Shirakawa & Yamakawa (arXiv:2410.00499, STOC 2025) — "Cryptographic Characterization of Quantum Advantage"
 
-| Existing paper | Uses encoding gauge? | Uses gauge-invariant resources? | One-way puzzle/OWF from VQA? | Gauge-robustness property? | Explicit, symmetry-classified circuit family? |
+Proves that inefficient-verifier proofs of quantumness (IV-PoQ) exist **iff** classically-secure one-way puzzles exist. In their definition Samp is QPT, Ver is unbounded, adversaries are uniform PPT, correctness is `1 − negl`, and the gap is inverse-polynomial; they note that no amplification is known in the classical setting. They also show that the "quantum advantage assumption" (average-case `#P`-hardness plus anticoncentration) together with `P^#P ⊄ ioBPP^NP` yields quantum advantage samplers.
+
+**Verdict:** Framework, not competitor. Construction C1 is an explicit classically-secure one-way puzzle in their sense, on a certified fermionic family, with **proved** correctness.
+
+#### Work 17 (new, v5.0): Aaronson & Chen (CCC 2017) and Aaronson & Gunn (arXiv:1910.12085) — HOG/QUATH and XHOG/XQUATH
+
+QUATH and XQUATH are the standard assumptions for classical hardness of heavy-output and linear cross-entropy tasks; Aaronson–Gunn Theorem 1 gives the XHOG threshold `1/2 + 1/(2b)`. Theorem C1 adapts their reduction from "k samples of one circuit" to "one sample from each of k circuits". That change is what makes correctness provable under the stabilizer twirl; optimising the reduction's estimator also sharpens the threshold to `1/b` (v5.5).
+
+**Caveat:** Gao, Kalinowski, Chou, Lukin, Barak & Choi (PRX Quantum 5, 010334, 2024) "appear to refute XQUATH, at least in some instances": geometrically local 1D/2D circuits at fixed depth, attacked by gate omission and patching. `𝒞_B` is all-to-all with `Θ(n⁴)` rotations per layer, so it is outside that regime.
+
+#### Work 18 (new, v5.0): Chung, Goldin & Gray (CRYPTO 2024) — "On Central Primitives for Quantum Cryptography with Classical Communication"
+
+Shows that one-way puzzles are equivalent to distributional one-way puzzles (used as KT Theorem 4.3 to amplify the next-bit puzzle), and gives combiners, amplification, and a universal construction.
+
+**Verdict:** Framework reference.
+
+#### Work 19 (new, v5.0): Oszmaniec, Dangniam, Morales & Zimborás (PRX Quantum 3, 020328, 2022) — "Fermion Sampling"; Mathur & Kerenidis (arXiv:2609.40100, 2026) — "Logarithmic-Depth Fermion Sampling"
+
+- **Fermion Sampling:** fermionic linear optics (passive `U(d)` or active `SO(2d)`) acting on products of four-mode magic states. It proves anticoncentration (Paley–Zygmund, without a 2-design) and robust average-case hardness of near-exact computation; multiplicative-approximation hardness remains a conjecture.
+- **Mathur–Kerenidis (September 2026):** log-depth passive FLO with collision-level anticoncentration and average-case `#P`-hardness of estimation to additive error `2^{−O(n log² n)}`.
+
+**Verdict: the closest competitors for the repaired framing.**
+- Fermion Sampling also satisfies KT Definition 5.1(1). Combined with KT it would also yield one-way puzzles from a fermionic family, so "first fermionic instantiation of KT" must **not** be claimed.
+- On *average-case hardness*, `𝒞_B` now has the same kind of result (v5.1): exact (Theorem W2A) and additive `2^{−O(M log M)}` (Corollary W2A-R). Quantitatively those works remain stronger in `n`, because `M = Θ(n⁴L)` rotations make the tolerated error far smaller than Mathur–Kerenidis's `2^{−O(n log² n)}`.
+- `𝒞_B` differs in three ways: it is a non-Gaussian *circuit* family (Majorana monomials of degree 3–4) rather than Gaussian optics plus magic inputs; every instance is **certified** universal with an explicit compiler; and its anticoncentration is exact via the stabilizer twirl, with an efficiently computable untwirled version (Theorem D1′).
+
+The paper must position against both works explicitly.
+
+#### Work 20 (new, v5.0): Aguilar, Cichy, Eisert & Bittel (arXiv:2408.00081, 2024) — "Full Classification of Pauli Lie Algebras"
+
+Classifies all Lie algebras generated by Pauli strings into six Clifford-inequivalent families, with efficiently computable universality criteria; the explicit algorithm is left to future work.
+
+**Verdict:** Pre-empts any claim that deciding full `su(2ⁿ)` for Pauli generators is new. Lemma A and the certificate are special-purpose, explicit and **constructive** (they yield compilations, §7.7). The novelty claim is restricted to constructivity, certified keygen, and the probabilistic lemmas.
+
+#### Work 21 (new, v5.0): PRUs from one-way functions — Metger, Poremba, Sinha & Yuen (FOCS 2024); Ma & Huang (arXiv:2410.10116); Schuster, Haferkamp & Huang (arXiv:2407.07754)
+
+- **Metger–Poremba–Sinha–Yuen:** linear-depth `t`-designs and non-adaptive PRUs (random Clifford × binary phase × permutation).
+- **Ma–Huang:** adaptive and strong PRUs from quantum-secure one-way functions.
+- **Schuster–Haferkamp–Huang:** designs in `log n` depth and PRUs in `poly(log n)` (1D) or `poly(log log n)` (all-to-all) depth.
+
+**Verdict:** These establish PRU existence from one-way functions, which a PRF-keyed Family-B PRU already assumes. The v4.x PRU contribution is therefore downgraded to Conjecture PRU (§7.3).
+
+### 8.3 Non-Overlap Summary Table (revised, v5.0)
+
+| Work | Fermionic circuit family? | Certified per instance? | Proven anticoncentration? | Cryptographic primitive? | Worst-case (average-case) hardness for deployed instance? |
 |---|---|---|---|---|---|
-| Kretschmer-Qian-Tal (2025) | ✗ | ✗ | ✗ (abstract; oracle-relativized) | ✗ | ✗ |
-| Lu et al. (2026) | ✗ | ✗ | ✗ | ✗ | ✗ |
-| Gu et al. (2024) | ✗ | Partial (magic only) | ✗ | ✗ | ✗ |
-| Ananth et al. (2022) | ✗ | ✗ | ✗ | ✗ | ✗ |
-| Ji et al. (2018) | ✗ | ✗ | ✗ | ✗ | ✗ |
-| Khurana & Tomer (2025) | ✗ | ✗ | Partial (framework only, generic circuits) | ✗ | ✗ |
-| Morimae & Yamakawa (2022/24) | ✗ | ✗ | ✗ | ✗ | ✗ |
-| Kretschmer (2021) | ✗ | ✗ | ✗ | ✗ | ✗ |
-| Bansal et al. (2025) | ✗ | ✗ | ✗ | ✗ | ✗ |
-| Larocca / Ragone / Wiersema et al. (2024) | ✓ (partial) | ✓ (VQA only) | ✗ | ✗ | ✓ (symmetry classification, no crypto) |
-| Fefferman, Ghosh, Sinha & Yuen (2025) | ✗ | ✗ | Partial (OWSG from a fresh conjecture, generic circuits) | ✗ | ✗ |
-| Hiroka, Hsieh & Morimae (2025) | ✗ | ✗ | Partial (abstract equivalence theorem, no circuit family) | ✗ | ✗ |
-| Shafin & Tomal (2024) | ✗ | ✗ | ✗ | ✗ | ✗ |
-| **Proposed paper** | **✓** | **✓** | **✓ (one-way puzzle, concrete circuit family)** | **✓** | **✓ (proved for both families, with correct family-role assignment)** |
+| Khurana–Tomer (2025) | ✗ (generic framework) | ✗ | n/a (hypothesis) | ✓ OWPuzz, commitments (framework) | n/a |
+| Morimae–Shirakawa–Yamakawa (2025) | ✗ (generic) | ✗ | n/a | ✓ IV-PoQ ⇔ classically-secure OWPuzz | n/a |
+| Aaronson–Gunn (2019) | ✗ (RCS) | ✗ | ✗ | XHOG hardness (from XQUATH) | ✗ |
+| Fermion Sampling (2022) | ✓ (FLO + magic inputs) | ✗ | ✓ | ✗ (advantage only) | ✓ (family level; average-case near-exact) |
+| Mathur–Kerenidis (2026) | ✓ (passive FLO, log depth) | ✗ | ✓ | ✗ | ✓ (average-case, additive `2^{−O(n log² n)}`) |
+| Aguilar–Cichy–Eisert–Bittel (2024) | ✗ (Pauli Lie algebras) | classification, non-constructive | n/a | ✗ | n/a |
+| PRU constructions (MPSY / Ma–Huang / SHH) | ✗ | ✗ | n/a | ✓ PRUs from OWFs | n/a |
+| Kretschmer–Qian–Tal (2025) | ✗ | ✗ | ✗ | ✓ QC-OWF (oracle world) | ✗ |
+| Lu et al. (2026) | ✗ | ✗ | ✗ | ✓ PQC from stabilizer decoding | ✗ |
+| Larocca / Ragone / Wiersema (2024) | partial (DLA theory) | ✗ | ✗ | ✗ | ✗ |
+| **Proposed paper (v5.1)** | **✓ (SYK-type Majorana circuits)** | **✓ (constructive certificate)** | **✓ (exact, stabilizer twirl) + computable untwirled** | **✓ C1 (classical, ⇐ XQUATH), C2 (quantum, ⇐ AH)** | **✓ (Proposition U; average-case exact / `2^{−O(M log M)}`, Theorem W2A)** |
 
-### 8.4 Final Novelty Verdict
+### 8.4 Final Novelty Verdict (revised, v5.0)
 
-> **The proposed paper occupies a unique and unoccupied position in the literature.** No existing work combines: (1) the fermion-to-qubit encoding gauge framework, (2) gauge-invariant quantum resources (`dim(𝔤)`, `M₂`) as cryptographic hardness witnesses, (3) construction of a one-way puzzle and PRUs from these resources, (4) the dual hardness argument (gauge floor + the Khurana-Tomer `P^#P`-hardness/anticoncentration route), (5) gauge-robustness as a formally defined new security property, (6) an exact symmetry classification of which circuit families can support which half of the dual hardness argument, and (7) DLA-certified key generation — a polynomial-time per-instance proof that the deployed circuit reaches the full `su(2ⁿ)`, replacing the usual generic/assumed expressivity precondition with a machine-checked one.
+> **Defensible novelty.**
+> (1) A certified, physically motivated (SYK-type) circuit family for sampling-based cryptography. Each deployed key carries a constructive proof of universality and hence worst-case `#P`-hardness.
+> (2) Exact anticoncentration via the stabilizer twirl, together with the collision identity for uniform-phase Pauli-rotation ensembles. The identity is a reusable, efficiently computable diagnostic.
+> (3) A classically-secure one-way puzzle (IV-PoQ) with **proved** correctness, and a reduction to XQUATH adapted to independent circuits.
+> (4) The exact symmetry classification of Hubbard and Majorana families, including the exact `n=8` Hubbard DLA from a new charge-sector algorithm.
+> (5) Average-case hardness of exact and near-exact computation for every cost-certified instance (Theorem W2A, Corollary W2A-R). The reduction follows Movassagh and Kondo–Mori–Movassagh. What is specific is the embedding of worst-case instances through the compiler, under stabilizer and mask randomization. This removes the qualitative hardness gap to Fermion Sampling.
+>
+> **Not novel, and must not be claimed:** the KT/MSY frameworks themselves; deciding full `su(2ⁿ)` for Pauli generators (Aguilar et al.); "first fermionic quantum-advantage family" (Fermion Sampling); PRU existence (Ma–Huang et al.); "gauge-robustness" as a security property (automatic, Proposition R); the Cayley-path / Berlekamp–Welch / extrapolation method itself (Movassagh; BFNV; Kondo–Mori–Movassagh; random-angle paths in Krovi).
 
-The paper fits within the one-way-puzzle framework of Khurana & Tomer (2025) as the **first concrete fermionic-VQA instantiation** of their `P^#P`-hardness-of-quantum-advantage template, connects the VQA/DLA literature (Larocca, Ragone, Wiersema) to quantum cryptography for the first time, and is the first to show — rather than assume — which physically motivated ansatz reaches the full unitary group required for the strongest form of this hardness. Kretschmer-Qian-Tal's QC-OWF remains cited as related work for a strictly stronger primitive whose reduction technique does not (without further work) apply here.
-
-The idea is **highly novel**, and the symmetry-resolved version presented here is more precise, and arguably more interesting, than the undifferentiated version it corrects.
-
----
-
-## 9. Why This Is Highly Novel
-
-Novelty operates at six levels (the fifth added in the symmetry-resolved revision, the sixth in the certified-keygen revision):
-
-### Level 1: Conceptual — A New Principle for Quantum Cryptography
-
-The proposed paper introduces **representation independence of quantum hardness** as a cryptographic design principle. Every existing quantum cryptographic primitive is defined relative to a fixed representation of the quantum system. No existing paper asks whether the hardness would change if the adversary exploited representation freedom. This paper formalizes the question and answers it: hardness can be grounded in invariants that are immune to such freedom. This is a new organizing principle.
-
-### Level 2: Mathematical — New Technical Machinery in Cryptography
-
-Three mathematical objects used in the proposed paper have never appeared in the cryptographic literature:
-
-- **Dynamical Lie algebra dimension** `dim(𝔤)` — never used as a cryptographic hardness witness
-- **Stabilizer Rényi entropy** `M₂` — used in pseudomagic states (Gu et al. 2024) but never in the context of encoding gauge or gauge-robust security proofs
-- **Gauge floor theorem** — Proposition 1 of the encoding gauge paper, never applied to cryptographic security reductions
-
-### Level 3: Structural — A Bridge Between Two Disconnected Fields
-
-The proposed paper is the first to systematically connect:
-- **Quantum resource theory** (magic, DLA, simulability resources) → **Quantum cryptography**
-- **VQA encoding theory** (fermion-to-qubit mappings, encoding orbits) → **Cryptographic hardness assumptions**
-- **Clifford group symmetry** (encoding gauge) → **Representation-independent security**
-
-These communities — quantum information/VQA and quantum cryptography — have not cross-pollinated at the level of technical results. This paper creates that connection.
-
-### Level 4: Security Property — Gauge-Robustness is New
-
-The gauge-robustness security property (Definition in §7.3) does not exist in any prior PRU, PRS, OWF, or commitment scheme. It is a property specific to systems with natural representation freedom — i.e., fermionic quantum systems — and arises naturally from the encoding gauge framework.
-
-### Level 5: Symmetry Classification as a Cryptographic Design Tool (new)
-
-The proposed paper is the first to show that the *symmetry classification of dynamical Lie algebras* — an established question in the VQA expressivity literature (Wiersema et al. 2024; Ragone et al. 2024), studied there purely for trainability — is exactly the tool needed to determine which circuit families can support quantum-adversary (not just classical-adversary) cryptographic hardness. This reframes a physics classification question as a cryptographic design constraint, and the exact numerical results here (charge conservation confines Fermi-Hubbard HVA; mixed Majorana degree is required, and sufficient, for the random-Hamiltonian family) are the first instance of this reframing being carried out concretely.
-
-### Level 6: Machine-Checked Expressivity as a Key-Generation Discipline (new)
-
-The paper introduces *DLA-certified key generation* (Contribution 7, §7.7): a polynomial-time, sound per-instance certificate (built on the proved Lemma A, §7.4.2) that key generation runs to guarantee — with a genuine mathematical proof carried by every accepted key — that the deployed circuit reaches the full `su(2ⁿ)`. To the authors' knowledge, no prior quantum-cryptographic construction *machine-checks* its Lie-algebraic expressivity precondition at keygen; the standard practice is to assume it generically or spot-verify it at a few sizes. Elevating an expressivity precondition from an assumption to a per-instance certified property is a transferable methodological principle for any DLA-based primitive, and is made necessary here by a genuine phenomenon (a flavor-independent fullness theorem is provably impossible, §7.4.2), not merely offered as an add-on.
+The idea remains novel in its combination and certification angle, but it is **incremental relative to the KT/MSY frameworks** — an instantiation with new tools, not a new paradigm.
 
 ---
 
-## 10. Why This Is Highly Impactful
+## 9. What Is Novel (revised, v5.0)
 
-### Impact on Quantum Cryptography
+Versions 3.0–4.4 claimed novelty at six "levels", including a "new security property" (gauge-robustness) and "representation independence as a cryptographic design principle". Both were artifacts of the errors corrected in v5.0 (Proposition R), and those levels are withdrawn. The defensible novelty is narrower and concrete:
 
-**Diversification of hardness assumptions:** The quantum cryptographic community currently relies on a small set of assumptions (classical OWFs → PRSs; quantum one-wayness; stabilizer decoding). Gauge-robust hardness from VQA invariants is a structurally different and physically motivated addition to this set.
+1. **Constructive certification as a cryptographic discipline.** Certified key generation, with a certificate that is also an exact compiler with bounded compile costs (Proposition U; cost bound added in v5.5), gives every deployed key a proof of universality and worst-case `#P`-hardness. Pauli Lie-algebra classification (Aguilar et al.) decides universality; it does not compile and is not used at keygen.
+2. **Exact anticoncentration by stabilizer twirling, and the collision identity.** Proposition AC removes the anticoncentration hypothesis from KT Definition 5.1 for this family. Theorem D1′ turns anticoncentration of uniform-phase Pauli-rotation ensembles into an efficiently computable Lagrangian-intersection statistic. This is a tool of independent interest (QAOA-type circuits with random angles, Pauli-rotation designs).
+3. **A classically-secure one-way puzzle with proved correctness** (Theorem C1). Correctness of XEB/XHOG-style proofs of quantumness usually rests on Porter–Thomas heuristics; here it is a theorem.
+4. **Symmetry classification with exact data** — the Hubbard charge-sector bound and exact DLA values through `n=8`, single-degree parity confinement, and mixed-degree fullness — framed as a design constraint for sampling-based cryptography.
+5. **Average-case hardness for every cost-certified instance** (Theorem W2A, Corollary W2A-R; v5.1, revised v5.5). The method is Movassagh's and Kondo–Mori–Movassagh's; random-angle paths also appear in Krovi. New here: worst-case instances are embedded into every instance accepted by the cost-bounded certificate, through the compiler, under stabilizer and mask randomization.
 
-**Physical grounding of hardness assumptions:** The Fermi-Hubbard model and random Majorana ("SYK-type") Hamiltonians are circuits used in computational chemistry, materials simulation, and quantum-chaos/holography research respectively. Grounding a cryptographic hardness assumption in a physically relevant computational problem gives it scientific depth beyond pure mathematical abstraction. The hardness assumption is connected to real scientific problems.
+## 10. Why This Is Impactful (revised, v5.0)
 
-**A template for symmetry-aware hardness design:** The finding that an ansatz's conserved charges can silently cap its usable DLA — even though the DLA remains gauge-invariant — is a cautionary and constructive template applicable beyond this paper's two families: any future quantum-cryptographic construction built on a physically motivated ansatz should check for this before assuming the full unitary group is reachable.
+- **For quantum cryptography:** a concrete, certified, physically motivated instantiation of the quantum-advantage-to-cryptography paradigm, with every assumption named and of standard form. It contributes to the effort to identify trustworthy instantiations of MicroCrypt primitives.
+- **For quantum advantage:** proved correctness of a cross-entropy proof of quantumness (via twirling), and a classical algorithm for exact second-moment anticoncentration of Pauli-rotation ensembles. Both are directly usable in benchmarking.
+- **For VQA/DLA theory:** a worked example of symmetry classification deciding a downstream property (universality, hence hardness), plus algorithms for grouped-generator DLAs.
+- **For the authors' program:** the encoding-gauge results feed in honestly — as encoding-invariant certification and correct multi-encoding verification — rather than as an overstated security property.
 
-**New security property:** Gauge-robustness may become relevant as quantum hardware matures and adversaries explore representation freedom in attacking quantum cryptographic protocols.
+## 11. Status of Results and Verification (revised, v5.0)
 
-### Impact on Quantum Computing Theory
+### 11.1 Mathematical Status
 
-**Reframes quantum advantage:** The encoding gauge paper reframes what quantum advantage means for fermionic problems — genuine advantage requires large invariant resources. The proposed paper shows that this is not just a theoretical curiosity: it has cryptographic implications, *and* that the size of those invariant resources relative to their theoretical maximum is itself controlled by symmetry, a question with its own cryptographic consequences.
+**Proved (in this document and the code):**
 
-**Motivates resource theory of magic:** By connecting `M₂` to a cryptographic hardness assumption, the paper provides new operational motivation for understanding, computing, and lower-bounding non-stabilizerness in physically relevant circuits. This will drive new work in the quantum resource theory community.
-
-**Connects to quantum advantage experiments:** Random circuit sampling (Google 2019, IBM experiments) demonstrates circuits that cannot be classically simulated. The proposed paper provides a cryptographic interpretation of this demonstration: such circuits are candidates for secure quantum cryptographic primitives, *provided their DLA is checked, not assumed, to reach the necessary size* — this connection gives the quantum advantage literature a new application, with a caution baked in from the outset.
-
-### Impact on the Authors' Research Program
-
-1. Elevates the encoding gauge paper from a VQA-physics paper to a foundational contribution with cryptographic implications
-2. Creates a multi-paper research program: encoding gauge theory → quantum cryptography → symmetry-resolved circuit design → quantum advantage
-3. Establishes the authors as the originators of gauge-robust quantum cryptography, and of the symmetry-resolved refinement that makes it precise
-4. Provides a rigorous formal foundation that prior token obfuscation work (arXiv:2411.01252) lacked
-5. Opens collaborations with the quantum cryptography community (QIP, TCC, CRYPTO) and, via the symmetry-classification connection, with the VQA-expressivity community (Wiersema, Ragone, Larocca, Cerezo)
-
----
-
-## 11. Feasibility Assessment
-
-### 11.1 Mathematical Feasibility
-
-**Existing foundation (from encoding gauge paper):**
-
-| Required mathematical ingredient | Status |
+| Result | Where |
 |---|---|
-| Proof that `dim(𝔤)` is Clifford-invariant | ✅ Proved (Lemma 1(i)) |
-| Proof that `M₂` is Clifford-invariant | ✅ Proved (Lemma 1(ii)) |
-| Gauge floor theorem (lower bound on classical simulation cost) | ✅ Proved (Proposition 1) |
-| Identification of invariant resources as classical hardness witnesses | ✅ Established |
-| Numerical confirmation of all claims | ✅ Done |
+| Symmetry classification (charge-sector bound; parity confinement; mixed-degree fullness via Lemma A + certificate; genericity lemmas) | §7.4 |
+| Exact Hubbard DLA `24/343/4658` (`n = 4/6/8`) | §7.4.1, §7.6 |
+| Proposition R (re-encoding robustness is automatic) | §7.1 |
+| Proposition AC (exact anticoncentration of `𝒞_B`) | §7.2 |
+| Proposition U (cost-bounded certified universality ⇒ worst-case `#P`-hardness; cost bound added in v5.5) | §7.7 |
+| Theorem C1(i) (XHOG correctness) and C1(ii) (reduction to XQUATH) | §7.2 |
+| Theorem C2 (KT instantiation; conditional on AH + complexity hypothesis) | §7.2 |
+| Theorem W2A (average-case `#P`-hardness of exact computation) and Corollary W2A-R (additive error `2^{−O(M log M)}`; real-number model, bit model sketched), v5.1, revised v5.5 | §7.2 |
+| Remark XQ (at the `2^{−3n}` scale XQUATH(𝒞_B) concerns single Pauli expectations; it is false at `L = 0`), v5.5 | §7.2 |
+| Proposition FS (fixed low-degree Fourier support), v5.2; Corollary FS-R and Remark MP, v5.5 | §7.2 |
+| Theorem D1′ (collision identity); Lemma P; corrected D1/D2/D3 | §7.3 |
 
-**Work completed in this version (previously listed as remaining):**
+**Open items:**
 
-| Required ingredient | Status | Notes |
-|---|---|---|
-| Formal gauge-robust hardness definition, family-qualified | ✅ Done (§7.1) | Split into classical (either family) and quantum (Family B only) conditions |
-| Charge-conservation proof for Fermi-Hubbard HVA | ✅ Done (§7.4.1) | Proved and numerically verified (`10^{-9}` precision) |
-| Symmetry bound for Fermi-Hubbard DLA | ✅ Done (§7.4.1) | Closed form `C(2L,L)²−1`; exact data shows bound is not tight |
-| Correct (grouped-generator) DLA computation for Fermi-Hubbard | ✅ Done (§7.4.1, §7.6) | New sparse algorithm; exact at `n=4,6`, lower bound at `n=8` |
-| Fermion-parity confinement proof for single-degree random Majorana family | ✅ Done (§7.4.2) | Proved; exact match to `2(2ⁿ⁻¹)²−2` at `n=6, k=4` |
-| Mixed-degree full-`su(2ⁿ)` construction and verification | ✅ Done (§7.4.2) | Exact at `n=5,6,7,8`; not proved for general `n` (open) |
-| Gauge invariance re-verification for corrected generators | ✅ Done (§7.4.3) | Dense conjugation for Family A; symbolic for Family B |
-
-**Remaining mathematical work (revised, v4.0 — three previously separate items unified into one):**
-
-Version 3.0 listed the quantum-adversary 2-design inversion lower bound, the PRU depth analysis, and the worst-case-to-average-case reduction as three independent open problems. Adopting the Khurana-Tomer framework (§4.2) merges all three into a single technical question, since their reduction already contains a worst-case-to-average-case step and directly implies both the one-way-puzzle's quantum-adversary security and (via the same `dim(𝔤)=su(2ⁿ)` precondition) the PRU's 2-design property:
-
-| Required ingredient | Status | Difficulty |
-|---|---|---|
-| One-way-puzzle security game and classical-adversary reduction proof (formal write-up, Khurana-Tomer / one-way-puzzle formulation) | ✅ Done (§7.2) | Complete, explicit reduction proof for either family, under the stated average-case assumption — done in v4.1 |
-| **Formerly-unified item, now split (v4.3):** (a) *qualitative* 2-design/anticoncentration for Family B: exact reduction to the Pauli-mixing Markov chain (Theorem D1), unconditional design convergence for every certified key (Theorem D2, Itô–Kawada), exact chain gaps measured (`0.47`, `0.99` per layer at `n=5,6`; `0` exactly at the confined sizes — an independent cross-check), collision probability measured Haar-grade at depth 1–2, discretization exactness proved (Lemma D3) | ✅ (a) Done (§7.3) | — |
-| (b) *quantitative uniform-in-`n` polynomial depth bound* for the above | ✅ Theorem D4′ (§7.3, v4.4) — proved modulo two flagged write-up residuals | Lemma P (product-of-projections, `gap ≥ γ_avg/8m`) proved completely; anchored to Haah–Liu–Tan's published `Ω(1/t)` gap for the uniform-Pauli-rotation walk; Lemma C (comparison with detours) at near-complete level, its detourability hypothesis now a poly-time per-instance check (`certify_mixing_preconditions`, full rank at `n=8` for all generators/seeds). Residuals: Lemma C congestion audit; off-diagonal-sector write-up duplication — unfinished write-ups of identified arguments, not open problems |
-| Mixed-degree reaches full `su(2ⁿ)` | ✅ **Fully closed (v4.3)** — per-instance: certified (Lemma A + certificate); generically: now a *theorem* (first-single + spreading lemmas both proved, `1−e^{−Ω(n)}` acceptance for all `n≥5`). Only a curiosity-grade structural characterization of the bad-assignment set remains | — |
-| Exact asymptotic growth rate of Fermi-Hubbard `dim(𝔤)` | 🟡 Substantially strengthened (v4.3) | Exact `n=8` value now computed (`4658`, via the new charge-sector method, §7.4.1): ratio to the proved exponential bound rises `0.686 → 0.860 → 0.951`, i.e. empirically `(1−o(1))×` an exponential bound; closed-form asymptotics still open but no longer load-bearing evidence-wise |
-| Separation from LWE (structural argument) | ✅ Formalized (§7.5, v4.3) | Precise no-symmetry-respecting-reduction proposition (representation-theoretic, Landazuri-Seitz-based); unconditional separation not claimed (would separate complexity classes) |
-| Oracle separations | 🟡 Constructions specified (§7.5, v4.3) | Both oracles concretely defined; adaptive-query verification arguments remain — the appropriate scoped workload for the cryptographer collaborator, per the field's standard for first papers |
-
-**Assessment (v4.4):** every load-bearing claim in the program is now proved, certified per instance, or measured exactly — including the quantitative depth bound (Theorem D4′), which resolved the former Conjecture D4 via three components: a completely-proved elementary product-of-projections lemma, a published anchor theorem (Haah–Liu–Tan), and a near-complete comparison lemma whose one hypothesis (detourability) became another poly-time per-instance certificate check. **The program has no formally open problems left** — the residual work is write-up completion (Lemma C's congestion audit; the off-diagonal-sector duplication), external verification, and the §7.5 oracle verification arguments: all identified arguments awaiting careful prose, not questions awaiting answers.
-
-### 11.2 Computational Feasibility
-
-The numerical infrastructure from the encoding gauge paper is directly reusable, and this document adds a new component:
-
-- **Sparse Lie-closure algorithm (single-Pauli)** — scales to n=24+ qubits; used for Family B's DLA (exact at `n≤8`)
-- **Sparse Lie-closure algorithm (grouped generators, §7.6)** — needed for, and specific to, Family A; exact at `n≤6` directly
-- **Charge-sector-decomposed exact closure (new, v4.3; §7.4.1)** — exploits the proved conservation law to compute Family A's DLA blockwise: `>100×` faster at `n=6` (0.4 s vs ~50 s) and delivering the exact `n=8` value (`4658`) in 175 s, where the direct sparse closure was previously time-capped at a lower bound
-- **Stabilizer Rényi entropy computation** — validated; uses an `O(2ⁿ)`-per-Pauli statevector method (rather than `O(4ⁿ)` dense-matrix trace)
-- **Exact Pauli-mixing chain diagnostics (new, v4.3; §7.3)** — explicit construction and diagonalization of the one-layer second-moment Markov chain (`n ≤ 6`), plus direct collision-probability estimation
-- **Statevector simulation** — for ground truth validation up to n~20 qubits (Family B; Family A limited by the closure cost, now `n=8` exact)
-
-New computations completed in this version (v4.3 additions marked):
-- **Exact Fermi-Hubbard `dim(𝔤)`** at `n=4` (`24`), `n=6` (`343`), and — **new, v4.3** — `n=8` (`4658`, exact; ratio to the proved bound now `0.951` and rising)
-- **Exact random-Majorana `dim(𝔤)`** for single degree (`k=3`: `2080`; `k=4`: `2046`, matching the parity-subalgebra formula exactly) and mixed degree (`n=5,6,7,8`: exact full `su(2ⁿ)` at every size)
-- **Gauge-invariance re-verification** for the corrected grouped Fermi-Hubbard generators (dense conjugation, 4 encodings, `n=4`); **new, v4.3:** `dim(𝔤)` additionally verified invariant under a random *non-Clifford* unitary (§7.1), while `M₂` changed — confirming both halves of the extension proposition
-- **`M₂` scaling for mixed-degree Family B (new, v4.3):** `n=7`: `5.04 ± 0.02`; `n=8`: `6.00 ± 0.02` — matching the Haar-typical value `log₂((2ⁿ+3)/4)` (5.03, 6.02) to within `0.03` at both sizes, as at `n=5,6`; Family B's output magic is Haar-grade at depth 1
-- **Chain spectral gaps and collision probabilities (new, v4.3):** §7.3 tables — the quantitative design/anticoncentration diagnostics
-
-New computations still valuable for the eventual paper (none load-bearing):
-- **Extend Fermi-Hubbard exact `dim(𝔤)` to `n=10`** with the sector method (sector vector length `C(10,5)² = 63,504` — borderline; a Kaggle-scale run)
-- **Chain gap at `n=7,8`** (state spaces 16k/65k — sparse eigensolver needed) to extend the D4 evidence curve
-- **Security parameter table at cryptographic scale** — remains a formula-based extrapolation; recompute once D4 fixes the depth constants
-
-### 11.3 Resource Requirements
-
-| Resource | Requirement | Current availability |
-|---|---|---|
-| Quantum computing expertise | High | ✅ Both authors |
-| Quantum cryptography expertise (formal proofs) | High | ⚠️ Partial — collaborator needed |
-| Formal provable security methodology | High | ⚠️ Collaborator for verification of proofs done in-house (classical reduction §7.2, Theorems D1–D2), and for the oracle-separation verification arguments (§7.5) |
-| Quantum information theory (designs, lower bounds) | Medium (was Medium-High) | ⚠️ Collaborator for the two D4′ write-up residuals (Lemma C congestion audit; off-diagonal sector duplication) and verification — the theorems, lemma proofs, anchor citation, and per-instance check are in place (§7.3) |
-| Lie algebra / geometric control theory | Low (was Medium) | ✅ The mixed-degree genericity question is now a proved theorem (§7.4.2); only the curiosity-grade bad-set characterization remains |
-| Classical simulation (up to ~25 qubits for Family B; `n=8` exact for Family A via the sector method) | Medium | ✅ Available |
-| Time | 10–14 months | ✅ Feasible |
-
-### 11.4 Updated Risk Assessment
-
-| Risk | Likelihood | Severity | Mitigation |
+| # | Item | Nature | Difficulty |
 |---|---|---|---|
-| One-way-puzzle classical-adversary reduction has an unnoticed flaw | Low (was Medium — full proof now written, §7.2) | Medium | External verification by the cryptographer collaborator; the reduction is short and standard-shaped |
-| A flaw is found in Theorem D4′'s Lemma C during the congestion audit or external verification | Low-Medium | Low-Medium | Lemma P and the Haah–Liu–Tan anchor are independent of Lemma C; qualitative convergence (Theorem D2) and Haar-grade measured anticoncentration at all tested sizes stand unconditionally; fall back to the Hiroka-Hsieh-Morimae distribution-learning route (§8.2 Work 15) as an independent second path |
-| Mixed-degree full-`su(2ⁿ)` fails for a *deployed* key | **Eliminated (v4.2)** | — | Certified key generation (§7.4.2): every accepted key carries an unconditional proof of full DLA (Lemma A + passed certificate); bad flavor draws are detected and resampled at keygen, never deployed |
-| Certified keygen resamples excessively at some larger `n` (efficiency, not security) | Low | Low | First-single lemma proved (`e^{−Ω(n)}` failure); empirics 12/12 immediate acceptance; even repeated resampling costs only poly-time per attempt |
-| Fermi-Hubbard `dim(𝔤)` growth rate turns out to be sub-exponential beyond `n=8` (only an upper bound, not the asymptotic rate, is proved) | Low | Medium | Classical-hardness claim would need `dim(𝔤)` super-polynomial, not necessarily matching the proved bound's rate; would need re-verification at larger `n` with a faster algorithm |
-| No cryptographer co-author can be recruited | Medium | High | Pivot to framework paper (Contributions 1 + 4 + 6 + structural argument only) |
-| Competing paper appears before submission | Low | High | Move quickly; the specific connection, and especially the symmetry classification, is non-obvious |
-| Reviewers unfamiliar with VQA/encoding gauge/DLA symmetry classification | Medium | Low | Include self-contained background; submit to QIP first |
-
-**Overall feasibility verdict: HIGH**, with the qualification that the anticoncentration/`P^#P`-hardness verification for Family B (now a single unified item, §11.1) is the one technically highest-risk component remaining. It has a clear mathematical path to resolution (Khurana-Tomer's own proof for their ensembles is the template) and two independent literature-backed fallback routes (Fefferman-Ghosh-Sinha-Yuen's OWSG route; Hiroka-Hsieh-Morimae's distribution-learning route) if it does not go through. The risk of complete failure is low; the risk of partial results is medium, but partial results here (classical hardness for either family + gauge-robustness + two symmetry-classified explicit families + structural separation + a new Lie-closure algorithm) are independently publishable, and arguably a stronger fallback position than the earlier (undifferentiated) version's fallback, since the symmetry classification is itself a complete, exact, citable result even absent the full cryptographic construction.
-
----
-
-## 12. Proposed Paper Structure
-
-### Section 1: Introduction
-
-- The quantum cryptography landscape and the assumption diversity problem
-- What "representation freedom" means in quantum systems and why it matters for cryptography
-- The encoding gauge and its cryptographic implications
-- **New:** why gauge invariance alone does not determine which ansatz can support the strongest form of this hardness — a preview of the symmetry classification
-- Overview of the dual, family-qualified hardness argument (gauge floor + 2-design)
-- Summary of contributions (7 contributions, including DLA-certified key generation)
-- Organization
-
-### Section 2: Preliminaries
-
-**2.1 Fermion-to-Qubit Encodings and the Clifford Group**
-- Standard encoding family: JW, BK, ternary tree
-- Clifford equivalence and the encoding gauge
-- The Clifford group `Cₙ / U(1) ≅ Sp(2n, F₂)`
-
-**2.2 Gauge-Invariant Quantum Resources**
-- DLA dimension `dim(𝔤)`: definition, computation, gauge-invariance (Lemma 1(i))
-- Non-stabilizerness `M₂`: definition, computation, gauge-invariance (Lemma 1(ii))
-- Gauge floor theorem (Proposition 1) — stated with full proof
-
-**2.3 Approximate Unitary Designs**
-- Definitions: ε-approximate unitary t-design
-- Key result: circuits with `dim(𝔤) = su(2ⁿ)` and polynomial depth form 2-designs
-- Reference results from Brandão-Harrow-Horodecki (2016)
-
-**2.4 Quantum Cryptographic Preliminaries**
-- One-way puzzles: definition from Khurana & Tomer (2024/2025); the `P^#P`-hardness/quantum-advantage reduction template
-- Quantum-computable OWFs (Kretschmer-Qian-Tal 2025): defined for comparison as a strictly stronger, oracle-relativized related primitive, not the paper's target
-- Pseudorandom unitaries: definition, security game
-- Security notions: indistinguishability, one-wayness, gauge-robustness
-
-### Section 3: Gauge-Robust Quantum Hardness
-
-- Formal definition of gauge-robust quantum hardness (dual: classical + quantum, family-qualified)
-- Average-case hardness assumption (explicitly stated)
-- The gauge attack and its impossibility (Lemma 1 application)
-- **New:** the distinction between gauge symmetry (encoding freedom) and physical symmetry (conserved charges), and why only the latter bounds `dim(𝔤)`'s magnitude
-- Scope: standard encoding family; non-Clifford encodings as open problem
-
-### Section 4: Symmetry Classification of Explicit Circuit Families (expanded from "Explicit Circuit Families")
-
-- Family A: Fermi-Hubbard HVA
-  - Hamiltonian definition, grouped-generator circuit structure, depth
-  - Charge-conservation proposition and proof
-  - Symmetry bound (closed form) and exact DLA data (`n=4,6,8`)
-  - M₂ characterization (numerical, random θ sampling)
-  - Consequence: classical-hardness candidate only
-- Family B: Random Majorana (SYK-type) Hamiltonians
-  - Definition, single-degree parity-confinement proposition and proof
-  - Mixed-degree construction; Lemma A (deterministic full-`su(2ⁿ)` criterion), impossibility of a flavor-independent theorem, and exact full-`su(2ⁿ)` verification (`n=5,6,7,8`)
-  - DLA-certified key generation: the per-instance certificate and keygen-efficiency lemmas
-  - M₂ characterization
-  - Consequence: supports both classical and quantum hardness; the family for Contribution 3
-- A new sparse Lie-closure algorithm for grouped generators (methodological contribution)
-- DLA-certified key generation as a reusable construction pattern (methodological contribution)
-
-### Section 5: Gauge-Robust One-Way Puzzles
-
-- Construction of `fₙ` (classical input, quantum evaluation, classical output) and its recasting as `(Samp, Vrfy)`
-- One-way-puzzle security game (formal, "any valid key" formulation)
-- Classical adversary security theorem + proof (gauge floor; either family)
-- Quantum adversary security theorem + proof (Khurana-Tomer `P^#P`-hardness/anticoncentration route; Family B only, contingent on the open verification of §11.1)
-- Gauge-robustness: formal statement and proof
-- Security parameters, family-qualified
-- Discussion: relationship to Kretschmer-Qian-Tal's (stronger, oracle-relativized) QC-OWF definition
-
-### Section 6: Pseudorandom Unitaries with Gauge-Robustness
-
-- PRU construction (PRF-keyed Family B circuit)
-- Polynomial-depth 2-design lemma + proof, specific to Family B's (non-geometrically-local) gate structure
-- Standard PRU security theorem + proof
-- Gauge-robustness security property: definition and proof
-- Comparison with existing PRU constructions
-
-### Section 7: Separation from Existing Assumptions
-
-- Structural argument: symplectic group vs. lattice geometry
-- Oracle separation sketch: LWE-easy / gauge-robust-hard world
-- Separation from stabilizer decoding (Lu et al. 2026 analogy)
-- What separation evidence implies for the cryptographic landscape
-
-### Section 8: Discussion
-
-- Scope and limitations, explicitly including the open problem of proving (not just verifying at 4 sizes) the mixed-degree full-algebra result
-- NISQ vs. fault-tolerant: security parameters and required qubit counts
-- Non-Clifford encodings: extension as open problem
-- Connection to quantum advantage experiments and to the SYK/holography literature
-- Implications for the encoding gauge paper's advantage criterion
-- Future work: worst-case to average-case reduction; extension to non-standard encodings; faster grouped-generator Lie closure; proof of the mixed-degree genericity result
-
-### Section 9: Conclusion
-
-### Appendix A: Proofs of Lemmas and Propositions
-
-### Appendix B: Numerical Validation Details (including the new grouped-generator closure algorithm and its validation against dense closure)
-
-### Appendix C: Background on Encoding Gauge Theory (Self-Contained)
-
-### Appendix D: Background on Approximate Unitary Designs
-
----
-
-## 13. Target Journals (Q1)
-
-### Primary Target: QIP (Quantum Information Processing Conference) or TCC (Theory of Cryptography Conference)
-
-**QIP** — the top venue for quantum information and quantum cryptography:
-- The paper's core audience (quantum information theorists, quantum cryptographers) reads QIP
-- Recent QIP accepted papers include PRU constructions, PRS, and quantum-native hardness
-- Acceptance rate: ~20% oral, ~25% poster
-- Why best fit: the dual hardness argument and 2-design result are exactly the kind of technical quantum information contribution QIP values
-
-**TCC Quantum Track:**
-- For cryptography-emphasis submission; the security games and formal reductions would be the lead contribution
-- Acceptance rate: ~25%
-
-### Secondary Targets (Journal Versions)
-
-**PRX Quantum** (American Physical Society):
-- Impact factor: ~12 (Q1)
-- Best fit if emphasizing physical motivation (Fermi-Hubbard family, connection to chemistry, and the SYK/holography connection for Family B)
-- Familiar territory — encoding gauge paper references are heavily from this journal
-
-**Quantum** (open-access, community-operated):
-- Impact factor: ~6 (Q1 for quantum computing)
-- Strong track record for quantum resource theory and quantum cryptography papers
-- Rigorous peer review; maximizes visibility
-- Acceptance rate: ~35%
-
-**npj Quantum Information**:
-- Impact factor: ~7 (Q1)
-- Appropriate if the physical grounding of the hardness assumption is emphasized; also a natural home given Wiersema et al.'s DLA-symmetry-classification paper appeared there
-
-### Recommended Strategy
-
-Submit to **QIP** first (conference, for rapid feedback). If not accepted, submit the extended journal version to **PRX Quantum**. If the formal security proofs are the strongest contribution, redirect to **TCC** or **IEEE Transactions on Information Theory**. Given the exact, citable symmetry-classification result now available independent of the full cryptographic construction, a fallback submission of that piece alone (with Contributions 4 and 6) to **npj Quantum Information** or **Quantum** is also viable if the cryptographic proofs take longer than expected.
-
----
-
-## 14. Connection to Researcher's Prior Work
-
-### Direct Connection: The Encoding Gauge Paper
-
-This is the mathematical foundation of the entire proposed paper. Every security argument uses Lemma 1 and Proposition 1 from this paper. The explicit circuit families are the HVA circuits studied there. The numerical infrastructure is shared and, in this version, extended (the grouped-generator Lie closure, §7.6, is a direct generalization of that paper's sparse single-Pauli closure). The proposed paper is correctly described as "the quantum cryptographic sequel to the encoding gauge paper."
-
-### Thematic Connection: Quantum Token Obfuscation (arXiv:2411.01252)
-
-The token obfuscation paper establishes prior engagement with quantum cryptography. However, it relies on heuristic security (entropy quality scores, adversarial simulation) without formal reductions. The proposed paper is the formal, rigorous version of what the token obfuscation paper was reaching toward. The trajectory is: heuristic PQC (2024) → gauge invariance theory (encoding gauge paper) → formal, symmetry-resolved gauge-robust quantum cryptography (proposed paper).
-
-### Thematic Connections: VQA Papers (arXiv:2501.15630, arXiv:2410.16344)
-
-Both demonstrate VQA design and circuit analysis capabilities directly relevant to Contribution 4 (explicit circuit families). The HVA analysis requires exactly the VQA expertise demonstrated in these papers.
-
-### Research Trajectory
-
-The proposed paper represents a well-motivated escalation: from circuit design → resource theory → formal cryptography → symmetry-resolved cryptography. Each step builds directly on the previous. This is a coherent and credible research program.
-
----
-
-## 15. Recommended Collaborations
-
-### Essential: A Quantum Cryptographer
-
-The highest-priority collaboration. The formal security reductions, quantum adversary lower bounds, and oracle separation arguments require expertise in:
-- One-way puzzle / MicroCrypt security proofs (Khurana-Tomer framework, §4.2)
-- `P^#P`-hardness / anticoncentration / worst-case-to-average-case reductions for quantum sampling problems — the single most valuable expertise given the unified open item of §11.1
-- PRU constructions and t-design arguments
-- Oracle separation techniques (following Kretschmer 2021 methodology)
-
-**Target profiles:**
-- Authors of the primary framework paper: **D. Khurana (UIUC / NTT Research)**, **K. Tomer (UIUC)** — direct authors of the `P^#P`-hardness/one-way-puzzle reduction this paper now builds on (§4.2)
-- Authors of the corroborating/alternative-route papers: B. Fefferman, H. Yuen (Columbia), M. Sinha, S. Ghosh (arXiv:2504.15343); R. Hiroka, M. Hsieh, T. Morimae (arXiv:2507.01292)
-- Authors of nearby papers: L. Qian (MIT, co-author of Kretschmer-Qian-Tal 2025 — the related, stronger-primitive paper), A. Poremba (BU/MIT), Y. Quek (EPFL, co-author of Lu et al. 2026), P. Ananth (MIT)
-- Quantum cryptography groups: MIT CSAIL, Caltech IQI, EPFL TQC, University of Maryland QuICS, UIUC
-
-### Highly Helpful: A Quantum Information Theorist (Designs and Lower Bounds)
-
-For the 2-design depth analysis (specifically for Family B's non-geometrically-local gate set) and the quantum adversary inversion lower bound, expertise in:
-- Approximate unitary designs and circuit complexity
-- Quantum query lower bounds
-- Random quantum circuit theory
-
-**Target profiles:**
-- Groups working on approximate designs: A. Harrow (MIT), F. Brandão (Caltech/Google), Y. Nakata (Kyoto)
-
-### New in This Version: A Lie Algebra / Geometric Control Theorist
-
-For proving (rather than only exactly verifying at four sizes) that the mixed-Majorana-degree family generates the full `su(2ⁿ)` for all `n`, and for a tighter characterization of the Fermi-Hubbard symmetry bound's asymptotic saturation:
-- **DLA/control-theory experts:** R. Wiersema (Vector Institute / Perimeter), M. Ragone, D. Stilck França, or authors of the Larocca/Ragone/Wiersema DLA-classification papers directly
-- Geometric control theory background (Lie algebra rank condition, Jurdjevic-Sussmann-type genericity arguments): any quantum control theory group (e.g., following D'Alessandro's framework)
-
-### Helpful: A Quantum Resource Theory Expert
-
-For the magic and DLA computation aspects and the formal connection between resource theory and cryptographic hardness:
-- **DLA experts:** M. Larocca (Los Alamos), M. Cerezo (Los Alamos)
-- **Magic/stabilizer entropy experts:** L. Leone (Maryland), S. Oliviero (Maryland)
-
-### Optional: A Computational Chemist
-
-For grounding the Fermi-Hubbard HVA claim in realistic electronic structure parameters and validating that the hardness regime (strong coupling U >> t) is physically accessible:
-- Any quantum chemistry group working on VQE for correlated electron systems
-
----
-
-## 16. Timeline and Milestones
-
-| Month | Milestone |
-|---|---|
-| 1 | Recruit quantum cryptographer collaborator; read Khurana & Tomer (arXiv:2409.15248) in depth, alongside Fefferman-Ghosh-Sinha-Yuen and Hiroka-Hsieh-Morimae as backup routes; complete one-way-puzzle formalism adaptation (§4.2) |
-| 2 | Formal gauge-robust hardness definition finalized (Contribution 1, family-qualified); average-case assumption statement drafted |
-| 3 | Fermi-Hubbard HVA numerics: extend exact grouped-generator DLA beyond `n=8` with a faster closure implementation; finalize charge-conservation proof write-up; security parameter table (classical-only column) |
-| 4 | Random Majorana family: recruit or consult a Lie-algebra/control-theory collaborator on the mixed-degree genericity proof; extend exact verification beyond `n=8` if a faster algorithm is available; Family B security parameter analysis |
-| 5 | One-way-puzzle construction formalized; classical reduction proof (Contribution 2 classical part, either family) |
-| 6 | Quantum adversary proof: verify the anticoncentration/`P^#P`-hardness precondition (§11.1) for Family B, adapting Khurana-Tomer's own proof for their random-circuit/BosonSampling/IQP ensembles |
-| 7 | PRU construction; depth analysis lemma (shares its technical core with Month 6's anticoncentration verification, via the `dim(𝔤)=su(2ⁿ)` precondition); gauge-robust PRU definition and proof (Contribution 3) |
-| 8 | Separation arguments: structural (symplectic vs. lattice) + oracle separation sketch (Contribution 5) |
-| 9 | Full paper draft (all 9 sections + appendices), including the new Contributions 6 (grouped-generator Lie-closure algorithm) and 7 (DLA-certified key generation) |
-| 10 | Internal review; revision |
-| 11 | QIP submission (if deadline aligns) or PRX Quantum submission |
-| 12–14 | Reviewer response; revision; resubmission if needed |
-
-**Critical path:** Cryptographer recruitment (Month 1) → classical one-way-puzzle reduction (Month 5) → anticoncentration/`P^#P`-hardness verification for Family B (Month 6, now the single critical-path bottleneck that used to be three separate items) → PRU construction, largely a corollary of Month 6 (Month 7). If the anticoncentration verification takes longer than expected, the paper can be submitted with a conditional quantum security argument (classical hardness proved for either family; full quantum hardness under the (exactly-verified-at-4-sizes) `dim(𝔤)=su(2ⁿ)` assumption for Family B, explicitly flagged as contingent on this verification), which is standard for a first paper.
-
----
-
-## 17. Glossary of Key Terms
+| O1 | Conjecture AH(𝒞_B) | Standard-form conjecture (same status as RCS/BosonSampling/Fermion Sampling conjectures); not expected to be proved | — |
+| O2 | Average-case `#P`-hardness of **exact/near-exact** computation for continuous-angle `𝒞_B` (worst-to-average reduction) | **Closed in v5.1:** Theorem W2A (exact, `3/4 + 1/poly` fraction) and Corollary W2A-R (additive `2^{−O(M log M)}`, `1 − O(1/M)` fraction), §7.2 | Done. Optional strengthenings: constant-fraction robustness via a robust Berlekamp–Welch decoder (`BPP^NP`, as in BFLL); Krovi-type `2^{−O(M)}`; the discrete `q`-bit grid |
+| O3 | XQUATH(𝒞_B) | Standard-form conjecture with known counterexamples in other regimes (Gao et al.) | — |
+| O4 | Conjecture AC-native (untwirled anticoncentration at `O(1)` layers) | Conjecture with strong numerics (exact `n ≤ 7`; Monte Carlo to `n = 48` via Theorem D1′) | Medium–high (random-transvection mixing) |
+| O5 | Lemma C (comparison with detours) → polynomial-depth gap (D4′) | Unproven; not needed for the crypto theorems | Medium–high |
+| O6 | Classical attacks on `𝒞_B` beyond Clifford rounding (Pauli-path, tensor networks, light-cone/patching variants) | **First full pass done (v5.2–v5.3, §7.2); revised in v5.5 after an internal review.** Attacks covered: near-Clifford (continuous and `q = 4`), near-Gaussian, Pauli-path, omission/patching, low-degree (Proposition FS, Corollary FS-R), full-support samplers built from few-body correlators, post-selection, and Majorana/Pauli propagation (Remark MP); a tensor-network contraction-order search; decay laws validated; costs to `n = 100`. Exact simulation with post-selection is the best known attack, and 128-bit security needs `n ≈ 100` | Open-ended: check new simulators as they appear; prove a bound for full-support samplers built from few-body correlators; noise-aware attacks once a near-term variant exists (O9) |
+| O9 | Near-term variant: sparse certified layers with `poly(n) ≪ n⁴` rotations (one full layer is `≈ 10⁷` CNOTs at `n = 60`) that keep Theorems C1/W2A and the attack margins | Open (new in v5.2) | Medium |
+| O7 | Oracle separation specific to `𝒞_B` | Optional | Medium (cryptographer) |
+| O8 | Family A within-sector universality (could Hubbard sampling satisfy KT Definition 5.1?) | Open | Medium |
+
+### 11.2 Computational Status (v5.0)
+
+New and verified in code (`gauge_robust_crypto`, 105 tests passing):
+- **Fast statevector kernels** (`core/pauli_fast.py`): O(2ⁿ) per Pauli rotation instead of dense `2ⁿ×2ⁿ` unitaries.
+- **Exact uniform stabilizer sampler** (`core/stabilizer.py`): verified bijective, with exact 2- and 3-design frame potentials and a non-Haar 4th moment at `n ≤ 3`.
+- **Correct encodings:** JW, parity and Fenwick-tree BK are derived by exact signed conjugation; ternary tree is built by tree paths. All are CAR-checked for `n ≤ 10`, the symplectic equivalence is verified, and occupation states are prepared in every encoding.
+- **Native gauge checks:** Hubbard `n=4` gives `dim 𝔤 = 24` with `M₂` identical to `10⁻¹²` in all four encodings, while the maximum generator weight is 2/3/4/4. Family B `n=5` gives 1023 in all four encodings.
+- **Constructive certificate and compiler**, with exact compilation to `≈10⁻¹⁴`. Costs are in the table of §7.7.
+- **Anticoncentration diagnostics** (`validation/anticoncentration.py`): exact chain, coin enumeration, transvection Monte Carlo, and chain spectrum. This reproduces the v4.x chain-gap numbers, which previously had no code, and adds singular-value gaps.
+- **Crypto layer** (`crypto/puzzles.py`): `CertifiedSamplingFamily` (rejects `q ≤ 3`), `XHOGPuzzle`, `NextBitPuzzle`, `collision_statistics`.
+
+**XHOG experiment** (64 independent circuits per `n`, `L = 1`, b = 3/2 threshold; mean score ± standard error):
+
+| `n` | `m` | exact honest mean `μ_n` | honest sampler | Clifford-rounding attack | uniform guessing |
+|---|---|---|---|---|---|
+| 5 | 15 | 1.939 | 1.83 ± 0.13 | 1.25 ± 0.11 | 0.97 ± 0.13 |
+| 6 | 35 | 1.969 | 2.13 ± 0.20 | 1.08 ± 0.12 | 1.04 ± 0.12 |
+| 7 | 70 | 1.984 | 1.91 ± 0.17 | 1.08 ± 0.15 | 1.07 ± 0.11 |
+| 8 | 126 | 1.992 | 2.23 ± 0.20 | 0.85 ± 0.10 | 0.99 ± 0.11 |
+| 9 | 210 | 1.996 | 1.90 ± 0.16 | 1.09 ± 0.10 | 1.11 ± 0.13 |
+| 10 | 330 | 1.998 | 1.85 ± 0.15 | 1.07 ± 0.13 | 1.00 ± 0.13 |
+
+Entries are per-circuit mean scores `2ⁿ p_C(z)` ± standard error over 64 circuits (`scripts/reproduce_v5_numerics.py --only xhog`). The verifier thresholds the mean over `k = Θ(n)` circuits (`k(n) = ⌈K_n·n ln 2⌉` for `2^{−n}` correctness error: about `39n` at `n = 5`, tending to `33n`), so the separation between honest (≈ 2) and classical baselines (≈ 1) becomes decisive.
+
+The honest sampler scores ≈ 2 = `μ_n`. Uniform guessing scores ≈ 1. The Clifford-rounding attack — round every angle to `{kπ/4}` and sample the resulting stabilizer circuit classically — falls to the uniform level from `n = 6` on, because rounding errors compound over `Θ(n⁴)` rotations.
+
+Still valuable (not load-bearing): the exact Hubbard DLA at `n=10` (sector method); chain spectra at `n=7,8` (sparse eigensolvers); larger-`n` XHOG and attack studies using the fast kernels (`n ≈ 20` is feasible).
+
+### 11.3 Internal Audit of Theorems C1, C2 and W2A (v5.2)
+
+**What this is, and what it is not.** Version 5.2 records an *internal* adversarial audit of Theorems C1, C2 and W2A, and version 5.4 adds machine checks (below):
+- every step was re-derived;
+- each claim about another paper was checked against its text: KT §5 verbatim, Aaronson–Gunn Definition 1 and Theorem 1, and BBCCGH Proposition 1 and Figure 1.
+
+Neither replaces an independent reader; that role falls to the readers of the preprint and to referees.
+
+| Item | Verdict | Finding / action |
+|---|---|---|
+| C1(i), correctness | ✓ | The moments come from Proposition AC, and Maurer's inequality is applied correctly. The constant `k ≈ 48λ ln 2` at `b = 3/2` was re-derived — but only asymptotically; the exact `K_n > 48` was supplied by the v5.5 internal review. |
+| C1(ii), reduction to XQUATH | ✓ (minor) | The MSE identity was re-derived. `w` is uniform given the adversary's view, and the position `j` is hidden, so `E[p₀·1{z_j = w}] = 2^{−n}E[p_{C_j}(z_j)]`. Minor: align the asymptotic quantifiers of XQUATH (infinitely often vs. almost everywhere) with MSY's definition of classical security — routine. |
+| C2, statement | ✓ | KT Definition 5.1 checked verbatim. The same polynomial `p(n)` appears in parts (1) and (2), and the proof in §7.2 handles this. Theorems 5.1, 5.2 and 4.3 compose as cited. |
+| C2, explicit construction | ✗ → fixed | The displayed native puzzle is not the puzzle that KT Theorems 5.1 and 5.2 prove secure: Theorem 5.1 builds a size-mixture, mode-bit distribution. Construction C2 is restated accordingly; the native variant now needs Conjecture NAH (§7.2); the code docstrings are corrected, and `kt_theorem51_sample` is added. |
+| C2, implementability | minor | Continuous angles must be given as `b`-bit numbers, and the QPT sampler implements them to precision `2^{−poly(n)}` (Solovay–Kitaev). The resulting `2^{−poly}` statistical error is absorbed by KT's definitions. This must be stated in the paper. |
+| W2A, exact version | ✓ (model) | All steps re-derived. The real-arithmetic model is that of BFNV and Movassagh. It can be phrased with the Cayley coordinates `u_j` as the instance description, so that the reduction uses field operations only. |
+| W2A-R, robust version | ✓ | The union bound, Cauchy tail, Lebesgue constant and Chebyshev extremal bound were re-derived. The oracle's guarantee is stated on truncated inputs, so Lemma W4 applies to the queries. |
+| Proposition FS (new) | ✓ (scope ✗ → fixed in v5.5) | Proved from the 2-design property. Both the identity and the second moments are verified exactly in the tests. The stated scope was too broad; the v5.5 internal review found this. |
+
+**Residual risks (to flag for referees):**
+1. Theorem C1 inherits XQUATH's known fragility (Gao et al.), although the attack study finds no efficient attack near the XQUATH level for `n ≥ 10`.
+2. Conjecture AH is unproved, as it is for every sampling proposal.
+3. Theorem W2A rests on the real-RAM idealisation; Corollary W2A-R is the bit-model statement.
+4. *Concrete security (v5.5).* `n = 60` gives only about 87 bits against known attacks, and 128-bit security needs `n ≈ 100`. Full-support samplers built from few-body correlators have no proved bound.
+
+#### Verification strategy and machine checks (v5.4)
+
+Verification rests on three layers, strongest first.
+1. **Machine checks.** Every proof step that can be stated as an equality, an inequality or a finite computation is checked by code in `tests/test_all.py`, so a reader can verify it by running it.
+2. **Refereed building blocks.** Where a theorem composes published, refereed results — C2 composes KT Theorems 5.1, 5.2 and 4.3; C1(ii) adapts Aaronson–Gunn Theorem 1; W2A follows the BFNV/Movassagh template — the new work is checking hypotheses, and those checks are machine checks.
+3. **Independent review.** The new proofs — the C1(ii) adaptation, Theorem W2A, Proposition FS with Corollary FS-R, and Remark MP — are flagged for readers and referees, together with the checks below.
+
+| Proof step | How it is checked | Test |
+|---|---|---|
+| Proposition AC: exact 2nd and 3rd moments | exact enumeration of all stabilizer states at `n ≤ 3` | `TestFastPauliAndStabilizer` |
+| C1(i): moments and the Maurer bound | moments from Proposition AC; honest scores ≈ `μ_n` | `TestPuzzles` |
+| **C1(ii): the MSE identity, including both hiding claims** (`w` uniform given the view; position `j` hidden) | **exact enumeration** over every challenge, position, shift and output of an *arbitrary* randomised adversary, on mask-invariant families (`n = 2, 3`; `k = 2, 3`), to `10⁻¹²`. This holds for every estimator scale `c ∈ {1.25, 1.5, 2, 3}`. A negative control without the output shift fails | `TestProofChecks` |
+| C2: hypotheses (KT Definition 5.1) | Proposition AC (exact) and a verbatim comparison with KT §5 | `TestFastPauliAndStabilizer`; §7.2 |
+| C2: conclusion | KT Theorems 5.1, 5.2 and 4.3 (STOC 2025, refereed) — cited, not re-proved | — |
+| Remark XQ: Parseval identity and the single-Pauli gain | exact over all masks; `E_s` exact over all 1080 stabilizer states | `TestProofChecks` |
+| Proposition U: cost-bounded certificate | a known expensive certified instance is rejected; each compiled gate costs `≤ 9B(n)` | `TestCostBoundedCertificate` |
+| Proposition U and Lemma W2: embedding | exact compilation, with statevector agreement to `10⁻¹⁴`; stabilizer preparation exact, global phase included, for all 60 states at `n = 2` | `TestCertifiedUniversality`, `TestWorstToAverage` |
+| Lemmas W1 and W3 | Cayley identity; degree `≤ 4M` checked by exact finite differences | `TestWorstToAverage` |
+| Lemma W4 | closed-form Cauchy KL against quadrature; the inequality chain on a grid | `TestWorstToAverage`, `TestProofChecks` |
+| W2A: Markov step | exact rational identity, gap `= (7/2 + 1/β)/(8β − 1) > 0` | `TestProofChecks` |
+| W2A: decoding | exact end-to-end recovery of `p(0)` through a corrupted oracle (`n = 5–7`) | `TestWorstToAverage` |
+| W2A-R: constants | parameter bounds for `M = 1…10⁶` | `TestWorstToAverage` |
+| Proposition FS | Fourier identity; `E_s[p̂(S)²] = 1/(2ⁿ+1)` exactly over all 1080 stabilizer states | `TestAttacks` |
+| Scope of Proposition FS: the third moment `E_s[p̂(S)p̂(T)p̂(S△T)] = 2/((2ⁿ+1)(2ⁿ+2))`; Corollary FS-R's Jensen step | exact over all 1080 stabilizer states at `n = 3`, for any `V` and mask | `TestProofChecks` |
+| Remark MP: subspace-surrogate gain `≤ w_V/(2ⁿ+1)`, with equality at the projection | exact over all 1080 stabilizer states at `n = 3`, for random sets `V` | `TestProofChecks` |
+| Attack-study code: Jordan–Wigner mean weight; Majorana-length table (a bijection onto all Pauli strings); post-selection cost table; LP optimum `≥` implemented sampler; the sign sampler beating the FS singleton bound at `n = 6` | exact against the generator supports; seeded emulation | `TestAttacks` |
+
+**Not machine-checked** — this is where independent checking is most valuable:
+- reasoning beyond the finite checks above: the asymptotic quantifiers of C1(ii) against MSY's definition, the real-number model of W2A, and the bit-model version of W2A-R, which is only sketched;
+- the cited theorems themselves (KT, Aaronson–Gunn, Maurer, BBCCGH, Chyzak–Nielsen, Rivlin), taken from refereed sources;
+- the reversible-circuit encoding of the `#SAT` worst case, which is standard; only the IQP test instance is executed.
+
+## 12. Glossary of Key Terms (revised, v5.0)
 
 | Term | Definition |
 |---|---|
-| **Encoding gauge** | The equivalence class of fermion-to-qubit encodings related by Clifford unitaries; treated as a gauge symmetry of the simulability problem |
-| **Clifford unitary** | A unitary operator that maps Pauli strings to Pauli strings under conjugation; forms the Clifford group |
-| **Clifford group** | The group of unitaries mapping Paulis to Paulis; `Cₙ / U(1) ≅ Sp(2n, F₂)` (symplectic group over GF(2)) |
-| **Dynamical Lie algebra (DLA)** | The real Lie algebra `𝔤 = ⟨iH₁, ..., iHK⟩_Lie` generated by ansatz generators under commutation; its dimension controls expressivity and simulation cost. Generators may be *grouped* (multi-term sums sharing one parameter, e.g. Fermi-Hubbard HVA) or singleton (one Pauli term per parameter, e.g. random Majorana family) — the distinction matters for correct computation (§7.6) |
-| **Grouped generator** | A Hermitian sum of several Pauli terms that share one circuit parameter (one Trotter factor); the DLA-relevant unit is the sum, not its individual summands |
-| **Non-stabilizerness (magic)** | The degree to which a quantum state cannot be represented as a stabilizer state; quantified by `M₂` |
-| **Stabilizer Rényi entropy M₂** | `M₂(|ψ⟩) = −log₂[2^{−n} Σ_P ⟨ψ|P|ψ⟩⁴]`; the canonical measure of magic |
-| **Gauge-covariant** | A quantity that changes under encoding (e.g., Pauli weight) |
-| **Gauge-invariant** | A quantity preserved under any Clifford re-encoding (e.g., `dim(𝔤)`, `M₂`) — a property of the *encoding* symmetry, distinct from and orthogonal to any *physical* symmetry (e.g. particle-number conservation) the ansatz may separately possess |
-| **Symmetry-restricted DLA** | A DLA confined to a proper subalgebra of `su(2ⁿ)` by an ansatz's conserved (non-gauge) symmetry, e.g. particle number (Fermi-Hubbard) or fermion parity (single-degree random Majorana); still gauge-invariant, but not maximal |
-| **Charge conservation (Fermi-Hubbard HVA)** | The proved property that every Fermi-Hubbard HVA generator commutes with total spin-up and spin-down particle number, confining its DLA (§7.4.1) |
-| **Fermion parity `Π`** | `Π = Z^{⊗n}` in the Jordan-Wigner representation; anticommutes with every individual Majorana operator, so a degree-`k` Majorana monomial commutes with `Π` iff `k` is even (§7.4.2) |
-| **Mixed Majorana degree** | The construction (default for Family B) of drawing random monomials from more than one Majorana degree (e.g. `k∈{3,4}`) to break fermion-parity superselection and reach the full `su(2ⁿ)` |
-| **Gauge floor** | The lower bound `cost* ≥ min(poly(dim(𝔤)), 2^{O(M₂)})` on encoding-optimized classical simulation cost |
-| **Gauge attack** | An adversarial strategy that re-encodes the fermionic problem to reduce computational difficulty |
-| **Gauge-robust hardness** | A hardness notion certified by gauge-invariant resources; immune to gauge attacks. Its *classical* component is available whenever `dim(𝔤)` is super-polynomial (either family); its *quantum* component additionally requires `dim(𝔤)=su(2ⁿ)` (Family B only) |
-| **Gauge-robust PRU** | A PRU whose security holds even when the adversary queries the circuit in a re-encoded representation; built on Family B in this document |
-| **One-way puzzle (OWPuzz)** | A pair `(Samp, Vrfy)`: `Samp(1ⁿ)` outputs a classical (key, puzzle) pair; `Vrfy` checks a claimed key against the puzzle; one-wayness requires that no quantum polynomial-time adversary, given only the puzzle, can produce *any* valid key with non-negligible probability. Introduced by Khurana & Tomer; the **primary target primitive** for Contribution 2 in this document (v4.0, §4.2), replacing the QC-OWF framing of Version 3.0 |
-| **Quantum-computable OWF (QC-OWF)** | A one-way function computable by a quantum polynomial-time circuit, requiring the adversary to recover a preimage of the *specific* output received; a strictly stronger primitive than a one-way puzzle. Framework of Kretschmer-Qian-Tal (2025); **retained in this document as related work**, not the primary target, since their existence proof is oracle-relativized and does not supply a reduction technique this paper's construction can use (§1 Version 4.0 correction, §8.2 Work 1) |
-| **`P^#P ⊄ (io)BQP/qpoly`** | The concrete (non-relativized) complexity assumption underlying Khurana & Tomer's one-way-puzzle construction; equivalent to the hardness of approximating output probabilities of random quantum circuits (BosonSampling, RCS, IQP) and of complex Gaussian permanents |
-| **Anticoncentration (in this document's usage)** | The structural property of a circuit family's output distribution needed for the Khurana-Tomer-style worst-case-to-average-case reduction; whether our gauge-robust circuit families possess it is the single open technical question this document's cryptographic claims now depend on (§11.1) |
-| **Approximate unitary t-design** | A distribution over unitaries whose first `t` moments match those of the Haar measure to within ε; requires `dim(𝔤)=su(2ⁿ)` at polynomial depth to reach on the full space |
-| **Unitary inversion lower bound** | The quantum query lower bound `Ω(2^{n/2})` on finding preimages of a Haar-random (or approximate 2-design) unitary |
-| **Post-quantum cryptography (PQC)** | Classical evaluation, classical storage, quantum-resistant hardness. Examples: ML-KEM, ML-DSA. NOT what this paper constructs. |
-| **Pseudorandom unitary (PRU)** | Keyed unitary family indistinguishable from Haar-random by any poly-time quantum distinguisher |
-| **Pseudorandom state (PRS)** | Keyed quantum state family indistinguishable from Haar-random states |
-| **VQA (Variational Quantum Algorithm)** | Hybrid quantum-classical algorithm using parameterized quantum circuits |
-| **HVA (Hamiltonian Variational Ansatz)** | VQA circuit built from generators of a physical Hamiltonian |
-| **Fermi-Hubbard model** | Paradigmatic model of strongly correlated electrons; Family A in this document — proved symmetry-restricted, a classical-hardness-only candidate |
-| **Random Majorana ("SYK-type") Hamiltonian** | A Hamiltonian with random couplings on Majorana monomials of one or more fixed degrees; Family B in this document — proved, at every tested size, to reach the full `su(2ⁿ)` when the monomial degrees are mixed (odd + even) |
-| **LWE (Learning With Errors)** | Hardness assumption underlying NIST ML-KEM/ML-DSA; lattice-based |
-| **Stabilizer decoding** | Hardness assumption of Lu et al. (2026); decoding random quantum stabilizer codes |
-| **BQP** | Quantum polynomial time |
-| **BPP** | Classical probabilistic polynomial time |
-| **Average-case hardness** | Hardness that holds for a randomly sampled instance; required for cryptographic security |
-| **Worst-case hardness** | Hardness that holds for the hardest instance; what the gauge floor provides directly |
+| **Encoding gauge** | The Clifford-equivalence class of fermion-to-qubit encodings (JW, parity, Bravyi-Kitaev, ternary tree; all CAR-verified in the code) |
+| **Gauge-invariant / -covariant** | Unchanged (`dim 𝔤`, `M₂`) / changed (Pauli weight) under re-encoding |
+| **Gauge floor (Proposition 1)** | `cost* ≤ min(poly(dim 𝔤), 2^{O(M₂)})` for the known simulators — a **necessary-condition filter** for classical hardness, not a lower bound |
+| **Proposition R** | Security against efficient adversaries is automatically robust to efficient re-encodings; "gauge-robustness" is not an extra property |
+| **Dynamical Lie algebra (DLA)** | The real Lie algebra generated by the ansatz generators (grouped generators for Hubbard HVA, single Paulis for Family B) |
+| **Symmetry-restricted DLA** | A DLA confined to a proper subalgebra by physical symmetries (charge conservation; fermion parity) |
+| **Certified key generation / constructive certificate** | Sample a Family-B instance, accept only if the Lemma-A certificate harvests all `2n` single Majoranas; the recorded bracket chains compile every Pauli rotation exactly (Proposition U) |
+| **`𝒞_B`** | Certified Majorana sampling family: random stabilizer input → `L` layers of unit-phase rotations about the certified generators (angles continuous or on a `q ≥ 4`-bit grid) → random X-mask → occupation measurement |
+| **Stabilizer twirl** | Using a uniformly random stabilizer input; random stabilizer states form an exact 3-design, which fixes the 2nd and 3rd output moments exactly |
+| **Collision identity (Theorem D1′)** | `E[2ⁿΣp²] = E[2^{dim(Λ ∩ W_bΛ)}]` for uniform-phase Pauli-rotation ensembles (random transvection products) |
+| **Pauli-mixing chain** | The diagonal-sector Markov chain on nonidentity Paulis induced by one circuit layer (equivalently, random transvections) |
+| **One-way puzzle (OWPuzz)** | QPT `Samp → (puzzle, key)`, Boolean `Ver` (possibly inefficient); hard to find any valid key given the puzzle (Khurana–Tomer) |
+| **Distributional OWPuzz** | Hard to sample keys statistically close to the true conditional distribution; equivalent to OWPuzz (CGG24) |
+| **Classically-secure OWPuzz / IV-PoQ** | OWPuzz secure against PPT adversaries; equivalent to inefficient-verifier proofs of quantumness (MSY) |
+| **KT Definition 5.1** | Anticoncentration plus average-case approximate `#P`-hardness for a samplable circuit family; together with `P^#P ⊄ (io)BQP/qpoly` it gives OWPuzzs |
+| **Conjecture AH(𝒞_B)** | KT Definition 5.1(2) for `𝒞_B` |
+| **XHOG / XQUATH** | Linear-XEB heavy-output task / the Aaronson–Gunn assumption making it classically hard |
+| **Construction C1 / C2** | k-circuit XHOG puzzle (classical security) / KT next-bit puzzle (quantum security) |
+| **Proposition AC / U** | Exact anticoncentration of `𝒞_B` / cost-bounded certified universality ⇒ worst-case `#P`-hardness |
+| **Cost-bounded certificate** | The full-DLA certificate plus an exact check, at key generation, that every compiler Pauli rotation (`Z_q`, `X_q`, `Z_aZ_b`) costs at most `B(n) = 8n⁴` generator rotations |
+| **Remark XQ** | At the `2^{−3n}` scale, XQUATH(𝒞_B) is broken by predicting a single Heisenberg-evolved Z-string expectation; it is false at `L = 0` |
+| **Cayley path** | `e^{−iθh} = (I − iuh)(I + iuh)^{−1}` with `u = tan(θ/2)` (Cauchy-distributed for uniform `θ`). Interpolating `u` linearly from a worst-case instance to a random one gives output probabilities `Q(t)/D(t)²` with `Q` of degree `≤ 4M` |
+| **Proposition FS** | Any sampler whose output distribution has Fourier support on a fixed family `𝒮` of sets has expected XHOG score `≤ 1 + |𝒮|/√(2ⁿ+1)` on `𝒞_B` (via the stabilizer 2-design). Corollary FS-R extends this to samplers `ℓ₁`-close to such a function. It does not cover full-support post-processing of few-body correlators |
+| **Remark MP** | Any XQUATH predictor that evaluates, on the stabilizer input, an operator supported on a set of Pauli strings or Majorana monomials (truncated Majorana or Pauli propagation) gains at most the captured Heisenberg weight `× 2^{−2n}/(2ⁿ+1)` per correlator |
+| **Post-selection** | Outputting the heaviest candidate under one's own approximation `|ψ′|²`. It scores `≈ 1 + F(H_K − 1)` instead of `1 + F`; an exact simulator scores `≈ n ln 2 + γ` |
+| **Stabilizer extent `ξ`** | Minimum `‖c‖₁²` over stabilizer decompositions; for the gate `e^{−iθP}`, `ξ = (cos(φ/2) + tan(π/8)·sin(φ/2))²` with `φ = 2θ mod π/2`. Sets the cost of near-Clifford simulation |
+| **Conjecture NAH(𝒞_B)** | KT Definition 5.2 (native approximation hardness) for the native law of `(C, y)`. Needed only by the simplified native next-bit puzzle |
+| **Theorem W2A / Corollary W2A-R** | Average-case `#P`-hardness of computing `𝒞_B` output probabilities exactly (`3/4 + 1/poly` fraction) / to additive error `2^{−O(M log M)}` (`1 − O(1/M)` fraction): the `𝒞_B` instances of Movassagh's and Kondo–Mori–Movassagh's results |
+| **Clifford-grid pitfall** | Angles `{kπ/4}` give only Clifford gates (classically simulable) although second moments match; hence `q ≥ 4` |
+| **PRU** | Keyed unitary family indistinguishable from Haar; exists from OWFs (Ma–Huang); Family-B PRU is Conjecture PRU |
+| **Approximate unitary t-design** | First `t` moments close to Haar; **not** sufficient for pseudorandomness |
+| **Non-stabilizerness `M₂`** | `−log₂[2^{−n}Σ_P⟨P⟩⁴]`; Haar-typical value `log₂((2ⁿ+3)/4)` |
+| **SYK-type / random Majorana circuit** | Rotations about random Majorana monomials (here degrees 3 and 4, random flavors) |
+| **MicroCrypt** | Quantum cryptography plausibly existing without classical one-way functions (OWPuzzs, commitments, PRS/PRU-type primitives) |
 
 ---
 
-## 18. References and Cited Literature
+## 13. References and Cited Literature
 
 ### From the Encoding Gauge Paper
 
@@ -1613,7 +1667,7 @@ For grounding the Fermi-Hubbard HVA claim in realistic electronic structure para
 64. A. M. Dalzell, A. W. Harrow, D. E. Koh, and R. L. La Placa, "Random Quantum Circuits Anticoncentrate in Log Depth," arXiv:2011.12277, *PRX Quantum* **3**, 010333 (2022) — **[New, v4.1: proves anticoncentration in `O(log n)` depth for all-to-all/long-range architectures, directly matching Family B's non-local gate structure; §7.3]**
 65. J. Haferkamp and N. Hunter-Jones, "Improved Spectral Gaps for Random Quantum Circuits: Large Local Dimensions and All-to-All Interactions," arXiv:2012.05259, *Phys. Rev. A* **104**, 022417 (2021) — **[New, v4.1: unconditional spectral gap for all-to-all interaction architectures; §7.3]**
 66. J. Cotler, N. Hunter-Jones, J. Liu, and B. Yoshida, "Chaos, Complexity, and Random Matrices," arXiv:1706.05400, *JHEP* **11**, 048 (2017) — **[New, v4.1: proves approximate unitary k-design formation for Brownian SYK-type Hamiltonians at depth linear in the number of Majorana modes; the closest physics-matched result for Family B; §7.3]**
-67. J. Haah, Y. Liu, and X. Tan, "Efficient Approximate Unitary Designs from Random Pauli Rotations," arXiv:2402.05239, *Commun. Math. Phys.* **406**, 309 (2025) — **[New, v4.4: the anchor theorem for Theorem D4′ — proves `Ω(1/t)` spectral gap for the uniform-random-Pauli-rotation walk, the fully-random-move-set version of this document's Pauli-mixing chain; §7.3]**
+67. J. Haah, Y. Liu, and X. Tan, "Efficient Approximate Unitary Designs from Random Pauli Rotations," arXiv:2402.05239, *Commun. Math. Phys.* **406**, 309 (2025) — **[New, v4.4 (D4′ downgraded to a conditional statement in v5.0, Lemma C being unproven): the anchor theorem for D4′ — proves `Ω(1/t)` spectral gap for the uniform-random-Pauli-rotation walk, the fully-random-move-set version of this document's Pauli-mixing chain; §7.3]**
 
 ### The SYK Model (Physical Origin of Family B)
 
@@ -1627,21 +1681,190 @@ For grounding the Fermi-Hubbard HVA claim in realistic electronic structure para
 72. S. M. Y. I. Tomal, A. A. Shafin, A. Afaf, and D. Bhattacharjee, "Quantum convolutional neural network: A hybrid quantum-classical approach for iris dataset classification," arXiv:2410.16344 (2024)
 73. S. M. Y. I. Tomal and A. A. Shafin, "Geometric Latent Space Tomography with Metric-Preserving Autoencoders," arXiv:2512.15801 (2025)
 
+### Added in Version 5.0 (crypto-layer repair)
+
+74. T. Morimae, Y. Shirakawa, and T. Yamakawa, "Cryptographic Characterization of Quantum Advantage," arXiv:2410.00499, *STOC 2025* — **[IV-PoQ ⇔ classically-secure one-way puzzles; framework for Construction C1]**
+75. K.-M. Chung, E. Goldin, and M. Gray, "On Central Primitives for Quantum Cryptography with Classical Communication," arXiv:2402.17715, *CRYPTO 2024* — **[distributional OWPuzz ⇔ OWPuzz (used as KT Thm 4.3)]**
+76. S. Aaronson and L. Chen, "Complexity-Theoretic Foundations of Quantum Supremacy Experiments," arXiv:1612.05903, *CCC 2017* — **[HOG, QUATH]**
+77. S. Aaronson and S. Gunn, "On the Classical Hardness of Spoofing Linear Cross-Entropy Benchmarking," arXiv:1910.12085 (2019) — **[XQUATH, XHOG threshold 1/2 + 1/(2b); adapted, and sharpened to 1/b, in Theorem C1]**
+78. X. Gao, M. Kalinowski, C.-N. Chou, M. D. Lukin, B. Barak, and S. Choi, "Limitations of Linear Cross-Entropy as a Measure for Quantum Advantage," arXiv:2112.01657, *PRX Quantum* **5**, 010334 (2024) — **[evidence against XQUATH for geometrically local circuits at fixed depth]**
+79. M. Oszmaniec, N. Dangniam, M. E. S. Morales, and Z. Zimborás, "Fermion Sampling: A Robust Quantum Computational Advantage Scheme Using Fermionic Linear Optics and Magic Input States," arXiv:2012.15825, *PRX Quantum* **3**, 020328 (2022) — **[closest prior fermionic sampling family; proven anticoncentration]**
+80. N. Mathur and I. Kerenidis, "Logarithmic-Depth Fermion Sampling: Anticoncentration and Average-Case Hardness," arXiv:2609.40100 (2026) — **[log-depth FLO with anticoncentration and average-case hardness]**
+81. G. Aguilar, S. Cichy, J. Eisert, and L. Bittel, "Full Classification of Pauli Lie Algebras," arXiv:2408.00081 (2024) — **[classification of all Pauli-generated Lie algebras; positions Lemma A / the certificate]**
+82. T. Metger, A. Poremba, M. Sinha, and H. Yuen, "Simple Constructions of Linear-Depth t-Designs and Pseudorandom Unitaries," arXiv:2404.12647, *FOCS 2024* — **[PRUs (non-adaptive) from OWFs]**
+83. F. Ma and H.-Y. Huang, "How to Construct Random Unitaries," arXiv:2410.10116, *STOC 2025* — **[adaptive and strong PRUs from quantum-secure OWFs]**
+84. T. Schuster, J. Haferkamp, and H.-Y. Huang, "Random Unitaries in Extremely Low Depth," arXiv:2407.07754 (2024) — **[log-depth designs; poly(log n)-depth PRUs]**
+85. R. Kueng and D. Gross, "Qubit Stabilizer States are Complex Projective 3-Designs," arXiv:1510.02767 (2015); Z. Webb, "The Clifford Group Forms a Unitary 3-Design," *QIC* **16**, 1379 (2016); H. Zhu, "Multiqubit Clifford Groups are Unitary 3-Designs," *PRA* **96**, 062336 (2017) — **[basis of Proposition AC]**
+86. A. Maurer, "A Bound on the Deviation Probability for Sums of Non-Negative Random Variables," *JIPAM* **4**(1), Art. 15 (2003) — **[Theorem C1(i)]**
+87. S. Aaronson, "Quantum Computing, Postselection, and Probabilistic Polynomial-Time," *Proc. R. Soc. A* **461**, 3473 (2005); G. Kuperberg, "How Hard Is It to Approximate the Jones Polynomial?," *Theory of Computing* **11**, 183 (2015) — **[worst-case #P-hardness of multiplicative approximation; Proposition U]**
+88. A. Bouland, B. Fefferman, C. Nirkhe, and U. Vazirani, "On the Complexity and Verification of Quantum Random Circuit Sampling," arXiv:1803.04402, *Nat. Phys.* **15**, 159 (2019); R. Movassagh, "The Hardness of Random Quantum Circuits," *Nat. Phys.* (2023), doi:10.1038/s41567-023-02131-2, arXiv:1909.06210 — **[exact average-case hardness: Taylor-truncation (BFNV) and Cayley-path (Movassagh) templates; Theorem W2A specialises the Cayley path]**
+89. J. Dehaene and B. De Moor, "Clifford Group, Stabilizer States, and Linear and Quadratic Operations over GF(2)," *PRA* **68**, 042318 (2003) — **[stabilizer-state normal form used by the exact sampler]**
+90. Z. Jiang, A. Kalev, W. Mruczkiewicz, and H. Neven, "Optimal Fermion-to-Qubit Mapping via Ternary Trees with Applications to Reduced Quantum States Learning," *Quantum* **4**, 276 (2020) — **[ternary-tree encoding as implemented]**; V. Havlíček et al., "Operator Locality in Quantum Simulation of Fermionic Models," *PRA* **95**, 032332 (2017) — **[Fenwick-tree Bravyi-Kitaev for arbitrary n]**
+
+---
+
+### Added in Version 5.1 (worst-to-average-case reduction)
+
+91. A. Bouland, B. Fefferman, Z. Landau, and Y. Liu, "Noise and the Frontier of Quantum Supremacy," arXiv:2102.01738, *FOCS 2021* — **[additive error `2^{−O(m log m)}` on a `1 − η` (`η < 1/4`) fraction, by a robust Berlekamp–Welch decoder under `BPP^NP` reductions]**
+92. Y. Kondo, R. Mori, and R. Movassagh, "Quantum Supremacy and Hardness of Estimating Output Probabilities of Quantum Circuits," arXiv:2102.01960, *FOCS 2021* — **[`2^{−O(m log m)}` robustness, obtained independently]**
+93. H. Krovi, "Average-Case Hardness of Estimating Probabilities of Random Quantum Circuits with a Linear Scaling in the Error Exponent," arXiv:2206.05642 (2022) — **[`2^{−O(m)}`]**
+94. F. Chyzak and F. Nielsen, "A Closed-Form Formula for the Kullback–Leibler Divergence between Cauchy Distributions," arXiv:1905.10965 (2019) — **[Lemma W4]**
+95. A. Montanaro, "Quantum Circuits and Low-Degree Polynomials over F₂," arXiv:1607.08473, *J. Phys. A* (2017); A. Ehrenfeucht and M. Karpinski, "The Computational Complexity of (XOR, AND)-Counting Problems" (1990) — **[computing `gap(f)` for degree-3 `f` over `F₂` is `#P`-hard (Montanaro, Prop. 6); IQP-form test instance of the embedding]**
+96. T. J. Rivlin, *Chebyshev Polynomials*, 2nd ed., Wiley (1990); L. R. Welch and E. R. Berlekamp, "Error Correction for Algebraic Block Codes," US Patent 4,633,470 (1986) — **[Chebyshev extremal growth and Lebesgue constants (Corollary W2A-R); Berlekamp–Welch decoding (Theorem W2A)]**
+
+### Added in Version 5.2 (attack study and audit)
+
+97. S. Bravyi, D. Browne, P. Calpin, E. Campbell, D. Gosset, and M. Howard, "Simulation of Quantum Circuits by Low-Rank Stabilizer Decompositions," arXiv:1808.00128, *Quantum* **3**, 181 (2019) — **[stabilizer extent; Prop. 1, multiplicativity for ≤ 3-qubit factors; Fig. 1, sum-over-Cliffords runtime `(cos(θ/2) + tan(π/8) sin(θ/2))^{2m}`]**
+98. D. Aharonov, X. Gao, Z. Landau, Y. Liu, and U. Vazirani, "A Polynomial-Time Classical Algorithm for Noisy Random Circuit Sampling," arXiv:2211.03999, *STOC 2023* — **[low-weight Pauli-path samplers. Their truncated function is "not necessarily a distribution" and samples come from BMS17 Lemma 10, so Proposition FS covers them only through Corollary FS-R]**
+99. A. Angrisani, A. Schmidhuber, M. S. Rudolph, M. Cerezo, Z. Holmes, and H.-Y. Huang, "Classically Estimating Observables of Noiseless Quantum Circuits," arXiv:2409.01706 (2024) — **[Pauli propagation; guarantees for locally scrambling layers; Remark MP]**
+100. B. Dias and R. Koenig, "Classical Simulation of Non-Gaussian Fermionic Circuits," *Quantum* **8**, 1350 (2024); B. Reardon-Smith, M. Oszmaniec, and K. Korzekwa, "Improved Simulation of Quantum Circuits Dominated by Free Fermionic Operations," *Quantum* **8**, 1549 (2024) — **[near-Gaussian simulators; cost exponential in the number of non-Gaussian gates]**
+101. I. L. Markov and Y. Shi, "Simulating Quantum Computation by Contracting Tensor Networks," *SIAM J. Comput.* **38**, 963 (2008) — **[tensor-network contraction cost]**
+
+### Added in Version 5.3
+
+102. J. Gray and S. Kourtis, "Hyper-optimized Tensor Network Contraction," arXiv:2002.01935, *Quantum* **5**, 410 (2021) — **[cotengra; used for the contraction-order search of §7.2]**
+103. A. Miller, J. Favre, Z. Holmes, Ö. Salehi, R. Chakraborty, A. Nykänen, Z. Zimborás, A. Glos, and G. García-Pérez, "Simulation of Fermionic Circuits Using Majorana Propagation," arXiv:2503.18939 (2025) — **[Heisenberg-picture propagation of Majorana monomials truncated by monomial length; polynomial resources for an ensemble of quantum-chemistry circuits (abstract); Remark MP]**
+
 ---
 
 *End of documentation.*
 
 ---
 
-**Document Version:** 4.4 (Conjecture D4 Resolved as Theorem D4′)  
-**Prepared by:** AI research advisory (Claude, Anthropic)  
-**For:** Abdullah Al Shafin and S.M. Yousuf Iqbal Tomal, BRAC University  
-**Key changes from v4.3 (this revision):**
+**Document Version:** 5.5 (Crypto Layer Repaired; Worst-to-Average Reduction; Attack Study; Audit, Machine Checks and Internal Review)
+
+**Acknowledgment:** The analysis, code, internal reviews and drafting of this document were carried out with the assistance of Claude (Anthropic), an AI model.
+
+**Key changes from v5.4 (this revision, 2026-12-04):**
+- **Internal review** of Theorems C1, C2 and W2A and of the attack study (findings below). Every finding was verified before it was accepted.
+- **Proposition U / Lemma W2 (Major).** The full-DLA certificate does not bound compile cost: four certified instances at `n = 5` need `2·10⁴`–`1.8·10⁶` rotations for a single Pauli rotation. The certificate is now **cost-bounded**: every compiler Pauli rotation must cost at most `B(n) = 8n⁴`, giving `L* ≤ 9B(n)(g + n² + 3n)`. The code has `certify_compilation_cost` and cost-bounded key generation by default. Published seeds are unchanged for `n = 5–14`, and a cost survey was added to the reproduction script.
+- **Theorem C1.**
+  - Exact `K_n` (`> 48`) in place of `k ≈ 48λ ln 2`.
+  - Explicit quantifiers.
+  - Soundness sharpened from `1/2 + 1/(2b)` to `1/b`, by optimising the reduction's estimator; tests cover any estimator scale.
+  - Direct IV-PoQ protocol, plus Gao et al.'s actual regime.
+  - XQUATH-scale reporting of the rounding spoofer (it violates XQUATH at `n = 5, 6`).
+  - **Remark XQ:** at the `2^{−3n}` scale XQUATH(𝒞_B) is broken by predicting a single Z-string expectation, and it is false at `L = 0`. XQUATH is now stated for `L ≥ 1`; Parseval test added.
+- **Conjecture AH and Theorem C2.**
+  - AH's form was overstated (Major): it is the constant-fraction form of IQP / Fermion Sampling, stronger than the random-circuit-sampling form.
+  - AH is restated with a single fixed reduction, `γ = 3` (`p ≥ 6`), and grid angles.
+  - Theorem C2 needs grid angles, because KT Definition 5.2 degenerates for continuous angles.
+  - Two open regimes (accuracy and success fraction), not one.
+  - Fixed-length padding and `t(n)`.
+  - One-way puzzles are obtained *from* C2 by KT Theorem 4.3.
+  - The NP-oracle claim is withdrawn (an informal remark in KT).
+  - The NAH sufficiency argument is added.
+  - The stale code and notebook descriptions are fixed.
+- **Theorem W2A / Corollary W2A-R.**
+  - Stated in Cayley coordinates (real-number BSS model), with quantifiers over the instance sequence.
+  - W2A-R is now "proved in the real-number model, bit model sketched".
+  - Novelty is reduced (Major): W2A and W2A-R are the `𝒞_B` instances of Movassagh (same `3/4 + 1/poly` fraction) and of Kondo–Mori–Movassagh Theorem 1 (same `1 − O(1/m)`, BPP trade-off). Krovi's stronger `2^{−O(m)}` result may transfer (open). What is specific is the compiler embedding.
+  - Paturi citation fixed; decoding-demo description corrected; `√M`-sharper TV bound noted.
+- **Attack study (§7.2; review: 0 fatal, 3 Major).**
+  - *Scope of Proposition FS (Major).* It covers only samplers whose output distribution has fixed low-degree Fourier support. A sign sampler built from the one-body correlators beats the singleton bound (2.05 vs 1.74 at `n = 6`; 1.56 vs 1.50 at `n = 8`). The mechanism is the third moment `2/((2ⁿ+1)(2ⁿ+2))`, checked exactly. Corollary FS-R (the robust version) is added. The LP optimum over low-degree distributions replaces the suboptimal "best low-degree" column.
+  - *Post-selection (Major).* Outputting the heaviest candidate scores `≈ 1 + F(H_K − 1)`, and an exact simulator scores `n ln 2 + γ`. Emulations, the law and attacker-optimistic caveats are added.
+  - *Concrete sizes (Major).* Breaking C1 needs only a fraction `f = (b−1)/(n ln 2 + γ − 1)` of its `k` circuits: `2^{86.7}` at `n = 60`, not `2^{92}`. 128-bit security needs `n ≈ 100` (`2^{129.9}` at `λ = 128`). The recommendation is now `n ≥ 100`. "No known memory–time trade-off" replaces the unsupported slicing claim.
+  - *Remark MP (new).* Majorana propagation [103] and Pauli propagation against XQUATH. A proved bound: the gain is at most the captured Heisenberg weight × `2^{−2n}/(2ⁿ+1)`. Exact weight profiles show one layer is already Haar-like at `n = 8, 10`, including the best adaptive `K`-sparse capture.
+  - *Minor fixes.* Per-term costs counted (exact simulation is cheapest from `n = 8`); mean versus typical decay rates; 1.01 → 1.02; the gate-by-gate Gaussian claim is automatic; one bit cheaper on the `q = 4` grid; TN search budget stated; `jw_mean_weight` off-by-one fixed (Jordan–Wigner CNOT counts).
+- **Code:** 135 tests, all passing; the notebook is regenerated. `crypto/attacks.py` gains post-selection scores and laws, the sign sampler, degree-`k` truncation argmax, the LP optimum, Corollary FS-R, the C1 cost columns and Heisenberg weight profiles. `reproduce_v5_numerics.py --only attacks` gains three subsections: post-selection law, full-support samplers and Remark MP.
+
+**Key changes from v5.3 (the v5.4 revision, 2026-12-03):**
+- **Verification strategy** (§11.3): three layers — machine checks, refereed building blocks, and independent review of the preprint.
+- **New machine checks** (`TestProofChecks`):
+  - the C1(ii) MSE identity is verified by exact enumeration against arbitrary randomised adversaries, including the hiding claims, with a negative control;
+  - W2A's Markov step is now an exact rational identity (stated in the proof);
+  - Lemma W4's inequality chain is checked on a grid.
+- §11.3 gains a table mapping each proof step to its check, and lists the steps that are **not** machine-checked, for referees.
+- **Code:** 125 tests, all passing.
+
+**Key changes from v5.2 (the v5.3 revision, 2026-12-02):**
+- **O6, first full pass completed (§7.2).**
+  - *Tensor networks:* contraction-order search with cotengra on the exact amplitude network (verified against the statevector). Best widths found versus circuit order: n=6: 11 vs 7, n=8: 13 vs 9, n=10: 20 vs 11. The generic optimiser never beats statevector-order contraction.
+  - *Near-Gaussian simulators:* Gaussian rounding (step `π/2`) emulated, losing 0.29 bits of fidelity per rotation versus 0.074 for Clifford rounding. The two-term Gaussian expansion costs 0.68 bits per rotation versus 0.15 for the stabilizer extent. The Gaussian points are a subset of the Clifford points, so under the per-gate fidelity law Gaussian rounding cannot improve on Clifford rounding.
+  - *`q = 4` grid:* half the gates are T-like. The rounding law is verified exactly, and keeping all T-like gates costs 0.228 bits each (about `0.11·M`).
+  - *Cost table* extended with the `q = 4` and near-Gaussian columns.
+  - *Noise:* honest operation needs a per-rotation error of about `1/M`, i.e. error correction.
+- **Reproducibility:** the `w2a` and `attacks` sections now draw from their own seeded random streams, so the default run reproduces them too. The full default run, `--only legacy --slow` and the notebook's heavy cells were all re-run in this revision. Every previously published number reproduced: the chain ratios, spectrum gaps, compile costs, the XHOG and transvection tables, the legacy values including the exact `n = 8` closures (Family B: 65535; Hubbard: 4658), and the w2a section.
+- **Literature added:** Ref. 102 (Gray–Kourtis).
+- **Code (123 tests, all passing):** `GAUSSIAN_STEP` and step-parametrised rounding, `gaussian_two_term_cost_bits`, `circuit_tensor_network` and `tensor_network_search` (optional dependency `cotengra`).
+
+**Key changes from v5.1 (the v5.2 revision, 2026-12-02):**
+- **Classical attack study (O6 started, §7.2):**
+  - Attack families: near-Clifford simulation, costed with the stabilizer extent of BBCCGH; Pauli-path truncation by sine degree; gate omission and patching; low-degree spoofers; near-Gaussian simulators; tensor networks.
+  - Decay laws: fidelity laws for each family, validated against statevector emulations at `n = 6–14` (mean deviation 3.4%).
+  - **Proposition FS (proved):** samplers with fixed low-degree Fourier support have XHOG advantage `≤ |𝒮|/√(2ⁿ+1)`, via the stabilizer 2-design.
+  - Cost table to `n = 100`: every structured attack costs `2^{Θ(M)}`, and exact simulation is the best known attack from `n ≈ 9` on.
+  - Concrete sizes: `n ≈ 60–80`, together with the practicality caveat (about `10⁷` CNOTs per layer at `n = 60`) and the new open item O9.
+- **Internal audit of Theorems C1, C2 and W2A (§11.3):**
+  - Every step was re-derived, and the cited statements were checked against the source papers.
+  - Finding: the explicit Construction C2 displayed in v5.0–5.1, a native next-bit puzzle, is not the puzzle KT Theorems 5.1/5.2 prove secure.
+  - Fix: C2 is restated with KT's size-mixture, mode-bit distribution. The native variant now needs the new Conjecture NAH. Theorem C2's statement is unchanged.
+  - Minor items are recorded: the precision of continuous angles, the asymptotic quantifiers, and the real-RAM model of W2A.
+  - An independent external check is still required.
+- **Literature added:** Refs. 97–101.
+- **Code (120 tests, all passing):**
+  - New module `crypto/attacks.py`.
+  - `kt_theorem51_sample`, with corrected `NextBitPuzzle` docstrings.
+  - An `attacks` section in `reproduce_v5_numerics.py`. The notebook is regenerated.
+
+**Key changes from v5.0 (the v5.1 revision, 2026-12-02):**
+- **Open item O2 closed** (§7.2): a worst-to-average-case reduction for continuous-angle `𝒞_B`.
+  - **Theorem W2A.** Computing `p_C(0ⁿ)` exactly on a `3/4 + 1/poly` fraction of `𝒞_B` is `#P`-hard (real-arithmetic model of BFNV/Movassagh).
+  - **Corollary W2A-R.** The same holds for additive error `2^{−O(M log M)}` on a `1 − O(1/M)` fraction, in the bit model, under BPP reductions.
+  - **Ingredients:**
+    - each gate is the Cayley transform `(I − iuh)(I + iuh)^{−1}`, with `u = tan(θ/2)` Cauchy-distributed (Lemma W1);
+    - the worst case is embedded through the certified compiler, using exact stabilizer-preparation circuits (Lemma W2);
+    - the rational path has degree `4M` (Lemma W3);
+    - closeness is closed-form, via the Chyzak–Nielsen Cauchy KL divergence (Lemma W4);
+    - decoding is Berlekamp–Welch, and extrapolation uses Chebyshev's extremal bound instead of Paturi's lemma.
+- **Positioning updated** (§1, §4.2, §4.4, §6.2–6.3, §8.2 Work 19, §8.3–8.4, §9, §11 and the glossary). `𝒞_B` now has average-case near-exact hardness, as Fermion Sampling and Mathur–Kerenidis do; their robustness is better in `n`, since here `M = Θ(n⁴L)`.
+- **Literature added** (Refs. 91–96): Bouland–Fefferman–Landau–Liu; Kondo–Mori–Movassagh; Krovi; Chyzak–Nielsen; Montanaro and Ehrenfeucht–Karpinski; Rivlin and Welch–Berlekamp. Ref. 88 now cites Movassagh's *Nat. Phys.* 2023 version.
+- **Code (105 → 114 tests, all passing):**
+  - `core/stabilizer.py` adds:
+    - exact stabilizer-preparation circuits;
+    - a Clifford+T gate simulator and inverse;
+    - the gate → Pauli-rotation table;
+    - an exact 7-T CCZ;
+    - IQP-form cubic test circuits.
+  - `RandomKLocalFermionHamiltonian.compile_gates` is new.
+  - New module `crypto/worst_to_average.py`:
+    - Cayley maps, Cauchy KL/TV, and float and exact-rational paths;
+    - exact Berlekamp–Welch over ℚ and `F_p`;
+    - the reduction parameters and `embed_worst_case`;
+    - end-to-end exact recovery through a corrupted oracle.
+  - `reproduce_v5_numerics.py` has a new `w2a` section, included in the default run. The notebook is regenerated.
+
+**Key changes from v4.4 (the v5.0 revision, 2026-12-01):**
+- **Crypto layer repaired** (§1 Version 5.0 correction, §4.2–4.4, §7.1–7.3, §7.5, §7.7):
+  - The gauge floor is repositioned as a necessary-condition filter. The v4.1 "complete reduction" is withdrawn: it used an upper bound on known simulators as a lower bound on all attacks, and its "classical" simulator ran the quantum circuit.
+  - "Gauge-robustness" is withdrawn as a security property (Proposition R: automatic for every primitive secure against efficient adversaries).
+  - The single-output one-way puzzle is withdrawn (correctness fails at ≈ `2/2ⁿ`; trivial identity key; empirical-TV check is meaningless) and replaced by Construction C1 (k-circuit XHOG; correctness **proved**, classical security ⇐ XQUATH) and Construction C2 (Khurana–Tomer next-bit puzzle; quantum security ⇐ Conjecture AH + `P^#P ⊄ (io)BQP/qpoly`).
+  - New proved results: Proposition AC (exact anticoncentration via the stabilizer twirl), Proposition U (constructive certificate ⇒ certified poly-depth universality ⇒ worst-case `#P`-hardness), Theorem D1′ (collision identity).
+- **Corrections:**
+  - Lemma D3 needs `q ≥ 4` (the 3-bit grid is all-Clifford, so classically simulable; verified `M₂ = 0`); Theorem D2 needs non-Clifford angles.
+  - Theorem D1's scope is the unit-phase ensemble only.
+  - D4′ is downgraded (Lemma C unproven); Lemma P is restated as a singular-value bound.
+  - "No formally open problems remain" is withdrawn; open items O1–O8 are listed in §11.1.
+  - PRU is downgraded to Conjecture PRU; PRUs from OWFs are acknowledged. All security-parameter tables and the `Ω(2^{n/2})` bound are withdrawn.
+  - The LWE "symmetry-respecting reduction" proposition and the oracle sketches are withdrawn in favour of MicroCrypt positioning.
+  - The Hubbard charge-sector bound is now justified by Vandermonde's identity; v4.x's "largest block" argument was wrong (the number was right).
+- **Literature added** (§8.2 Works 16–21; Refs. 74–90): Morimae–Shirakawa–Yamakawa; Chung–Goldin–Gray; Aaronson–Chen; Aaronson–Gunn; Gao et al.; Fermion Sampling (Oszmaniec et al.); Mathur–Kerenidis (2026); Aguilar–Cichy–Eisert–Bittel; Metger–Poremba–Sinha–Yuen; Ma–Huang; Schuster–Haferkamp–Huang; stabilizer 3-design references; Maurer; Aaronson (PostBQP); BFNV/Movassagh; Dehaene–De Moor; Jiang et al.; Havlíček et al.
+- **Code (gauge_robust_crypto, 79 → 105 tests, all passing):**
+  - Fixed the encodings: BK previously violated the CAR, and parity/ternary-tree were identical to JW.
+  - Native per-encoding gauge-invariance checks.
+  - Signed Hermitian Majorana generators.
+  - New modules: fast Pauli kernels, exact stabilizer sampler, certified-universality compiler, `crypto/puzzles.py`, `validation/anticoncentration.py`.
+  - The legacy primitives now report honest diagnostics: no fabricated security bits, a real ideal world in the re-encoding game, and the PRU labelled conjectural.
+  - The notebook is regenerated, with a sync script.
+
+**Document Version history:** 5.4 (machine checks, 2026-12-03); 5.3 (O6 first full pass, 2026-12-02); 5.2 (attack study O6 started, internal audit, 2026-12-02); 5.1 (worst-to-average reduction, 2026-12-02); 5.0 (crypto layer repaired, 2026-12-01); 4.4 (Conjecture D4 resolved as Theorem D4′ — downgraded in v5.0)
+
+**Key changes from v4.3 (the v4.4 revision):**
 - **Conjecture D4 upgraded to Theorem D4′** (§7.3): a polynomial lower bound on the one-layer Pauli-mixing chain gap — hence polynomial-depth `negl(n)`-approximate 2-designs and anticoncentration — for instances passing the extended certificate. Three components: **Lemma P** (proved completely, elementary): each chain move is an orthogonal projection, and a Kaczmarz-style telescoping + Cauchy–Schwarz argument gives `gap(ordered product) ≥ γ_avg/(8m)`; **anchor theorem** (cited): Haah–Liu–Tan (arXiv:2402.05239, CMP 2025) prove `Ω(1/t)` gap for the uniform-random-Pauli-rotation walk — the same chain with the fully-random move set; **Lemma C** (near-complete): Diaconis–Saloff-Coste comparison routes uniform-Pauli moves through our fixed `Θ(n⁴)` generators with single-detour reroutes, whose universal availability ("detourability") reduces to a poly-time linear-algebra check.
 - **Detourability added to the certificate** (`certify_mixing_preconditions`, implemented + tested): for every generator `g`, `span{h : ⟨g,h⟩=1} = F₂^{2n}` ⟹ *no state anywhere* lacks a detour helper. Empirically full-rank for all 126 generators at `n=8`, every seed; provably fails at `n ≤ 6` (too few generators — where the gap is instead computed exactly); holds w.h.p. asymptotically by the §7.4.2-style union bound. Crypto sizes are deep in the valid regime.
 - Numerically verified: Lemma P's bound holds at `n=5` (measured product gap `0.471` ≥ bound `2.1×10⁻⁴`); the averaged-chain gap measured (`0.0255` at `n=5`).
 - **Honest residuals, explicitly listed** (§7.3): Lemma C's final congestion audit and the off-diagonal-sector write-up duplication — identified arguments awaiting careful prose, plus external verification. **The program now has no formally open problems**, only write-up and verification work.
-- Tests 78 → 79 (mixing-preconditions test), all passing. Header status, §11.1 assessment, risk/resource tables, and Next-step roadmap updated accordingly. Added Ref. for Haah–Liu–Tan.
+- Tests 78 → 79 (mixing-preconditions test), all passing. Header status and §11.1 assessment updated accordingly. Added Ref. for Haah–Liu–Tan.
 
 **Key changes from v4.2 (the v4.3 revision):**
 - **§7.3 rebuilt around proved theorems instead of literature analogies.** Theorem D1 (proved): the second-moment operator of Family B's key-derived circuit ensemble reduces *exactly* to a Markov chain on the `4ⁿ−1` nontrivial Paulis ("Pauli-mixing chain"); 2-design formation ⟺ chain mixing. Theorem D2 (proved): every DLA-certified instance's ensemble converges weakly to Haar (Itô–Kawada), hence forms `ε`-approximate `t`-designs at finite depth, unconditionally. Lemma D3 (proved): `≥3`-bit angle discretization leaves the second-moment operator *exactly* unchanged — the discretization challenge is closed with zero loss, not approximation. Conjecture D4 (the program's single remaining open item): a uniform-in-`n` polynomial depth bound; stated with proof route and supporting numerics.
@@ -1649,26 +1872,26 @@ For grounding the Fermi-Hubbard HVA claim in realistic electronic structure para
 - **Spreading lemma proved with exact constants** (§7.4.2): direct triple-triple bracket edges cover every distinct-mode vertex pair with probability `1−(15/16)^{C(n−2,2)}` (events mutually independent across helper pairs), numerically corroborated (`33%`/`64%` observed vs `32.1%`/`62.1%` predicted at `n=6`/`8`). With this, **the generic full-`su(2ⁿ)` statement is now a theorem** for all `n ≥ 5`, not a certified-only claim; the certificate implementation was upgraded to harvest these generator-generator edges (bucketed, near-linear).
 - **Exact `n=8` Fermi-Hubbard DLA computed: `4658`** (was: lower bound `≥4257`), via a new charge-sector-decomposed closure (`compute_dla_dimension_charge_sector`, validated against `24`/`343`; `>100×` speedup, 175 s at `n=8`). Ratio to the proved bound rises `0.686 → 0.860 → 0.951`: strongest evidence yet that Family A's DLA is `(1−o(1))×` an exponential bound.
 - **Proposition (proved, §7.1): `dim(𝔤)` is invariant under arbitrary — not only Clifford — re-encodings** (unitary conjugation is a Lie-algebra automorphism; verified numerically: `24 → 24` under a random dense non-Clifford `V`, while `M₂` changed `0 → 2.17`). The non-Clifford open problem is correspondingly sharpened to the `M₂` half only.
-- **§7.5 separation formalized:** precise no-symmetry-respecting-reduction proposition (representation-theoretic); both oracle constructions concretely specified with their verification obligations scoped (adaptive-query arguments left to the cryptography collaborator, per field practice).
-- Feasibility/risk/resource tables and §11.2 computation inventory updated; tests 77 → 78 (sector-DLA cross-validation added), all passing.
+- **§7.5 separation formalized:** precise no-symmetry-respecting-reduction proposition (representation-theoretic); both oracle constructions concretely specified with their verification obligations scoped (adaptive-query arguments left as future work).
+- §11.2 computation inventory updated; tests 77 → 78 (sector-DLA cross-validation added), all passing.
 
 **Key changes from v4.1 (the v4.2 revision):**
 - **Resolved the mixed-degree full-`su(2ⁿ)` question in certified form** (§7.4.2): (a) proved **Lemma A** — any bracket-closed set of Majorana monomials containing all `2n` singles and one triple is the full `su(2ⁿ)` — by an explicit grow/shrink degree induction, verified independently at `n=5,6`; (b) established that a flavor-independent blanket theorem is **impossible** (explicit counterexample: the all-same-flavor assignment is exponentially confined, verified `dim=30` vs `1023` at `n=5`); (c) therefore adopted **certified key generation**: a poly-time, sound per-instance certificate (targeted bracket harvest of the `2n` singles + degree-truncated-closure fallback) implemented as `RandomKLocalFermionHamiltonian.certify_full_dla` / `generate_certified`, with 5 new regression tests (76 total, all passing) — every accepted key carries an unconditional proof of full DLA; (d) proved the first-single and group-level keygen-efficiency lemmas (`e^{−Ω(n)}` and `2^{−Ω(n³)}` failure respectively); the spreading-connectivity lemma is at detailed-argument level with routine bookkeeping remaining, and now affects only keygen's expected resample count, not any security claim
 - Added **Contribution 7 (DLA-certified key generation)** to the contributions list — expressivity machine-checked at keygen rather than assumed
-- Updated feasibility (§11.1) and risk (§11.4) tables accordingly: the "mixed-degree fails at larger `n`" deployment risk is eliminated (certified keys); residual risk is keygen efficiency only (low/low)
+- Updated the status table (§11.1) accordingly: the "mixed-degree fails at larger `n`" deployment risk is eliminated (certified keys); residual risk is keygen efficiency only (low/low)
 - Empirical: 12/12 random instances (`n=5,6`, six seeds each) certify — 10 by fast harvest, 2 by the fallback in `<0.1` s
 
-**Q1 consistency pass (v4.2, post-Kaggle-run):**
-- Promoted DLA-certified key generation to a full contribution: added **Contribution 7** (§7.7) with TOC entry, abstract mention, §8.4 novelty-verdict item (7), and §12 paper-structure entries; the exec-summary count is now 7 contributions consistently throughout
+**Consistency pass (v4.2, post-Kaggle-run):**
+- Promoted DLA-certified key generation to a full contribution: added **Contribution 7** (§7.7) with TOC entry, abstract mention, and §8.4 novelty-verdict item (7); the exec-summary count is now 7 contributions consistently throughout
 - Corrected an `n=4` reproducibility discrepancy the Kaggle run surfaced: the §7.4.2 table previously quoted a single value (`15`) for the mixed-degree `n=4` DLA, but that size is below the certification threshold and its dimension is *instance-dependent* (observed `8`–`24` across 20 seeds; the notebook default prints `8`). The table now states this honestly, and a new regression test (`TestDLACertificate::test_certificate_soundness_declines_submaximal_n4`) confirms the certificate soundly declines all 20 sub-maximal `n=4` instances — turning the discrepancy into a soundness check. Test count 76 → 77
 - Clarified the `quantum_security_applicable` flag's docstring (`crypto/primitives.py`) to mean "meets the DLA precondition for quantum security," not "quantum security proven" (which remains contingent on the §11.1 anticoncentration item)
-- No technical claim changed; this pass only reconciles cross-references, counts, and one non-reproducible quoted number for Q1 submission readiness. Tests 77/77 passing; notebook regenerated and verified
+- No technical claim changed; this pass only reconciles cross-references, counts, and one non-reproducible quoted number for submission readiness. Tests 77/77 passing; notebook regenerated and verified
 
 **Key changes from v4.0 (the v4.1 revision):**
 - Wrote a **complete, explicit reduction proof** for the classical-adversary half of Contribution 2 (§7.2): given a PPT adversary breaking the one-way puzzle, constructs a PPT classical simulator violating the gauge floor (Proposition 1) — previously only sketched informally. Holds for either circuit family, under the stated Average-Case Gauge-Robust Hardness Assumption.
 - **Narrowed (not yet closed) the anticoncentration/2-design open item** (§7.3, §11.1) — the single item that subsumed the quantum-adversary security proof, the PRU depth bound, and the worst-case-to-average-case reduction in v4.0 — via three independent, peer-reviewed literature results covering closely analogous ensembles: Dalzell-Harrow-Koh-La Placa (anticoncentration in `O(log n)` depth for all-to-all architectures), Haferkamp-Hunter-Jones (spectral gaps for all-to-all interactions), and Cotler-Hunter-Jones-Liu-Yoshida (design formation for Brownian SYK-type Hamiltonians at linear depth). None analyze Family B's *exact* static, Trotterized construction, so the item remains open, but the remaining task is now a well-scoped adaptation rather than an open-ended search.
 - **Narrowed (not yet closed) the mixed-degree full-`su(2ⁿ)`-for-all-`n` open item** (§7.4.2) via a structural argument: permutation-symmetry of the (all-degree-3-and-4) generator set plus explicit bracket-degree arithmetic shows every Majorana degree is reachable and neither known DLA-confining mechanism (charge conservation, fermion parity) applies — modulo an explicit genericity argument for the per-monomial random flavor choice, and an exhaustive (not yet completed) degree-by-degree closure check.
-- Updated the corresponding rows of the feasibility/risk tables (§11.1) and added 3 new references (§18, Refs. 64–66) to reflect the above; renumbered subsequent references accordingly.
+- Updated the corresponding rows of the status table (§11.1) and added 3 new references (Refs. 64–66) to reflect the above; renumbered subsequent references accordingly.
 - No change to the one-way-puzzle pivot itself, the physics (Lemma 1, Proposition 1, §7.4's symmetry classification), or the sparse Lie-closure algorithm (§7.6) — all as established in v4.0/v3.0.
 
 **Key changes from v3.0 (carried forward from the v4.0 revision):**
@@ -1678,5 +1901,5 @@ For grounding the Fermi-Hubbard HVA claim in realistic electronic structure para
 - The one-way-puzzle formulation also removes an awkward artifact of the earlier QC-OWF security game: "preimage uniqueness" no longer needs an ad hoc patch, since "find any valid key" is native to the primitive's definition (§7.2)
 - Added two corroborating/alternative literature routes, not adopted as primary: Fefferman-Ghosh-Sinha-Yuen's one-way-state-generator-from-no-learning-conjecture construction (arXiv:2504.15343), and Hiroka-Hsieh-Morimae's proof that one-way puzzles exist iff proper quantum distribution learning is hard on average (arXiv:2507.01292) — both are recorded as fallback routes if the Khurana-Tomer anticoncentration verification does not go through (§8.2 Works 14–15)
 - Kretschmer-Qian-Tal's QC-OWF is retained throughout as related work: a strictly stronger primitive whose existence-without-classical-OWFs result remains valuable context, but which is no longer the paper's load-bearing framework
-- Updated abstract, core thesis, security game, literature comparison table, feasibility/risk tables, timeline, collaboration targets, glossary, and references throughout to reflect the above; no changes to the physics (Lemma 1, Proposition 1, the symmetry classification of §7.4, or the sparse Lie-closure algorithm of §7.6), which remains exactly as verified in v3.0
-**Next step (updated, v4.4):** No formally open problem remains. The path to submission is now: (1) complete the two D4′ write-up residuals — Lemma C's congestion audit and the off-diagonal-sector duplication (§7.3) — identified arguments needing careful prose, suited to a Markov-mixing-literate collaborator or a focused solo pass; (2) external verification of the in-house proofs (the §7.2 reduction, Lemmas A/P/C, the spreading and first-single lemmas, Theorems D1–D2/D4′) — standard practice for any single-team result set; (3) the two oracle-separation adaptive-query arguments (§7.5, optional for a first paper per the field's norm); (4) optional numerics extensions (`n=10` sector-DLA, `n=7,8` chain gaps, §11.2); (5) paper writing per §12.
+- Updated abstract, core thesis, security game, literature comparison table, glossary, and references throughout to reflect the above; no changes to the physics (Lemma 1, Proposition 1, the symmetry classification of §7.4, or the sparse Lie-closure algorithm of §7.6), which remains exactly as verified in v3.0
+**Open items (v5.5):** O1 and O3–O9 (§11.1). Every number in this document is reproducible with `gauge_robust_crypto/scripts/reproduce_v5_numerics.py`.

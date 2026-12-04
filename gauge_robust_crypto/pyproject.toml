@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "gauge-robust-quantum-crypto"
 version = "0.1.0"
-description = "Gauge-Robust Quantum Cryptography: One-Way Functions and Pseudorandom Unitaries from Encoding-Invariant Quantum Resources"
+description = "Certified Majorana random circuits: universality, anticoncentration and one-way puzzles (reference implementation)"
 # README lives at the repository root; long_description is supplied by setup.py.
 dynamic = ["readme"]
 authors = [
@@ -39,20 +39,16 @@ dev = [
     "ruff>=0.1.0",
     "mypy>=1.5.0",
 ]
-docs = [
-    "sphinx>=7.0.0",
-    "sphinx-rtd-theme>=1.3.0",
+# tensor-network contraction-order search of the attack study (crypto/attacks.py,
+# reproduce_v5_numerics.py --only attacks); everything else needs numpy/scipy only
+attacks = [
+    "cotengra>=0.6",
 ]
 
 [project.urls]
-Homepage = "https://github.com/yourusername/gauge-robust-quantum-crypto"
-Repository = "https://github.com/yourusername/gauge-robust-quantum-crypto"
-Documentation = "https://github.com/yourusername/gauge-robust-quantum-crypto/docs"
-Issues = "https://github.com/yourusername/gauge-robust-quantum-crypto/issues"
-
-[project.scripts]
-grqc-validate = "scripts.validate:main"
-grqc-analyze = "scripts.analyze:main"
+Homepage = "https://github.com/tom32bit/Gauge-Robust-Quantum-Cryptography"
+Repository = "https://github.com/tom32bit/Gauge-Robust-Quantum-Cryptography"
+Issues = "https://github.com/tom32bit/Gauge-Robust-Quantum-Cryptography/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]
