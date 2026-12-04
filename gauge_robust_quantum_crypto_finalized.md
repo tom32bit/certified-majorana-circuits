@@ -63,9 +63,9 @@
 
 This document is the finalized research plan for a novel contribution to **quantum cryptography** that emerges directly from the authors' existing paper, *"The Encoding Gauge of Fermionic Variational Quantum Algorithms: Classical Simulability is Relative, Trainability is Invariant."*
 
-The existing paper proves a central dichotomy: certain quantum resources — specifically the **dynamical Lie algebra (DLA) dimension** `dim(𝔤)` and the **non-stabilizerness (magic)** `M₂` — are **gauge-invariant** under the encoding orbit of fermion-to-qubit mappings. No change of representation (Jordan-Wigner, Bravyi-Kitaev, ternary tree encodings, etc.) can alter these quantities. Classical simulation hardness is controlled precisely by these invariants.
+The existing paper proves a central dichotomy: certain quantum resources — specifically the **dynamical Lie algebra (DLA) dimension** `dim(𝔤)` and the **non-stabilizerness (magic)** `M₂` — are **gauge-invariant** under the encoding orbit of fermion-to-qubit mappings. No change of representation (Jordan-Wigner, Bravyi-Kitaev, ternary tree encodings, etc.) can alter these quantities. They control the encoding-optimized cost of the known classical simulators (Proposition 1), so large values are necessary for classical hardness but do not prove it (§3.3).
 
-The proposed new paper introduces the following idea: **these gauge-invariant resources can serve as the foundation for quantum cryptographic security**. Because they are provably representation-independent, any cryptographic construction grounded in them is automatically immune to a class of representation-change attacks. This property — **gauge-robustness** — is a genuinely new security property that does not appear in any existing cryptographic construction.
+The program began from the idea that **these gauge-invariant resources could serve as the foundation for quantum cryptographic security**, with immunity to re-encoding ("gauge-robustness") as a new security property. Version 5.0 withdraws both readings: large invariants do not imply classical hardness (§3.3), and robustness to efficient re-encodings is automatic for every primitive secure against efficient adversaries (Proposition R). The proposed paper builds on what survives. The certified Majorana random-circuit family `𝒞_B` has proved anticoncentration, certified polynomial-depth universality and average-case `#P`-hardness of exact and near-exact computation, and it carries two one-way puzzles whose security reduces to named assumptions of standard form (§7.2). The gauge results enter as the encoding-invariance of the certificates and of the assumption statements (§7.1).
 
 ### Key Correction (Version 5.0): The Cryptographic Layer Is Repaired
 
@@ -337,7 +337,7 @@ The encoding gauge paper firmly establishes:
 
 1. **Mathematical framework:** Encoding orbits as a Clifford gauge group; classification of resources as covariant vs. invariant
 2. **Proved theorem:** Non-stabilizerness and DLA dimension are Clifford-invariant (Lemma 1)
-3. **Proved proposition:** Encoding-optimized classical simulation cost is bounded below by the invariant resources (Proposition 1 — gauge floor)
+3. **Proved proposition:** The encoding-optimized cost of the known classical simulators is bounded *above* in terms of the invariant resources, so large invariants are necessary for classical hardness (Proposition 1 — gauge floor; a necessary-condition filter, not a lower bound, §3.3)
 4. **Practical criterion:** Genuine quantum hardness requires large invariant resources; covariant Pauli weight is not sufficient
 
 ### 5.2 What Quantum Cryptography Currently Has (updated, v5.0)
@@ -1219,11 +1219,11 @@ A systematic literature search was conducted across the following axes:
 
 | Aspect | Kretschmer et al. (2025) | Proposed paper |
 |---|---|---|
-| **Core contribution** | Proves QC-OWFs can exist without classical OWFs | Constructs a gauge-robust one-way puzzle from VQA resources (§4.2); discusses QC-OWF as a possible future strengthening |
-| **Hardness source** | Abstract quantum complexity, via oracle relativization | Specific: `dim(𝔤)`, `M₂`, gauge floor, and (pending) the Khurana-Tomer `P^#P`-hardness route |
+| **Core contribution** | Proves QC-OWFs can exist without classical OWFs | Two one-way puzzles on the certified Majorana family `𝒞_B` (§7.2): classical security ⇐ XQUATH (Theorem C1), quantum security ⇐ Conjecture AH + `P^#P ⊄ (io)BQP/qpoly` (Theorem C2); QC-OWF left as a possible future strengthening |
+| **Hardness source** | Abstract quantum complexity, via oracle relativization | Concrete: certified worst-case `#P`-hardness (Proposition U), average-case hardness of exact and near-exact computation (Theorem W2A), and the named assumptions XQUATH and AH; `dim(𝔤)` and `M₂` serve only as necessary-condition filters (§3.3) |
 | **Physical basis** | None | Fermionic VQAs, Hamiltonians, encoding gauge |
 | **Gauge/encoding** | Not addressed | Central theorem |
-| **Gauge-robustness** | Not defined | New security property |
+| **Gauge-robustness** | Not defined | Not claimed (automatic for every primitive secure against efficient adversaries; Proposition R) |
 | **Explicit construction** | Oracle-based — no concrete circuit family, no reusable reduction template | Explicit Hamiltonian families, symmetry-classified |
 | **Role in proposed paper (revised, v4.0)** | **Related work** — an important existence result for a *stronger* primitive, whose proof technique (oracle relativization) was found, on inspection (see §1 Version 4.0 correction), not to transfer to a concrete-circuit setting | **Not the load-bearing framework** — superseded for this purpose by Khurana-Tomer (Work 6, below); left as a candidate for a future, independently-proved strengthening |
 
@@ -1234,37 +1234,37 @@ A systematic literature search was conducted across the following axes:
 | Aspect | Lu et al. (2026) | Proposed paper |
 |---|---|---|
 | **Core object** | Random quantum stabilizer codes | Fermionic VQA circuits with large invariant resources |
-| **Hardness assumption** | Decoding random stabilizer codes | Simulating/inverting gauge-invariant-hard circuits |
+| **Hardness assumption** | Decoding random stabilizer codes | XQUATH(𝒞_B) for classical security; Conjecture AH(𝒞_B) + `P^#P ⊄ (io)BQP/qpoly` for quantum security (§7.2) |
 | **Algebraic structure** | Stabilizer group / code theory | Dynamical Lie algebra + Clifford gauge group |
 | **Representation** | Fixed — no encoding orbit considered | Encoding-independent by design |
 | **Physical motivation** | Abstract codes | Fermionic Hamiltonians, chemistry, SYK-type models |
 | **Gauge invariance** | Not addressed | Central theorem |
 | **Security category** | PQC (classical eval) | Quantum cryptography (quantum eval) |
-| **Separation from LPN** | Proved | Structural argument + oracle sketch |
+| **Separation from LPN** | Proved | Not claimed: §7.5 records only that no implication from LWE is known; an oracle separation is optional future work (O7) |
 
-**Verdict:** Does not pre-empt. Shares the broad theme of quantum-native hardness but uses completely different mathematical structures (code theory vs. Lie algebra theory), different physical settings, and different security categories (PQC vs. quantum cryptography). The separation from LPN methodology (symplectic structure) provides a useful template.
+**Verdict:** Does not pre-empt. Shares the broad theme of quantum-native hardness but uses completely different mathematical structures (code theory vs. Lie algebra theory), different physical settings, and different security categories (PQC vs. quantum cryptography). Their separation-from-LPN methodology (symplectic structure) is a possible template for the optional separation O7 (§7.5).
 
 #### Work 3: Gu, Leone, Ghosh, Eisert, Yelin & Quek (PRL 2024) — "Pseudomagic Quantum States"
 
 | Aspect | Gu et al. (2024) | Proposed paper |
 |---|---|---|
-| **Core object** | Quantum states indistinguishable from high-magic states | VQA circuits with gauge-invariant hardness |
-| **Magic usage** | As a property of output states for state-level indistinguishability | As a gauge-invariant hardness *witness* in a security reduction |
-| **Cryptographic primitive** | Pseudorandom quantum states (PRS) | One-way puzzles, PRUs |
+| **Core object** | Quantum states indistinguishable from high-magic states | Certified Majorana random circuits (`𝒞_B`) and their output distributions |
+| **Magic usage** | As a property of output states for state-level indistinguishability | Only as a necessary-condition filter (Proposition 1, §3.3); no security reduction uses it |
+| **Cryptographic primitive** | Pseudorandom quantum states (PRS) | One-way puzzles (PRUs only as Conjecture PRU, §7.3) |
 | **Encoding/gauge** | Not addressed | Central theorem |
 | **VQA connection** | None | Direct — HVA circuits, fermionic Hamiltonians |
-| **Security reduction** | From PRS existence assumption | From gauge floor + 2-design lower bound |
-| **Gauge-robustness** | Not defined | New property |
+| **Security reduction** | From PRS existence assumption | From XQUATH (Theorem C1); from Conjecture AH + `P^#P ⊄ (io)BQP/qpoly` (Theorem C2) |
+| **Gauge-robustness** | Not defined | Not claimed (automatic; Proposition R) |
 
-**Verdict:** Does not pre-empt. Both use magic (M₂) in a cryptographic context, but the mechanism is different: Gu et al. use it for state-level indistinguishability; this paper uses it as a gauge-invariant hardness witness certifying simulation cost. The VQA connection, the encoding gauge framework, and the gauge-robustness property are all absent in Gu et al.
+**Verdict:** Does not pre-empt. Gu et al. use magic for state-level indistinguishability; here `M₂` is only a necessary-condition filter (§3.3), and security rests on the sampling hardness of `𝒞_B` (Theorems C1, C2). The VQA connection and the encoding-gauge framework are absent in Gu et al.
 
 #### Work 4: Ananth, Qian & Yuen (CRYPTO 2022) — "Cryptography from Pseudorandom Quantum States"
 
 | Aspect | Ananth et al. (2022) | Proposed paper |
 |---|---|---|
-| **Starting point** | Existence of PRSs (assumed) | Gauge-invariant hardness (derived from physical principles) |
-| **Primitives** | Bit commitment, encryption | One-way puzzles, PRUs |
-| **Hardness basis** | Classical OWFs | VQA circuit invariants |
+| **Starting point** | Existence of PRSs (assumed) | Sampling hardness of `𝒞_B`: certified worst-case `#P`-hardness and proved anticoncentration, plus the named assumptions XQUATH and AH |
+| **Primitives** | Bit commitment, encryption | One-way puzzles, quantum bit commitments, inefficient-verifier proofs of quantumness (PRUs only as a conjecture) |
+| **Hardness basis** | Classical OWFs | Output-probability hardness of `𝒞_B`; no one-way functions (§7.5) |
 | **Gauge/encoding** | Not addressed | Central theorem |
 | **Fermionic/VQA** | None | Direct |
 
@@ -1272,29 +1272,29 @@ A systematic literature search was conducted across the following axes:
 
 #### Work 5: Ji, Liu & Song (CRYPTO 2018) — "Pseudorandom Quantum States"
 
-The foundational PRS/PRU paper. Defines these primitives and shows OWFs imply PRSs. Does not address gauge invariance, encoding orbits, fermionic problems, or VQA circuits. The proposed paper's PRU construction uses an entirely different security foundation.
+The foundational PRS/PRU paper. Defines these primitives and shows OWFs imply PRSs. Does not address gauge invariance, encoding orbits, fermionic problems, or VQA circuits. The proposed paper states PRU security for its family only as a conjecture (Conjecture PRU, §7.3).
 
 **Verdict:** Does not pre-empt. Foundational reference only.
 
 #### Work 6: Khurana & Tomer (arXiv:2409.15248, STOC 2025) — "Founding Quantum Cryptography on Quantum Advantage, or, Towards Cryptography from #P-Hardness" — **Primary Framework Reference (Revised, v4.0)**
 
-This paper's role is upgraded in Version 4.0: it is now the **primary framework reference for Contribution 2** (§4.2, §7.2), replacing Kretschmer-Qian-Tal (Work 1, above) in that role, following the literature-review finding (§1, Version 4.0 correction) that Kretschmer-Qian-Tal's proof technique is oracle-relativized and does not transfer to a concrete circuit construction, whereas Khurana-Tomer give a concrete, unrelativized, standard-model reduction from `P^#P ⊄ (io)BQP/qpoly` (equivalently, the hardness of approximating random-circuit/BosonSampling/IQP output probabilities) to one-way puzzles and quantum bit commitments.
+This paper's role is upgraded in Version 4.0: it is now the **primary framework reference for Contribution 2** (§4.2, §7.2), replacing Kretschmer-Qian-Tal (Work 1, above) in that role, following the literature-review finding (§1, Version 4.0 correction) that Kretschmer-Qian-Tal's proof technique is oracle-relativized and does not transfer to a concrete circuit construction, whereas Khurana-Tomer give a concrete, unrelativized, standard-model reduction from `P^#P ⊄ (io)BQP/qpoly` to one-way puzzles and quantum bit commitments, for any sampling family satisfying their Definition 5.1 (anticoncentration plus average-case hardness of approximating output probabilities, as conjectured for random circuits, BosonSampling and IQP).
 
 | Aspect | Khurana & Tomer (2025) | Proposed paper |
 |---|---|---|
-| **Hardness source** | `P^#P`-hardness of approximating output probabilities of random quantum circuits / BosonSampling / RCS / IQP | Gauge-invariant VQA resources (DLA, magic) as classical-hardness witnesses; the same `P^#P`-hardness paradigm, applied to our specific circuit families, as the target for full quantum-adversary security |
-| **Circuit type** | General quantum circuits (random sampling ensembles: RCS, BosonSampling, IQP) | Fermionic VQA circuits (HVA, random Majorana) |
+| **Hardness source** | `P^#P`-hardness of approximating output probabilities of random quantum circuits / BosonSampling / RCS / IQP | The same paradigm on `𝒞_B`: certified worst-case `#P`-hardness (Proposition U), average-case hardness of exact and near-exact computation (Theorem W2A), and Conjecture AH for the approximation regime |
+| **Circuit type** | General quantum circuits (random sampling ensembles: RCS, BosonSampling, IQP) | Certified random Majorana circuits `𝒞_B` (Family B); the Hubbard HVA (Family A) has no cryptographic role (§7.4.1) |
 | **Gauge/encoding** | Not addressed | Central theorem (Lemma 1) |
 | **Physical motivation** | Abstract sampling ensembles | Fermionic Hamiltonians, chemistry, SYK/holography |
-| **Gauge-robustness** | Not defined | New property |
-| **Worst-case-to-average-case reduction** | Proved, for their specific ensembles (polynomial-interpolation / anticoncentration argument) | **Not yet established for our circuit families** — the single open technical item this paper's one-wayness claim now depends on (§11.1) |
-| **Template** | "Quantum advantage (`P^#P`-hardness) → one-way puzzles/commitments" | Same template, applied to gauge-invariant-hard fermionic VQA circuits — **the proposed paper's role is to instantiate this template concretely, contingent on the anticoncentration verification** |
+| **Gauge-robustness** | Not defined | Not claimed (automatic; Proposition R) |
+| **Worst-case-to-average-case reduction** | Not proved there: average-case approximation hardness is a hypothesis (their Definition 5.1); for RCS, BosonSampling and IQP it is the standard advantage conjecture | Proved for exact and `2^{−O(M log M)}`-approximate computation (Theorem W2A, Corollary W2A-R); the approximation regime that Khurana–Tomer need is Conjecture AH (O1, §11.1) |
+| **Template** | "Quantum advantage (`P^#P`-hardness) → one-way puzzles/commitments" | Same template, instantiated on `𝒞_B` with anticoncentration proved (Proposition AC) and worst-case hardness certified per instance (Proposition U); quantum security ⇐ Conjecture AH + `P^#P ⊄ (io)BQP/qpoly` (Theorem C2) |
 
-**Verdict:** Does not pre-empt. Provides the *load-bearing reduction template* this paper now adopts (§4.2), rather than a competing construction: Khurana-Tomer's ensembles (RCS, BosonSampling, IQP) are generic sampling problems with no gauge structure and no fermionic/VQA physical motivation, while this paper's contribution is to instantiate their template on gauge-invariant-hard, symmetry-classified fermionic circuits — a genuinely different, physically motivated circuit family, with the added gauge-robustness property their framework does not consider.
+**Verdict:** Does not pre-empt. Provides the *load-bearing reduction template* this paper now adopts (§4.2), rather than a competing construction: Khurana-Tomer's ensembles (RCS, BosonSampling, IQP) are generic sampling problems with no gauge structure and no fermionic/VQA physical motivation, while this paper's contribution is to instantiate their template on a certified, symmetry-classified fermionic family (`𝒞_B`), with anticoncentration proved and worst-case hardness certified for each deployed instance.
 
 #### Work 7: Kretschmer (TQC 2021) — "Quantum Pseudorandomness and Classical Complexity"
 
-Constructs an oracle where PRSs exist but classical OWFs do not. This is the methodological template for the oracle separation in Contribution 5 (§7.5) of the proposed paper. Does not address encoding gauge or gauge-invariant resources.
+Constructs an oracle where PRSs exist but classical OWFs do not. It is the methodological template for an oracle separation specific to `𝒞_B`, which §7.5 lists as optional future work (O7). Does not address encoding gauge or gauge-invariant resources.
 
 **Verdict:** Does not pre-empt. Provides the oracle separation methodology.
 
@@ -1324,27 +1324,27 @@ The authors' own prior work. Uses heuristic security arguments (entropy quality 
 
 #### Work 12: Brandão, Harrow & Horodecki (CMP 2016) — "Local Random Quantum Circuits are Approximate Polynomial Designs"
 
-Proves that random local circuits achieve approximate t-designs at polynomial depth. This is the technical foundation for the depth analysis in Contribution 3 (PRU 2-design guarantee) — now correctly scoped to the specific family (Family B) proved to satisfy the theorem's Lie-algebra hypothesis. Not a cryptographic paper.
+Proves that random local circuits achieve approximate t-designs at polynomial depth. It is background for the design-depth question of Contribution 3, which for Family B is open: Theorem D4′ is conditional on the unproven Lemma C (item O5, §7.3). A 2-design does not give a PRU (§7.3). Not a cryptographic paper.
 
-**Verdict:** Does not pre-empt. Provides mathematical tool used in PRU construction.
+**Verdict:** Does not pre-empt. Background for the design theory of §7.3; the PRU itself is only a conjecture (Conjecture PRU).
 
 #### Work 13: Sachdev & Ye (1993); Kitaev (2015, KITP) — The SYK Model
 
 The original references for the random Majorana Hamiltonian ("SYK") model, now explicitly invoked in this document's naming of Family B. Studied for quantum chaos, holography, and (more recently) random circuit complexity — not for cryptography.
 
-**Verdict:** Does not pre-empt. Provides the physical origin and naming convention for Family B; the proposed paper is the first to use this model class (in its mixed-Majorana-degree form) as a cryptographic hardness witness.
+**Verdict:** Does not pre-empt. Provides the physical origin and naming convention for Family B; to our knowledge, the proposed paper is the first to use this model class (in its mixed-Majorana-degree form) as a certified sampling family for cryptography (§7.2).
 
 #### Work 14: Fefferman, Ghosh, Sinha & Yuen (arXiv:2504.15343, 2025) — "The Hardness of Learning Quantum Circuits and its Cryptographic Applications"
 
 Constructs one-way state generators (OWSGs), quantum bit commitments, and digital signatures from a "computational no-learning"/"no-cloning" hardness conjecture on the output states of random 1D brickwork circuits at depth `O(log²n)`, via a concrete (non-oracle) protocol: classical key = circuit description, quantum output = the circuit's output state, verification applies the inverse circuit and checks for the all-zero outcome. Structurally close to what a state-based (rather than distribution/puzzle-based) version of our construction would look like — found during the same literature dive that identified Khurana-Tomer (Work 6) as the primary framework.
 
-**Verdict:** Does not pre-empt. Different circuit ensemble (generic 1D brickwork vs. our fermionic HVA/Majorana families), and — unlike Khurana-Tomer's route — their hardness source is a freshly invented conjecture specific to their own ensemble rather than an established complexity assumption, which is why this paper does not adopt it as primary (§4.2). Retained as corroborating evidence that state/circuit-learning hardness is a fruitful direction for VQA-circuit-based cryptography, and as a fallback template if the Khurana-Tomer anticoncentration verification (§11.1) does not go through.
+**Verdict:** Does not pre-empt. Different circuit ensemble (generic 1D brickwork vs. our certified Majorana family `𝒞_B`), and — unlike Khurana-Tomer's route — their hardness source is a freshly invented conjecture specific to their own ensemble rather than an established complexity assumption, which is why this paper does not adopt it as primary (§4.2). Retained as corroborating evidence that state/circuit-learning hardness is a fruitful direction for VQA-circuit-based cryptography, and as a fallback template should Conjecture AH (O1, §11.1) be refuted.
 
 #### Work 15: Hiroka, Hsieh & Morimae (arXiv:2507.01292, 2025) — "Hardness of Quantum Distribution Learning and Quantum Cryptography"
 
-Proves a constructive, black-box equivalence: one-way puzzles exist **if and only if** proper quantum distribution learning is hard on average. This is a second possible route from our gauge floor (which is fundamentally a claim about the hardness of reproducing a circuit's output distribution) to one-way-puzzle security, independent of the `P^#P`/anticoncentration route of Khurana-Tomer.
+Proves a constructive, black-box equivalence: one-way puzzles exist **if and only if** proper quantum distribution learning is hard on average. It offers a second possible route to one-way-puzzle security for `𝒞_B`, through the average-case hardness of learning its output distributions, independent of the `P^#P`/anticoncentration route of Khurana–Tomer.
 
-**Verdict:** Does not pre-empt. A distinct, independently-discovered equivalence theorem in the same MicroCrypt landscape; not adopted as the primary route here because it requires formalizing the gauge floor in the specific "proper learning" technical sense their theorem uses, which is at least as much new work as verifying anticoncentration for the Khurana-Tomer route. Retained as a second candidate path and cross-check on the overall direction (both routes converge on "distribution/circuit-learning hardness begets one-way puzzles").
+**Verdict:** Does not pre-empt. A distinct, independently-discovered equivalence theorem in the same MicroCrypt landscape. It is not adopted as the primary route because the Khurana–Tomer route is further developed for `𝒞_B` (anticoncentration and near-exact average-case hardness are proved), whereas this route would need a new average-case learning-hardness assumption for `𝒞_B`. Retained as a second candidate path and cross-check on the overall direction (both routes converge on "distribution/circuit-learning hardness begets one-way puzzles").
 
 #### Work 16 (new, v5.0): Morimae, Shirakawa & Yamakawa (arXiv:2410.00499, STOC 2025) — "Cryptographic Characterization of Quantum Advantage"
 
@@ -1767,6 +1767,7 @@ Verification rests on three layers, strongest first.
   - *Remark MP (new).* Majorana propagation [103] and Pauli propagation against XQUATH. A proved bound: the gain is at most the captured Heisenberg weight × `2^{−2n}/(2ⁿ+1)`. Exact weight profiles show one layer is already Haar-like at `n = 8, 10`, including the best adaptive `K`-sparse capture.
   - *Minor fixes.* Per-term costs counted (exact simulation is cheapest from `n = 8`); mean versus typical decay rates; 1.01 → 1.02; the gate-by-gate Gaussian claim is automatic; one bit cheaper on the `q = 4` grid; TN search budget stated; `jw_mean_weight` off-by-one fixed (Jordan–Wigner CNOT counts).
 - **Code:** 135 tests, all passing; the notebook is regenerated. `crypto/attacks.py` gains post-selection scores and laws, the sign sampler, degree-`k` truncation argmax, the LP optimum, Corollary FS-R, the C1 cost columns and Heisenberg weight profiles. `reproduce_v5_numerics.py --only attacks` gains three subsections: post-selection law, full-support samplers and Remark MP.
+- **Consistency pass.** Pre-v5 passages that still stated withdrawn claims are restated in v5.0 terms. These are the opening of §1, item 3 of §5.1 (Proposition 1 bounds the known simulators from above; it is not a lower bound), and the §8.2 comparison tables and verdicts for Works 1–7 and 12–15. Those now make no gauge-robustness or gauge-floor security claims, state PRUs only as a conjecture, report the worst-to-average status of v5.1, and describe Khurana–Tomer's average-case hardness as their hypothesis (Definition 5.1) rather than a result.
 
 **Key changes from v5.3 (the v5.4 revision, 2026-12-03):**
 - **Verification strategy** (§11.3): three layers — machine checks, refereed building blocks, and independent review of the preprint.
