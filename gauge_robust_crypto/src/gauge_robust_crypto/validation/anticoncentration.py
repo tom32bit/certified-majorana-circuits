@@ -3,9 +3,9 @@ Anticoncentration diagnostics for the NATIVE unit-phase ensemble
 (input |0...0>, angles uniform, no stabilizer twirl) of a Pauli-rotation
 circuit family such as Family B.
 
-Collision identity (research document Sec. 7.3, Theorem D1'; proved there):
+Collision identity (paper, Theorem 5.4):
 for U = prod_j exp(-i phi_j h_j) with i.i.d. uniform phases (continuous, or
-any grid {2 pi k/N} with N not dividing 2 or 4),
+any grid {2 pi k/N} with N not dividing 4),
 
     E_phi[ 2^n sum_x p(x)^2 ]  =  E_b[ 2^{ dim( Lambda  cap  W_b Lambda ) } ],
 
@@ -13,7 +13,7 @@ where Lambda is the Z-type Lagrangian subspace of F_2^{2n} (the stabilizer
 group of |0...0>), b is a uniformly random coin vector and
 W_b = prod_j T_{g_j}^{b_j} is the product of the symplectic transvections
 T_g(v) = v + <v, g> g of the generators g_j (in circuit order). Equivalently,
-the diagonal Pauli-mixing Markov chain of Theorem D1 is the action of this
+the diagonal Pauli-mixing Markov chain is the action of this
 random transvection product on nonzero vectors. Since
 dim(Lambda cap W Lambda) = n - rank(X-block of W restricted to Lambda),
 the average collision probability of the uniform-phase ensemble can be

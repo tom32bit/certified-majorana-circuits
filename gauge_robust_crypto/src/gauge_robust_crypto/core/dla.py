@@ -2,8 +2,7 @@
 Dynamical Lie Algebra (DLA) Computation.
 
 This module implements the computation of the dynamical Lie algebra dimension
-for parameterized quantum circuits, following the sparse Lie closure algorithm
-from the encoding gauge paper.
+for parameterized quantum circuits with a sparse Lie closure over Pauli strings.
 """
 
 from __future__ import annotations

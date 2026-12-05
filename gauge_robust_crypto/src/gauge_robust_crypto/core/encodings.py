@@ -2,7 +2,7 @@
 Fermion-to-Qubit Encodings and the Encoding Gauge.
 
 This module implements the standard family of fermion-to-qubit encodings
-and their Clifford equivalence relations as described in the encoding gauge paper.
+and the Clifford equivalences between them (paper, Section 9.1).
 """
 
 from __future__ import annotations
@@ -799,7 +799,7 @@ def clifford_unitary_from_cnot_network(
     """Build the dense unitary of a CNOT network (a Clifford circuit).
 
     The returned matrix is the product of the individual CNOT gates and is used
-    to verify Clifford-invariance of magic (Lemma 1(ii)): M_2(C|psi>) = M_2(|psi>).
+    to verify Clifford-invariance of magic: M_2(C|psi>) = M_2(|psi>).
     """
     dim = 2 ** n_qubits
     U = np.eye(dim, dtype=complex)
@@ -832,7 +832,7 @@ def verify_lemma1_invariance(
     state: Optional[np.ndarray] = None,
 ) -> Dict[str, Optional[bool]]:
     """
-    DLA half of Lemma 1, checked with the EXACT symplectic maps relating
+    Encoding invariance of dim(g) (paper, Section 9.1), checked with the EXACT symplectic maps relating
     Jordan-Wigner (the encoding of ``dla_generators``) to every other standard
     encoding (``EncodingFamily.verify_gauge_equivalence``).
 

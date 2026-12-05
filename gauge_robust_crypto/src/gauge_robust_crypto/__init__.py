@@ -6,7 +6,7 @@ classification, the universality certificate and compiler, anticoncentration,
 one-way puzzles, the worst-to-average reduction and the attack study.
 """
 
-__version__ = "0.1.0"
+__version__ = "1.0.0"
 __author__ = "Abdullah Al Shafin, S.M. Yousuf Iqbal Tomal"
 __affiliation__ = "BRAC University"
 

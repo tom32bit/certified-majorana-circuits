@@ -6,7 +6,7 @@ import os
 
 from setuptools import setup, find_packages
 
-# README now lives at the repository root (one level above this file); fall back
+# README lives at the repository root (one level above this file); fall back
 # to a local copy if present so the build works from either location.
 _here = os.path.dirname(os.path.abspath(__file__))
 _readme_candidates = [
@@ -28,7 +28,7 @@ with open("requirements.txt", "r", encoding="utf-8") as fh:
 
 setup(
     name="certified-majorana-circuits",
-    version="0.1.0",
+    version="1.0.0",
     author="Abdullah Al Shafin, S.M. Yousuf Iqbal Tomal",
     author_email="abdullah.al.shafin@g.bracu.ac.bd",
     description="Certified Majorana random circuits: universality, anticoncentration and one-way puzzles (reference implementation)",
@@ -38,7 +38,6 @@ setup(
     packages=find_packages(where="src"),
     package_dir={"": "src"},
     classifiers=[
-        "Development Status :: 3 - Alpha",
         "Intended Audience :: Science/Research",
         "License :: OSI Approved :: MIT License",
         "Operating System :: OS Independent",

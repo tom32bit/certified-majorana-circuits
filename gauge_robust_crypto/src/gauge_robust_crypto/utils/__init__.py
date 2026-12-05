@@ -24,8 +24,6 @@ from .helpers import (
     run_experiment_grid,
     compute_statistics,
     format_results_table,
-    estimate_classical_simulation_cost,
-    security_parameter_table,
 )
 
 __all__ = [
@@ -47,6 +45,4 @@ __all__ = [
     "run_experiment_grid",
     "compute_statistics",
     "format_results_table",
-    "estimate_classical_simulation_cost",
-    "security_parameter_table",
 ]

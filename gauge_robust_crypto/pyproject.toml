@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "certified-majorana-circuits"
-version = "0.1.0"
+version = "1.0.0"
 description = "Certified Majorana random circuits: universality, anticoncentration and one-way puzzles (reference implementation)"
 # README lives at the repository root; long_description is supplied by setup.py.
 dynamic = ["readme"]
@@ -14,7 +14,6 @@ authors = [
 ]
 license = {text = "MIT"}
 classifiers = [
-    "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
@@ -40,7 +39,7 @@ dev = [
     "mypy>=1.5.0",
 ]
 # tensor-network contraction-order search of the attack study (crypto/attacks.py,
-# reproduce_v5_numerics.py --only attacks); everything else needs numpy/scipy only
+# reproduce_numerics.py --only attacks); everything else needs numpy/scipy only
 attacks = [
     "cotengra>=0.6",
 ]

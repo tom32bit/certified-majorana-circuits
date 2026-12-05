@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """
-Reproduce every number reported for the repaired crypto layer
-(research document Versions 5.0-5.5, Sections 7.2, 7.3, 7.7 and 11.2).
+Reproduce the numerical results of the paper (see its Appendix B and Table B.1).
 
 Sections (select with --only, default: all):
   chain         exact native collision moment E[2^n sum p^2] via the Pauli chain
@@ -9,21 +8,22 @@ Sections (select with --only, default: all):
   universality  compilation costs of the certified-universality compiler
   xhog          XHOG scores: honest / uniform guessing / Clifford-rounding attack
   transvection  collision identity Monte Carlo for the native ensemble (n <= 48)
-  w2a           worst-to-average-case reduction (Theorem W2A / Corollary W2A-R, v5.1):
+  w2a           worst-to-average-case reduction (paper, Theorem 6.5 / Corollary 6.6):
                 worst-case embedding sizes, exact end-to-end recovery through a
                 corrupted oracle, Cauchy closeness, reduction parameters
-  attacks       classical attack study (O6, v5.2-v5.5): emulated XHOG scores and fidelities of
+  attacks       classical attack study (paper, Section 8): emulated XHOG scores and fidelities of
                 Clifford rounding / near-Clifford, Pauli-path truncation, gate omission,
                 patching and low-degree spoofers (n = 6-14); decay-law validation;
-                analytic attack costs vs exact simulation up to n = 100; v5.5: post-selection
+                analytic attack costs vs exact simulation up to n = 100; post-selection
                 (argmax) scores, the sign sampler, degree-<=k truncation argmax and the LP
                 optimum over low-degree distributions; post-selection-aware attack costs;
-                Heisenberg-operator weights on short Majorana monomials (Remark MP)
-  legacy        v4.x numbers still cited (n=4 sweep, certification acceptance,
-                spreading coverage, non-Clifford invariance) -- not in the default run
+                Heisenberg-operator weights on short Majorana monomials (Remark 8.3)
+  dla           Family-B Lie-algebra checks (exact closures for n = 5-7, n = 8 with --slow;
+                n = 4 sweep, certification acceptance, spreading coverage, non-Clifford
+                invariance) -- not in the default run
 
 Usage:
-  python scripts/reproduce_v5_numerics.py [--only SECTION ...] [--json OUT.json]
+  python scripts/reproduce_numerics.py [--only SECTION ...] [--json OUT.json] [--seed N] [--slow]
 
 All randomness is seeded; results print as one JSON object per line.
 """
@@ -90,7 +90,7 @@ def run_universality(results, rng):
 
 
 def run_cost_survey(results):
-    """v5.5 cost-bounded certificate: acceptance and exact worst compile cost over the
+    """Cost-bounded certificate (paper, Definition 4.5): acceptance and exact worst compile cost over the
     compiler's Pauli rotations (Z_q, X_q, Z_a Z_b), seeds 0-39 (no randomness consumed)."""
     for n in (5, 6, 7, 8):
         t0 = time.time()
@@ -153,7 +153,7 @@ def run_transvection(results, rng):
 
 
 def run_w2a(results, rng):
-    """Theorem W2A / Corollary W2A-R (Section 7.2, v5.1)."""
+    """Theorem 6.5 / Corollary 6.6 of the paper."""
     from fractions import Fraction
 
     from gauge_robust_crypto.core import apply_gates, cubic_gap, cubic_phase_circuit, random_stabilizer_description
@@ -242,7 +242,7 @@ def run_w2a(results, rng):
 
 
 def run_attacks(results, rng):
-    """Classical attack study O6 (Section 7.2, v5.2)."""
+    """Classical attack study (paper, Section 8)."""
     from gauge_robust_crypto.crypto.attacks import attack_cost_table, run_attack_suite
 
     # (a) emulated attacks on continuous-angle C_B, L = 1
@@ -275,7 +275,7 @@ def run_attacks(results, rng):
     emit(results, "attacks_law_validation", {
         "settings": len(good), "mean_rel_dev": float(np.mean(dev)), "max_rel_dev": float(np.max(dev)),
         "points": [[n, k, round(F, 4), round(Fp, 4)] for n, k, F, Fp in good]})
-    # (b') post-selection law 1 + F (H_{2^n} - 1) vs emulated argmax scores (v5.5)
+    # (b') post-selection law 1 + F (H_{2^n} - 1) vs emulated argmax scores
     emit(results, "attacks_post_selection_law", {
         "points": [[n, k, round(F, 4), round(ps, 3), round(se_ps, 3), round(pred, 3)]
                    for n, k, F, ps, se_ps, pred in ps_pairs if F >= 0.05]})
@@ -312,7 +312,7 @@ def run_attacks(results, rng):
             r = tensor_network_search(fam, fam.sample_instance(rng), max_repeats=4)
             r["sec"] = time.time() - t0
             emit(results, "attacks_tensor_network", r)
-    # (f) v5.5: full-support samplers built from few-body correlators (outside Proposition FS),
+    # (f) full-support samplers built from few-body correlators (outside Proposition 8.1),
     # exact simulation + post-selection, and the LP optimum over degree-<=k distributions.
     # Own stream, so (a)-(e) keep their numbers and (f) does not depend on cotengra.
     from gauge_robust_crypto.crypto.attacks import (
@@ -342,7 +342,7 @@ def run_attacks(results, rng):
             row["se_" + key] = float(np.std(v) / math.sqrt(len(v)))
         row["sec"] = time.time() - t0
         emit(results, "attacks_full_support", row)
-    # (g) v5.5, Remark MP: Majorana / Pauli propagation. Exact weight of the Heisenberg
+    # (g) Remark 8.3 of the paper: Majorana / Pauli propagation. Exact weight of the Heisenberg
     # operator U^dag Z_q U on short Majorana monomials / low-weight Paulis, and the best
     # adaptive K-sparse capture, vs a Haar-random reference V^dag Z_q V.
     from gauge_robust_crypto.crypto.attacks import (
@@ -383,8 +383,8 @@ def desc_state(desc):
     return stabilizer_statevector(desc)
 
 
-def run_legacy(results, rng):
-    """v4.x numbers that the v5.0 document still cites (Sections 7.1, 7.4.1, 7.4.2)."""
+def run_dla(results, rng):
+    """Family-B Lie-algebra checks (paper, Sections 3 and 4)."""
     import itertools
     from math import comb
 
@@ -398,8 +398,8 @@ def run_legacy(results, rng):
         c = RandomKLocalFermionHamiltonian(n_modes=4, n_layers=1, seed=seed)
         dims.append(c.verify_dla_su()[1])
         declined += int(not c.certify_full_dla()[0])
-    emit(results, "legacy_n4_sweep", {"seeds": 20, "dim_min": min(dims), "dim_max": max(dims),
-                                      "distinct_dims": sorted(set(dims)), "certificate_declined": declined})
+    emit(results, "dla_n4_sweep", {"seeds": 20, "dim_min": min(dims), "dim_max": max(dims),
+                                   "distinct_dims": sorted(set(dims)), "certificate_declined": declined})
     # (b) certification acceptance at n = 5, 6 (six seeds each); fallback = truncated closure used
     acc, fallback = 0, 0
     for n in (5, 6):
@@ -407,7 +407,7 @@ def run_legacy(results, rng):
             ok, info = RandomKLocalFermionHamiltonian(n_modes=n, n_layers=1, seed=seed).certify_full_dla()
             acc += int(ok)
             fallback += int(ok and "truncation_cap" in info)
-    emit(results, "legacy_certification", {"instances": 12, "accepted": acc, "via_fallback": fallback})
+    emit(results, "dla_certification", {"instances": 12, "accepted": acc, "via_fallback": fallback})
     # (c) spreading lemma: direct triple-triple edge coverage of distinct-mode vertex pairs
     for n in (6, 8):
         cov = []
@@ -421,19 +421,19 @@ def run_legacy(results, rng):
                     buckets.setdefault(m3 ^ b, []).append(b)
             edges = {a | b for lst in buckets.values() for a, b in itertools.combinations(lst, 2)}
             cov.append(len(edges) / (comb(n, 2) * 4))
-        emit(results, "legacy_spreading", {"n": n, "seeds": 20, "coverage_mean": float(np.mean(cov)),
-                                           "formula": 1 - (15 / 16) ** comb(n - 2, 2)})
+        emit(results, "dla_spreading", {"n": n, "seeds": 20, "coverage_mean": float(np.mean(cov)),
+                                        "formula": 1 - (15 / 16) ** comb(n - 2, 2)})
     # (c') exact sparse closure: mixed-degree Family B reaches the full su(2^n) (n = 8: ~10 min, --slow)
     for n in ((5, 6, 7, 8) if SLOW else (5, 6, 7)):
         t0 = time.time()
         full, dim = RandomKLocalFermionHamiltonian(n_modes=n, n_layers=1, seed=1).verify_dla_su()
-        emit(results, "legacy_full_dla", {"n": n, "dim": dim, "full_su": full, "sec": time.time() - t0})
+        emit(results, "dla_full_dla", {"n": n, "dim": dim, "full_su": full, "sec": time.time() - t0})
     # (d) dim(g) is invariant under a random NON-Clifford unitary; M2 is not
     h = FermiHubbardHVA(n_sites=2, n_layers=1)
     gens = [pauli_sum_to_dense(g, 4) for g in h.build_grouped_generators()]
     V = haar_random_unitary(4, seed=7)
     ref = h.get_reference_state()
-    emit(results, "legacy_non_clifford", {
+    emit(results, "dla_non_clifford", {
         "dim_before": compute_dla_dimension(4, [1j * G for G in gens]),
         "dim_after": compute_dla_dimension(4, [1j * V @ G @ V.conj().T for G in gens]),
         "m2_reference": compute_m2(ref, 4), "m2_conjugated": compute_m2(V @ ref, 4)})
@@ -441,11 +441,11 @@ def run_legacy(results, rng):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--only", nargs="+", choices=SECTIONS + ("legacy",), default=list(SECTIONS))
+    ap.add_argument("--only", nargs="+", choices=SECTIONS + ("dla",), default=list(SECTIONS))
     ap.add_argument("--json", default=None, help="also write all results to this JSON file")
     ap.add_argument("--seed", type=int, default=2026)
     ap.add_argument("--slow", action="store_true",
-                    help="legacy section: also run the ~10-minute exact n=8 Family-B closure")
+                    help="dla section: also run the ~10-minute exact n=8 Family-B closure")
     args = ap.parse_args(argv)
     global SLOW, SEED
     SLOW = args.slow
@@ -454,12 +454,12 @@ def main(argv=None):
     results = {}
     runners = {"chain": run_chain, "spectrum": run_spectrum, "universality": run_universality,
                "xhog": run_xhog, "transvection": run_transvection, "w2a": run_w2a, "attacks": run_attacks,
-               "legacy": run_legacy}
-    for name in SECTIONS + ("legacy",):
+               "dla": run_dla}
+    for name in SECTIONS + ("dla",):
         if name in args.only:
-            # Sections added in v5.1+ get their own stream seeded from --seed, so their
-            # numbers do not depend on which sections ran before them (the v5.0 sections
-            # keep the shared stream that produced the published numbers).
+            # w2a and attacks get their own stream seeded from --seed, so their numbers
+            # do not depend on which sections ran before them; the other sections share
+            # one stream and should be run together (the default).
             section_rng = np.random.default_rng(args.seed) if name in ("w2a", "attacks") else rng
             runners[name](results, section_rng)
             if args.json:

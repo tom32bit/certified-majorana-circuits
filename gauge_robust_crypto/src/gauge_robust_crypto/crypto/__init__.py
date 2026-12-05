@@ -1,35 +1,22 @@
 """
-Crypto module for Certified Majorana Circuits.
+Crypto module for Certified Majorana Circuits (paper, Sections 5-8).
 
-Repaired crypto layer (research document Version 5.0):
 - ``puzzles``: one-way puzzles from certified Majorana random circuits --
   the k-circuit XHOG puzzle (classically-secure one-way puzzle / IV-PoQ,
-  correctness proven, classical security under XQUATH) and the
-  Khurana-Tomer route (one-way puzzles secure against quantum adversaries
-  under Conjecture AH, via the derived distribution of KT Theorem 5.1;
-  ``NextBitPuzzle`` is the simpler native variant, secure under Conjecture NAH).
+  correctness proven, classical security under XQUATH; paper, Theorem 7.4)
+  and the Khurana-Tomer route (one-way puzzles secure against quantum
+  adversaries under Conjecture 7.1 (AH), via the derived distribution of
+  KT Theorem 5.1; paper, Theorem 7.7). ``NextBitPuzzle`` is the simpler
+  native variant, secure under NAH (paper, Remark 7.8).
 - ``worst_to_average``: the worst-to-average-case reduction for exact
-  output probabilities of C_B (Theorem W2A, Corollary W2A-R): worst-case
-  embedding, the Cayley rational path, Cauchy closeness bounds and exact
-  Berlekamp-Welch decoding.
-- ``attacks``: classical attack baselines for C_B (open item O6): near-Clifford
-  simulation, Pauli-path truncation, gate omission / patching, low-degree
-  spoofers (Proposition FS), and analytic cost models.
-- ``primitives``: legacy single-output function and candidate PRU (kept for
-  API stability; see their docstrings for what they do and do not provide).
+  output probabilities of C_B (paper, Theorem 6.5 and Corollary 6.6):
+  worst-case embedding, the Cayley rational path, Cauchy closeness bounds
+  and exact Berlekamp-Welch decoding.
+- ``attacks``: classical attack baselines for C_B (paper, Section 8):
+  near-Clifford simulation, Pauli-path truncation, gate omission / patching,
+  low-degree spoofers (Proposition 8.1), and analytic cost models.
 """
 
-from .primitives import (
-    SecurityGame,
-    QCParameters,
-    SecurityResult,
-    PseudorandomFunction,
-    QuantumComputableOWF,
-    GaugeRobustPRU,
-    estimate_security_parameters,
-    generate_qc_owf_family,
-    generate_gauge_robust_pru,
-)
 from .puzzles import (
     SamplingInstance,
     CertifiedSamplingFamily,
@@ -62,15 +49,6 @@ from .attacks import (
 )
 
 __all__ = [
-    "SecurityGame",
-    "QCParameters",
-    "SecurityResult",
-    "PseudorandomFunction",
-    "QuantumComputableOWF",
-    "GaugeRobustPRU",
-    "estimate_security_parameters",
-    "generate_qc_owf_family",
-    "generate_gauge_robust_pru",
     "SamplingInstance",
     "CertifiedSamplingFamily",
     "XHOGPuzzle",

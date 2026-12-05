@@ -206,7 +206,7 @@ def clifford_t_pauli_rotations(gate: tuple, n: int) -> List[tuple]:
     Z = e^{-i(pi/2)Z}, S = e^{-i(pi/4)Z}, T = e^{-i(pi/8)Z};
     H = e^{-i(pi/4)Z} e^{-i(pi/4)X} e^{-i(pi/4)Z};
     CZ = e^{-i(pi/4)Z_a} e^{-i(pi/4)Z_b} e^{+i(pi/4)Z_a Z_b}; CX(c,t) = H_t CZ H_t.
-    Feeding these to the certified compiler gives Proposition U's exact
+    Feeding these to the certified compiler gives Proposition 4.6's exact
     compilation (``RandomKLocalFermionHamiltonian.compile_gates``)."""
     from .encodings import PauliString
 

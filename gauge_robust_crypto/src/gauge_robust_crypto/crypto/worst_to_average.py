@@ -1,7 +1,6 @@
 """
 Worst-to-average-case reduction for the output probabilities of the certified
-sampling family C_B (research document Version 5.1, Section 7.2: Theorem W2A
-and Corollary W2A-R).
+sampling family C_B (paper, Section 6: Theorem 6.5 and Corollary 6.6).
 
 The reduction is Movassagh's Cayley path (Nature Physics 2023) specialised to
 one-parameter Pauli rotations. For a Hermitian Pauli h (h^2 = 1) and
@@ -485,12 +484,12 @@ def lebesgue_constant_bound(d: int) -> float:
 
 
 # ---------------------------------------------------------------------------
-# Parameters of Theorem W2A and Corollary W2A-R
+# Parameters of Theorem 6.5 and Corollary 6.6
 # ---------------------------------------------------------------------------
 
 
 def exact_reduction_parameters(M: int, beta: float, eta: float = 2.0 ** -40) -> Dict[str, float]:
-    """Parameters of Theorem W2A for an oracle that is exactly right on a
+    """Parameters of Theorem 6.5 for an oracle that is exactly right on a
     3/4 + 1/beta fraction of C_B: Delta = 1/(2 sqrt2 beta M), K = 8 beta d points,
     e = floor((K - d - 1)/2) correctable errors, per-trial success
     >= 1/2 + 1/beta (Markov), and the number of trials for majority error <= eta."""
@@ -509,7 +508,7 @@ def exact_reduction_parameters(M: int, beta: float, eta: float = 2.0 ** -40) -> 
 
 
 def robust_reduction_parameters(M: int) -> Dict[str, float]:
-    """Parameters of Corollary W2A-R: K = d + 1 Chebyshev nodes on [1 - Delta', 1]
+    """Parameters of Corollary 6.6: K = d + 1 Chebyshev nodes on [1 - Delta', 1]
     with Delta' = 1/(8 sqrt2 K M); oracle fraction 1 - 1/(8K); Cauchy tail cut
     T = 32 M / pi; per-trial failure <= 3/16 + 1/16. Output: log2 of the factor
     by which an additive oracle error is amplified at t = 0,

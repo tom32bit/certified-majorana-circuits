@@ -1,11 +1,10 @@
 """
-Numerical Validation and Security Parameter Estimation.
+Numerical validation of the circuit families.
 
 This module provides tools for:
-1. Validating gauge invariance of DLA dimension and M₂
-2. Computing security parameters for circuit families
-3. Numerical experiments to support the average-case hardness assumption
-4. Benchmarking circuit families at different system sizes
+1. Validating the encoding invariance of the DLA dimension and M₂
+2. DLA and M₂ scaling studies at small system sizes
+3. Benchmarking circuit families at different system sizes
 """
 
 from __future__ import annotations
@@ -55,7 +54,6 @@ class ValidationTask(Enum):
     GAUGE_INVARIANCE = "gauge_invariance"
     DLA_SCALING = "dla_scaling"
     M2_SCALING = "m2_scaling"
-    SECURITY_PARAMETERS = "security_parameters"
     FULL_ANALYSIS = "full_analysis"
 
 
@@ -78,7 +76,7 @@ class GaugeInvarianceValidator:
     """
     Validate gauge invariance of DLA dimension and M₂ across encodings.
 
-    Implements the numerical verification of Lemma 1 from the encoding gauge paper:
+    Numerical check of encoding invariance (paper, Section 9.1):
     - dim(𝔤) is invariant under Clifford conjugation
     - M₂ is invariant under Clifford conjugation
     """
@@ -305,121 +303,6 @@ class M2ScalingAnalyzer:
         return results
 
 
-class SecurityParameterEstimator:
-    """
-    Necessary-condition diagnostics across system sizes (name kept for API
-    stability; these are NOT security levels).
-
-    Computes the *simulation barrier* log2 min(dim g, 2^floor(M2)) -- the cost
-    scale of the two known classical simulators (Lie-algebraic,
-    stabilizer-rank). Proposition 1 makes large values necessary for hardness,
-    not sufficient. No unconditional bit-security estimate exists; the
-    conditional security statements of the repaired crypto layer are in
-    ``crypto.puzzles`` (research document Sec. 7.2).
-    """
-
-    SECURITY_LEVELS = [64, 128, 192, 256]
-
-    def __init__(self, circuit_factory: Callable[[int, int], VQACircuit]):
-        self.circuit_factory = circuit_factory
-
-    def estimate_for_sizes(
-        self,
-        n_sites_list: List[int],
-        n_layers: int,
-    ) -> List[Dict[str, Any]]:
-        """
-        Estimate security parameters for multiple system sizes.
-
-        Returns:
-            List of security parameter estimates
-        """
-        results = []
-        for n_sites in n_sites_list:
-            circuit = self.circuit_factory(n_sites, n_layers)
-            reference_state = circuit.get_reference_state()
-
-            # Analyze circuit. Gauge invariance is skipped here (expensive per
-            # size for grouped generators) -- it is checked once elsewhere
-            # (GaugeInvarianceValidator / run_full_validation) at a fixed size.
-            analysis = analyze_circuit_family(circuit, reference_state, check_gauge_invariance=False)
-
-            dla_dim = analysis["dla_dimension"]
-            m2 = analysis["m2_output"]
-            barrier = min(dla_dim, 2**int(m2))
-            barrier_bits = int(np.log2(barrier)) if barrier > 0 else 0
-
-            result = {
-                "n_sites": n_sites,
-                "n_qubits": circuit.n_qubits,
-                "n_layers": n_layers,
-                "dla_dimension": dla_dim,
-                "m2_value": m2,
-                "simulation_barrier_bits": barrier_bits,
-                "simulation_barrier": int(barrier),
-                # kept for API stability: no unconditional estimates exist
-                "classical_security_bits": None,
-                "quantum_security_bits": None,
-                "quantum_security_applicable": analysis["is_full_su"],
-                "is_full_su": analysis["is_full_su"],
-                "gauge_invariant": analysis["gauge_invariant_dla"] and analysis["gauge_invariant_m2"],
-            }
-            results.append(result)
-
-            print(
-                f"n={circuit.n_qubits}: simulation barrier {barrier_bits} bits "
-                f"(dim g = {dla_dim}, M2 = {m2:.3f}; necessary-condition diagnostic, "
-                f"not a security level), full su(2^n): {analysis['is_full_su']}"
-            )
-
-        return results
-
-    def find_minimum_qubits_for_security(
-        self,
-        target_classical_bits: int = 128,
-        target_quantum_bits: int = 128,
-        max_sites: int = MAX_EXACT_QUBITS // 2,
-    ) -> Dict[str, int]:
-        """
-        Smallest system size (within the exactly-simulable range) whose
-        simulation barrier reaches ``target_classical_bits`` -- a scan of the
-        necessary-condition diagnostic, not of security. ``min_qubits_quantum``
-        is always -1: no unconditional quantum bit-security estimate exists
-        (``target_quantum_bits`` is accepted for API stability only).
-
-        Returns:
-            Dictionary with the minimum qubit counts (-1 = not reached)
-        """
-        min_classical = None
-        min_quantum = None
-
-        # Never exceed the exact-simulation ceiling (prevents 2^n memory blow-up).
-        max_sites = min(max_sites, MAX_EXACT_QUBITS // 2)
-
-        for n_sites in range(2, max_sites + 1):
-            circuit = self.circuit_factory(n_sites, 2)
-            if circuit.n_qubits > MAX_EXACT_QUBITS:
-                break
-            reference_state = circuit.get_reference_state()
-            analysis = analyze_circuit_family(circuit, reference_state, check_gauge_invariance=False)
-
-            dla_dim = analysis["dla_dimension"]
-            m2 = analysis["m2_output"]
-            barrier = min(dla_dim, 2**int(m2))
-            barrier_bits = int(np.log2(barrier)) if barrier > 0 else 0
-
-            if min_classical is None and barrier_bits >= target_classical_bits:
-                min_classical = circuit.n_qubits
-                break
-
-        return {
-            "min_qubits_classical": min_classical or -1,
-            "min_qubits_quantum": min_quantum or -1,
-            "target_classical_bits": target_classical_bits,
-            "target_quantum_bits": target_quantum_bits,
-        }
-
-
 class NumericalValidator:
     """
     Comprehensive numerical validation suite.
@@ -474,7 +357,6 @@ class NumericalValidator:
             "gauge_invariance": {},
             "dla_scaling": {},
             "m2_scaling": {},
-            "security_parameters": {},
             "summary": {},
         }
 
@@ -483,7 +365,7 @@ class NumericalValidator:
         print("=" * 60)
 
         # Gauge invariance is checked at the SMALLEST available size, not the
-        # largest: it is a qualitative demonstration of Lemma 1 (which holds at
+        # largest: it is a qualitative demonstration of encoding invariance (which holds at
         # every size, proved), not a scaling study. For grouped generators
         # (Fermi-Hubbard HVA) this check uses exact dense Clifford conjugation,
         # whose cost grows quickly with dim(g) -- e.g. dense conjugation at
@@ -517,17 +399,6 @@ class NumericalValidator:
         m2_results = m2_analyzer.analyze([1, 2, 3, 4], n_samples=5)
         report["m2_scaling"]["data"] = m2_results
 
-        print("\n" + "=" * 60)
-        print("SECURITY PARAMETER ESTIMATION")
-        print("=" * 60)
-
-        sec_estimator = SecurityParameterEstimator(self.circuit_factory)
-        sec_results = sec_estimator.estimate_for_sizes(n_sites_list, n_layers)
-        report["security_parameters"]["data"] = sec_results
-        report["security_parameters"]["minimum_qubits"] = sec_estimator.find_minimum_qubits_for_security(
-            max_sites=effective_max_qubits // 2
-        )
-
         # Summary
         report["summary"] = {
             "gauge_invariant_dla": gauge_results["invariance"]["dla_dimension"]["invariant"],
@@ -535,8 +406,6 @@ class NumericalValidator:
             "max_dla_ratio": max([r.get("ratio", 0) for r in dla_results if "ratio" in r]) if dla_results else 0,
             "max_m2_ratio": max([r["ratio_to_max"] for r in m2_results]) if m2_results else 0,
             "achieves_full_su": any(r.get("is_full_su", False) for r in dla_results),
-            # necessary-condition diagnostic only (-1 = not reached in the exact range)
-            "simulation_barrier_128bit_qubits": report["security_parameters"]["minimum_qubits"]["min_qubits_classical"],
         }
 
         print("\n" + "=" * 60)

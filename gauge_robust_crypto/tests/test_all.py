@@ -10,8 +10,7 @@ Tests cover:
 - Fast Pauli kernels and uniform stabilizer states (exact 3-design)
 - Certified universality (exact compilation from the DLA certificate)
 - The collision identity / Pauli-mixing chain diagnostics
-- The repaired crypto layer (sampling family, XHOG and next-bit puzzles)
-- Legacy primitives (honest diagnostics, conjectural PRU)
+- The crypto layer (sampling family, XHOG and next-bit puzzles)
 """
 
 import numpy as np
@@ -49,19 +48,10 @@ from gauge_robust_crypto.circuits import (
     RandomKLocalFermionHamiltonian,
     analyze_circuit_family,
 )
-from gauge_robust_crypto.crypto import (
-    QuantumComputableOWF,
-    GaugeRobustPRU,
-    PseudorandomFunction,
-    estimate_security_parameters,
-    generate_qc_owf_family,
-    generate_gauge_robust_pru,
-)
 from gauge_robust_crypto.validation import (
     GaugeInvarianceValidator,
     DLAScalingAnalyzer,
     M2ScalingAnalyzer,
-    SecurityParameterEstimator,
     NumericalValidator,
 )
 
@@ -126,8 +116,7 @@ class TestEncodings:
             assert max(g.weight() for g in enc.majoranas()) <= int(np.ceil(np.log2(n))) + 1
 
     def test_parity_encoding(self):
-        # Regression: earlier versions returned the Jordan-Wigner strings here.
-        # Correct parity encoding: g_{2j} = Z_{j-1} X_j...X_{n-1}, g_{2j+1} = Y_j X_{j+1}...X_{n-1}.
+        # The parity encoding must differ from Jordan-Wigner: g_{2j} = Z_{j-1} X_j...X_{n-1}, g_{2j+1} = Y_j X_{j+1}...X_{n-1}.
         n = 4
         enc = ParityEncoding(n)
         assert enc.majorana_to_pauli(0, 0).to_string() == "XXXX"
@@ -145,8 +134,7 @@ class TestEncodings:
         assert max(g.weight() for g in bk.majoranas()) < 8
 
     def test_all_encodings_satisfy_car(self):
-        # Regression: the old BK violated the CAR (10 commuting Majorana pairs
-        # at n=4) and parity/ternary-tree were silently identical to JW.
+        # Every encoding must satisfy the canonical anticommutation relations.
         for n in range(1, 11):
             for cls in (JordanWignerEncoding, ParityEncoding, BravyiKitaevEncoding, TernaryTreeEncoding):
                 assert cls(n).check_canonical_anticommutation(), (cls.__name__, n)
@@ -323,14 +311,12 @@ class TestPauliSumClosure:
 
 
 class TestCliffordComposition:
-    """Regression tests for CNOT-network symplectic composition."""
+    """Tests for CNOT-network symplectic composition."""
 
     def test_multi_gate_cnot_network_is_symplectic(self):
         # A Clifford built from a MULTI-gate CNOT network must satisfy
-        # M^T Omega M = Omega (the defining property of Sp(2n, F2)). An
-        # earlier implementation toggled individual tableau entries instead of
-        # composing row operations, which broke this for networks with more
-        # than one gate.
+        # M^T Omega M = Omega (the defining property of Sp(2n, F2)), also for
+        # networks with more than one gate (row operations must compose).
         n = 4
         network = [(0, 1), (1, 2), (2, 3)]
         clifford = CliffordUnitary.from_cnot_network(n, network)
@@ -341,9 +327,8 @@ class TestCliffordComposition:
         assert np.array_equal((M.T @ Omega @ M) % 2, Omega)
 
     def test_clifford_conjugation_preserves_dla_dimension(self):
-        # Lemma 1 sanity check via dense conjugation: dim(C g C^dagger) = dim(g)
-        # for a genuinely multi-gate Clifford (single-gate networks passed
-        # trivially even under the old, buggy composition).
+        # Encoding invariance via dense conjugation: dim(C g C^dagger) = dim(g)
+        # for a genuinely multi-gate Clifford.
         n = 4
         gens = [
             pauli_sum_from_terms([(1.0, PauliString.from_string("XIII")), (1.0, PauliString.from_string("IXII"))]),
@@ -417,11 +402,10 @@ class TestFermiHubbardHVA:
         assert all(isinstance(g, PauliString) for g in gens)
 
     def test_correct_dla_dimension(self):
-        # Regression pin: the true DLA (grouped generators: one PauliSum per
+        # The true DLA (grouped generators: one PauliSum per
         # hopping bond / interaction site, matching one shared circuit
         # parameter each) is 24 at n=4 -- NOT 60, which is what you get by
-        # (incorrectly) treating each individual Pauli term as its own
-        # generator. Cross-checked against a dense closure of the same
+        # treating each individual Pauli term as its own generator. Cross-checked against a dense closure of the same
         # grouped generators.
         circuit = FermiHubbardHVA(n_sites=2, n_layers=1, t=1.0, U=4.0)
         assert circuit.compute_dla_dimension() == 24
@@ -547,8 +531,8 @@ class TestRandomKLocal:
         assert dim == 4 ** circuit.n_qubits - 1
         assert not circuit.preserves_fermion_parity
 
-    def test_k_local_backward_compatible_single_int(self):
-        # Passing a plain int (as before) is preserved verbatim for introspection.
+    def test_k_local_single_int(self):
+        # A plain int is preserved verbatim for introspection.
         circuit = RandomKLocalFermionHamiltonian(n_modes=4, k_local=3, n_layers=1)
         assert circuit.k_local == 3
         assert circuit.majorana_degrees == (3,)
@@ -583,7 +567,7 @@ def _mask_closure(gens, cap=None):
 
 
 class TestDLACertificate:
-    """Tests for the per-instance full-DLA certificate (Lemma A + harvest)."""
+    """Tests for the per-instance full-DLA certificate (Lemma 4.1 + harvest)."""
 
     def test_lemma_a_singles_plus_triple_close_to_full(self):
         # LEMMA A: all 2n singles + one degree-3 monomial => full su(2^n).
@@ -642,7 +626,7 @@ class TestDLACertificate:
             assert not certified  # certificate is sound: never accepts a non-full DLA
 
     def test_mixing_preconditions_pass_at_n8_fail_at_n5(self):
-        # Detourability (Theorem D4' hypothesis): every generator's
+        # Detourability (hypothesis of the canonical-path spectral-gap bound): every generator's
         # anticommuting-generator set spans F_2^{2n}. Asymptotic property:
         # holds at n=8 (126 generators >> 16 dims), must fail at n=5
         # (only ~7 anticommuting generators per g in a 10-dim space).
@@ -669,80 +653,6 @@ class TestDLACertificate:
         assert info["n_singles"] == 12
 
 
-class TestQC_OWF:
-    """Tests for Quantum-Computable One-Way Function."""
-
-    def test_qc_owf_creation(self):
-        circuit = FermiHubbardHVA(n_sites=2, n_layers=1)
-        owf = QuantumComputableOWF(circuit=circuit, security_param=4)
-        assert owf.n == 4
-        assert owf.n_qubits == 4
-
-    def test_qc_owf_evaluate(self):
-        circuit = FermiHubbardHVA(n_sites=2, n_layers=1)
-        owf = QuantumComputableOWF(circuit=circuit, security_param=4)
-
-        x = np.array([1, 0, 1, 0], dtype=np.uint8)
-        m = owf.evaluate(x)
-        assert len(m) == 4
-        assert all(b in [0, 1] for b in m)
-
-    def test_qc_owf_evaluate_deterministic(self):
-        circuit = FermiHubbardHVA(n_sites=2, n_layers=1)
-        owf = QuantumComputableOWF(circuit=circuit, security_param=4)
-
-        x = np.array([1, 0, 1, 0], dtype=np.uint8)
-        m1 = owf.evaluate_deterministic(x)
-        m2 = owf.evaluate_deterministic(x)
-        assert np.array_equal(m1, m2)
-
-    def test_security_parameters(self):
-        # The legacy construction reports a necessary-condition diagnostic,
-        # never security bits (the gauge floor is an UPPER bound on the known
-        # simulators, so it cannot certify security).
-        circuit = FermiHubbardHVA(n_sites=2, n_layers=1)
-        owf = QuantumComputableOWF(circuit=circuit, security_param=4)
-        params = owf.get_security_parameters()
-        assert params.simulation_barrier_bits >= 0
-        assert params.classical_security_bits is None
-        assert params.quantum_security_bits is None
-        assert not params.quantum_security_applicable  # Hubbard: never full su(2^n)
-
-    def test_security_parameters_quantum_applicable_for_full_su_circuit(self):
-        circuit = RandomKLocalFermionHamiltonian(n_modes=5, n_layers=1, seed=1)
-        owf = QuantumComputableOWF(circuit=circuit, security_param=5)
-        params = owf.get_security_parameters()
-        assert params.quantum_security_applicable  # universality precondition only
-        assert params.quantum_security_bits is None  # no fabricated n/2 bound
-
-
-class TestPRU:
-    """Tests for Pseudorandom Unitary with Gauge-Robustness."""
-
-    def test_pru_creation(self):
-        circuit = FermiHubbardHVA(n_sites=2, n_layers=1)
-        pru = GaugeRobustPRU(circuit=circuit, key_length=128)
-        assert pru.key_length == 128
-        assert pru.n_qubits == 4
-
-    def test_pru_sample_unitary(self):
-        circuit = FermiHubbardHVA(n_sites=2, n_layers=1)
-        pru = GaugeRobustPRU(circuit=circuit, key_length=128)
-        key = b"0" * 16
-        U = pru.sample_unitary(key)
-        assert U.shape == (16, 16)
-        assert np.allclose(U @ U.conj().T, np.eye(16))
-
-    def test_pru_apply(self):
-        circuit = FermiHubbardHVA(n_sites=2, n_layers=1)
-        pru = GaugeRobustPRU(circuit=circuit, key_length=128)
-        key = b"0" * 16
-        state = np.zeros(16, dtype=complex)
-        state[0] = 1.0
-        output = pru.apply_unitary(key, state)
-        assert len(output) == 16
-
-
 class TestGaugeInvariance:
     """Tests for gauge invariance of DLA dimension and M₂."""
 
@@ -754,9 +664,8 @@ class TestGaugeInvariance:
 
         # DLA dimension should be invariant
         assert results["invariance"]["dla_dimension"]["invariant"]
-        # ...and equal to the CORRECT grouped-generator value (24), not the
-        # individual-Pauli-term value (60) that an earlier implementation
-        # produced.
+        # ...and equal to the grouped-generator value (24), not the
+        # individual-Pauli-term value (60).
         assert results["dla_dimensions"]["jordan_wigner"] == 24
 
         # M₂ should be invariant (within numerical precision)
@@ -770,76 +679,6 @@ class TestGaugeInvariance:
 
         # DLA dimension should be invariant
         assert results["invariance"]["dla_dimension"]["invariant"]
-
-
-class TestSecurityEstimation:
-    """Tests for security parameter estimation."""
-
-    def test_estimate_security_parameters(self):
-        circuit = FermiHubbardHVA(n_sites=2, n_layers=1)
-        state = circuit.get_reference_state()
-        params = estimate_security_parameters(circuit, state)
-
-        assert params["simulation_barrier_bits"] >= 0
-        # No security levels are fabricated from dim(g) and M2.
-        assert params["classical_security_bits"] is None
-        assert params["quantum_security_bits"] is None
-        assert not params["quantum_security_applicable"]
-
-    def test_security_parameter_estimator(self):
-        def factory(n_sites, n_layers):
-            return FermiHubbardHVA(n_sites=n_sites, n_layers=n_layers)
-
-        # n_sites=2 only (n=4): the correct Hubbard DLA uses the grouped-
-        # generator closure, which is far more expensive at n=6+ (~50s) --
-        # keep this unit test fast; scaling behavior is covered by the
-        # notebook's DLAScalingAnalyzer section, not here.
-        estimator = SecurityParameterEstimator(factory)
-        results = estimator.estimate_for_sizes([2], 1)
-
-        assert len(results) == 1
-        assert all("classical_security_bits" in r for r in results)
-
-
-class TestFactoryFunctions:
-    """Tests for factory functions."""
-
-    def test_generate_qc_owf_family_hubbard(self):
-        owf = generate_qc_owf_family(
-            CircuitFamily.FERMI_HUBBARD_HVA,
-            n_sites=2,
-            n_layers=1,
-            security_param=4,
-        )
-        assert isinstance(owf, QuantumComputableOWF)
-
-    def test_generate_qc_owf_family_random(self):
-        owf = generate_qc_owf_family(
-            CircuitFamily.RANDOM_K_LOCAL,
-            n_sites=4,
-            n_layers=1,
-            security_param=4,
-            k_local=3,
-        )
-        assert isinstance(owf, QuantumComputableOWF)
-
-    def test_generate_gauge_robust_pru(self):
-        pru = generate_gauge_robust_pru(
-            CircuitFamily.FERMI_HUBBARD_HVA,
-            n_sites=2,
-            n_layers=1,
-            key_length=128,
-        )
-        assert isinstance(pru, GaugeRobustPRU)
-
-    def test_invalid_family(self):
-        with pytest.raises(ValueError):
-            generate_qc_owf_family(
-                "invalid_family",
-                n_sites=2,
-                n_layers=1,
-                security_param=4,
-            )
 
 
 class TestAnalysis:
@@ -868,26 +707,6 @@ class TestAnalysis:
         assert analysis["gauge_invariance"] == {}
         assert analysis["gauge_invariant_dla"] is None
         assert analysis["gauge_invariant_m2"] is None
-
-
-class TestPRF:
-    """Tests for Pseudorandom Function."""
-
-    def test_prf_creation(self):
-        prf = PseudorandomFunction(seed=42)
-        assert prf.key is not None
-
-    def test_prf_evaluate(self):
-        prf = PseudorandomFunction(seed=42)
-        bits = prf.evaluate(b"test", 32)
-        assert len(bits) == 32
-        assert all(b in [0, 1] for b in bits)
-
-    def test_prf_evaluate_to_params(self):
-        prf = PseudorandomFunction(seed=42)
-        params = prf.evaluate_to_params(b"test", 10)
-        assert len(params) == 10
-        assert all(0 <= p <= 2 * np.pi for p in params)
 
 
 class TestNativeGaugeInvariance:
@@ -1046,25 +865,23 @@ class TestCollisionIdentity:
         r = collision_transvection_mc(c, 1, samples=10, rng=np.random.default_rng(2))
         assert r["mean"] >= 1.0 and sum(r["k_distribution"].values()) == pytest.approx(1.0)
 
-    def test_spectrum_reproduces_document_numbers(self):
+    def test_spectrum_matches_recorded_values(self):
         from gauge_robust_crypto.validation import pauli_mixing_spectrum
 
         s = pauli_mixing_spectrum(RandomKLocalFermionHamiltonian(n_modes=5, n_layers=1, seed=1))
         assert s["lambda2_modulus"] == pytest.approx(0.528947, abs=1e-6)
         assert s["averaged_gap"] == pytest.approx(0.0255, abs=1e-4)
-        assert s["singular_value_gap"] >= s["lemma_p_bound"]  # Lemma P
+        assert s["singular_value_gap"] >= s["lemma_p_bound"]  # product-of-projections bound
 
 
 class TestPuzzles:
-    """Repaired crypto layer: certified sampling family, XHOG and next-bit puzzles."""
+    """Crypto layer: certified sampling family, XHOG and next-bit puzzles."""
 
     def test_clifford_angle_grid_rejected(self):
         from gauge_robust_crypto.crypto import CertifiedSamplingFamily
 
         with pytest.raises(ValueError):
             CertifiedSamplingFamily(5, angle_bits=3, seed=1)
-        with pytest.raises(ValueError):
-            PseudorandomFunction(seed=1).evaluate_to_params(b"x", 4, angle_bits=3)
 
     def test_three_bit_grid_is_clifford(self):
         # Why the rejection: every exp(-i k pi/4 P) maps Paulis to Paulis.
@@ -1093,7 +910,7 @@ class TestPuzzles:
         fam = CertifiedSamplingFamily(5, n_layers=1, seed=3)
         pz = XHOGPuzzle(fam, b=1.5)
         assert pz.correctness_error_bound() <= 2.0 ** -5
-        assert pz.classical_soundness_threshold() == pytest.approx(1 / 1.5)  # Theorem C1(ii), v5.5
+        assert pz.classical_soundness_threshold() == pytest.approx(1 / 1.5)  # paper, Theorem 7.4(ii)
         puzzle, key = pz.samp(rng)
         assert pz.ver(puzzle, key)
         assert not pz.ver(puzzle, rng.integers(0, 32, size=pz.k))  # uniform guessing scores ~1
@@ -1119,18 +936,9 @@ class TestPuzzles:
         oracle = lambda pz: int(rng.random() < nb.conditional_probability_one(pz))
         assert nb.statistical_distance(oracle, 20, rng, repeats=64) < 0.15
 
-    def test_pru_reports_conjectural_status(self):
-        pru = GaugeRobustPRU(circuit=FermiHubbardHVA(n_sites=2, n_layers=1), key_length=128)
-        params = pru.get_pru_parameters()
-        assert "conjectural" in params["security"]
-        assert "gauge_robust" not in params
-        rng = np.random.default_rng(1)
-        res = pru.gauge_robustness_game(lambda U, e: bool(rng.random() < 0.5), n_queries=200)
-        assert res.advantage < 0.25  # real ideal world: a coin-flip distinguisher has ~0 advantage
-
 
 class TestWorstToAverage:
-    """Theorem W2A / Corollary W2A-R (research document v5.1, Section 7.2):
+    """Theorem 6.5 / Corollary 6.6 of the paper:
     every step of the worst-to-average-case reduction, checked exactly."""
 
     @staticmethod
@@ -1351,8 +1159,8 @@ class TestWorstToAverage:
 
 
 class TestAttacks:
-    """Classical attack study O6 (research document v5.2, Section 7.2): cost
-    models, decay laws and Proposition FS."""
+    """Classical attack study (paper, Section 8): cost models, decay laws and
+    Proposition 8.1."""
 
     def test_extent_formula_matches_l1_minimisation(self):
         from scipy.optimize import minimize
@@ -1385,7 +1193,7 @@ class TestAttacks:
         p, q = rng.random(32), rng.random(32)
         p, q = p / p.sum(), q / q.sum()
         assert abs(xeb_score(p, q) - np.dot(fourier_coefficients(q), fourier_coefficients(p))) < 1e-12
-        # key step of Proposition FS: E_s[p_hat(S)^2] = 1/(2^n + 1) exactly, for any fixed V
+        # key step of Proposition 8.1: E_s[p_hat(S)^2] = 1/(2^n + 1) exactly, for any fixed V
         V = haar_random_unitary(3, seed=3)
         descs = enumerate_stabilizer_descriptions(3)
         acc = sum(fourier_coefficients(np.abs(V @ stabilizer_statevector(d)) ** 2) ** 2 for d in descs) / len(descs)
@@ -1502,7 +1310,7 @@ class TestAttacks:
             tree = ctg.array_contract_tree(inputs, output, size_dict, optimize="greedy")
             assert abs(complex(tree.contract(arrays)) - fam.output_state(inst)[x]) < 1e-12
 
-    # --- v5.5: findings of the independent review of the attack study ---------
+    # --- post-selection, full-support samplers and propagation surrogates -----
 
     def test_jw_mean_weight_matches_generators(self):
         from gauge_robust_crypto.crypto import CertifiedSamplingFamily
@@ -1514,9 +1322,9 @@ class TestAttacks:
             assert abs(exact - jw_mean_weight(n)) < 1e-12
 
     def test_full_support_sampler_escapes_proposition_fs(self):
-        """Scope of Proposition FS: the sign sampler uses only the n one-body
+        """Scope of Proposition 8.1: the sign sampler uses only the n one-body
         correlators but outputs a point mass (full Fourier support); at n = 6
-        it beats the singleton FS bound by ~7 standard errors."""
+        it beats the singleton Proposition 8.1 bound by ~7 standard errors."""
         from gauge_robust_crypto.crypto import CertifiedSamplingFamily
         from gauge_robust_crypto.crypto.attacks import harmonic_number, low_degree_spoofing_bound, sign_string
 
@@ -1566,7 +1374,7 @@ class TestAttacks:
         assert row["exact_argmax_log2_ops_lambda128"] > 128  # 128-bit security needs n ~ 100
 
     def test_heisenberg_weight_profile(self):
-        """Majorana/Pauli propagation (Remark MP): the Majorana-length table is a
+        """Majorana/Pauli propagation (Remark 8.3): the Majorana-length table is a
         bijection onto all Pauli strings, zero angles give O_S = Z_S (length 2|S|),
         weights sum to 1, and one layer at n = 8 already puts the Haar fraction of
         weight on short monomials."""
@@ -1596,7 +1404,7 @@ class TestAttacks:
 
 
 class TestCostBoundedCertificate:
-    """v5.5: the certificate also bounds exact compile costs (Proposition U as restated)."""
+    """The certificate also bounds exact compile costs (paper, Definition 4.5)."""
 
     def test_cost_bound_rejects_expensive_instances(self):
         R = RandomKLocalFermionHamiltonian
@@ -1621,12 +1429,12 @@ class TestCostBoundedCertificate:
 
 
 class TestProofChecks:
-    """Machine checks of proof steps (research document v5.4, Section 11.5):
-    executable substitutes for steps a referee would otherwise check by hand."""
+    """Machine checks of proof steps (paper, Appendix C): executable
+    substitutes for steps a referee would otherwise check by hand."""
 
     @staticmethod
     def _c1_reduction(n, k, B, c, seed, shift_mask=True):
-        """Exact expectations for Theorem C1(ii) on a mask-invariant family
+        """Exact expectations for Theorem 7.4(ii) on a mask-invariant family
         {(base state i, mask a)} with an ARBITRARY randomized adversary; the
         reduction outputs p_hat = c 2^-n when z_j = w. Returns (improvement =
         E[(p0-2^-n)^2] - E[(p0-p_hat)^2], predicted (c-1)(2S-c-1)2^{-3n})."""
@@ -1667,11 +1475,11 @@ class TestProofChecks:
         return imp, (c - 1) * (2 * S - c - 1) / N ** 3
 
     def test_c1_reduction_identity_exact(self):
-        """The MSE identity of Theorem C1(ii) holds exactly for arbitrary
+        """The MSE identity of Theorem 7.4(ii) holds exactly for arbitrary
         adversaries (this checks the hiding claims: w uniform given the view,
         position j hidden)."""
         for n, k, B, seed in ((2, 2, 3, 0), (2, 3, 2, 1), (3, 2, 2, 2)):
-            for c in (1.25, 1.5, 2.0, 3.0):  # any estimator scale c (v5.5: c = 1 + eps is optimal-order)
+            for c in (1.25, 1.5, 2.0, 3.0):  # any estimator scale c (c = 1 + eps is optimal-order)
                 imp, pred = self._c1_reduction(n, k, B, c, seed)
                 assert abs(imp - pred) < 1e-12, (n, k, c, imp, pred)
         # negative control: without the output shift X^w the identity fails
@@ -1679,7 +1487,7 @@ class TestProofChecks:
         assert abs(imp - pred) > 1e-6
 
     def test_xquath_parseval_identity(self):
-        """Remark XQ: for p0 = 2^-n sum_S (-1)^{S.a} x_S (uniform mask a) and any
+        """Remark 7.5: for p0 = 2^-n sum_S (-1)^{S.a} x_S (uniform mask a) and any
         estimator p_hat = 2^-n sum_S (-1)^{S.a} y_S (y_0 = 1), the MSE gain over
         the trivial estimator is exactly 2^-2n sum_{S != 0} (2 x_S y_S - y_S^2);
         knowing one x_z gains 2^-2n x_z^2, whose mean over stabilizer inputs is
@@ -1710,8 +1518,8 @@ class TestProofChecks:
         assert abs(np.mean(acc) - 1 / (N ** 2 * (N + 1))) < 1e-15
 
     def test_w2a_inequalities_exact(self):
-        """Theorem W2A: (1/2 - 3/(2b)) 8b/(8b-1) <= 1/2 - 1/b, whose gap is exactly
-        (7/2 + 1/b)/(8b - 1) (checked in rational arithmetic); and Lemma W4's chain
+        """Theorem 6.5: (1/2 - 3/(2b)) 8b/(8b-1) <= 1/2 - 1/b, whose gap is exactly
+        (7/2 + 1/b)/(8b - 1) (checked in rational arithmetic); and Lemma 6.4's chain
         KL_j = log(1 + x) <= x = (1-t)^2 (1+u*^2)/(4t) <= (1-t)^2/(2t) <= (1-t)^2."""
         from fractions import Fraction as Fr
 
@@ -1726,10 +1534,10 @@ class TestProofChecks:
                 assert (1 - t) ** 2 / (2 * t) <= (1 - t) ** 2 + 1e-15
 
     def test_fs_third_moment_and_robust_corollary_exact(self):
-        """v5.5. (a) The mechanism behind full-support samplers beating the FS
+        """(a) The mechanism behind full-support samplers beating the
         bound: E_s[p_hat(S) p_hat(T) p_hat(S xor T)] = 2/((2^n+1)(2^n+2)) > 0 for
         every fixed V and mask, exactly over all 1080 stabilizer states at n = 3.
-        (b) The Jensen step of Corollary FS-R: E[sum_x (2^n p)^3] = 6 d^3/((d+1)(d+2)) < 6 d."""
+        (b) The Jensen step of Corollary 8.2: E[sum_x (2^n p)^3] = 6 d^3/((d+1)(d+2)) < 6 d."""
         from gauge_robust_crypto.core import enumerate_stabilizer_descriptions, stabilizer_statevector
         from gauge_robust_crypto.crypto.attacks import fourier_coefficients
         from gauge_robust_crypto.utils.helpers import haar_random_unitary
@@ -1752,7 +1560,7 @@ class TestProofChecks:
             assert np.mean(d * P.max(axis=1)) <= m3sum ** (1 / 3)
 
     def test_remark_mp_subspace_surrogate_gain_exact(self):
-        """v5.5, Remark MP: for a fixed U and any surrogate A supported on a set V
+        """Remark 8.3 of the paper: for a fixed U and any surrogate A supported on a set V
         of Pauli strings, the single-correlator XQUATH gain
         E_s[2 <A><O_S> - <A>^2] (times 2^{-2n}) is at most w_V / (2^n + 1), with
         equality at A = Pi_V O_S; exact over all 1080 stabilizer states at n = 3."""

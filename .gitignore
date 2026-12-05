@@ -22,5 +22,5 @@ env/
 .DS_Store
 Thumbs.db
 
-# Private planning notes (kept locally, never published)
+# Local working files (not part of the repository)
 private/

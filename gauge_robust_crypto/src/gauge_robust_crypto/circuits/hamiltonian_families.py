@@ -12,10 +12,11 @@ different DLA behavior:
    *classical* simulation hardness (the bound is still exponential in n), but
    not of a full-space unitary 2-design.
 
-2. Random k-local (SYK-type) Fermion Hamiltonians -- with MIXED Majorana
-   monomial degree (default), numerically confirmed to generate the full
-   su(2^n) exactly at n=5,6,7,8. This is the family that supports the
-   2-design / PRU construction.
+2. Random k-local (SYK-type) Fermion Hamiltonians (Family B) -- with MIXED
+   Majorana monomial degree (default), they generate the full su(2^n): exact
+   closures at n=5,6,7,8, and a per-instance certificate (``certify_full_dla``)
+   at every n. This family underlies the certified sampling family and the
+   one-way puzzles (paper, Sections 4-7).
 
 See each class's docstring for the precise claims and how they were verified.
 """
@@ -265,7 +266,7 @@ class VQACircuit(ABC):
         parameters: Optional[np.ndarray] = None,
     ) -> Dict[EncodingType, Dict[str, float]]:
         """
-        Verify gauge invariance of dim(g) and M2 (Lemma 1) GENUINELY.
+        Verify encoding invariance of dim(g) and M2 (paper, Section 9.1) GENUINELY.
 
         For every encoding E the circuit is rebuilt from scratch with E's own
         Majorana operators (``_rebuild_with_encoding``), the reference state is
@@ -501,8 +502,7 @@ class FermiHubbardHVA(VQACircuit):
         65,536), and all Lie brackets can be computed blockwise on small dense
         matrices. Combined with batched Gram-Schmidt against an orthonormal
         basis, this makes the exact n=8 computation tractable (the sparse
-        grouped closure of the core package, exact at n<=6, was previously
-        capped at a lower bound >= 4257 there).
+        grouped closure of the core package is exact only up to n=6).
 
         Correctness note: the closure brackets new elements against the
         GENERATORS only; this suffices because the smallest subspace containing
@@ -799,7 +799,7 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
             coupling_scale: Scale of random couplings
         """
         self.n_modes = n_modes
-        self.k_local = k_local  # preserved exactly as given (introspection / backward compat)
+        self.k_local = k_local  # preserved exactly as given (introspection)
         self.majorana_degrees: Tuple[int, ...] = (
             (k_local,) if isinstance(k_local, int) else tuple(k_local)
         )
@@ -834,7 +834,7 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
         γ_{2j+1}) is drawn, with a real Gaussian coupling. The Hermitian
         generator is h_S = γ_{a_1}…γ_{a_k} (k = 0, 1 mod 4) or i γ_{a_1}…γ_{a_k}
         (k = 2, 3 mod 4), i.e. a Pauli string WITH its sign. Keeping the sign
-        (rather than stripping it, as earlier versions did) makes h_S in any
+        makes h_S in any
         encoding exactly ``C h_S^JW C^dagger``, which the genuine gauge check
         (``verify_gauge_invariance``) needs; DLA dimensions and every
         distributional statement are unchanged (a sign flip of h_S is the angle
@@ -890,9 +890,8 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
 
     # ------------------------------------------------------------------
     # Unit-phase circuits: exp(-i phi_j h_j) with NO coupling factor. This is
-    # the ensemble analysed in the research document (Theorem D1 / the
-    # collision identity) and the one used by the cryptographic sampling
-    # families in ``crypto.puzzles``; ``_compute_unitary`` keeps the older
+    # the ensemble of the collision identity (paper, Theorem 5.4) and the one used by the cryptographic sampling
+    # families in ``crypto.puzzles``; ``_compute_unitary`` keeps the
     # Gaussian-coupling (Trotterized-SYK) convention for physics studies.
     # ------------------------------------------------------------------
     def fast_generators(self) -> List[FastPauli]:
@@ -950,9 +949,9 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
     def certify_full_dla(self, max_rounds: int = 50) -> Tuple[bool, Dict[str, int]]:
         """Poly-time per-instance certificate that dim(g) = 4^n - 1 (full su(2^n)).
 
-        Basis of the certificate (see research document Section 7.4.2):
+        Basis of the certificate (paper, Section 4):
 
-        LEMMA A (deterministic, proved): if the Lie closure of a set of
+        Closure criterion (paper, Lemma 4.1; deterministic): if the Lie closure of a set of
         Majorana monomials contains all 2n single Majorana operators plus at
         least one degree-3 monomial, it equals su(2^n) exactly. So instead of
         running the (exponential-output) full Lie closure, it suffices to
@@ -1016,7 +1015,7 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
         # generators sharing exactly 2 Majorana indices (same mode-pair,
         # matching flavors on both) anticommute (3*3-2=7 odd) and bracket to
         # the degree-2 monomial on their two exclusive indices. The spreading
-        # lemma (research document Section 7.4.2) shows each vertex pair on
+        # lemma (paper, Lemma 4.4) shows each vertex pair on
         # distinct modes gets such an edge with prob 1-(15/16)^C(n-2,2), so
         # the edge graph is complete w.h.p. Bucketing by shared-index pair
         # keeps this near-linear in the number of triples.
@@ -1108,18 +1107,18 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
         return False, info
 
     def certify_mixing_preconditions(self) -> Tuple[bool, Dict[str, int]]:
-        """Poly-time check of the DETOURABILITY hypothesis of Theorem D4'
-        (research document Section 7.3): for every generator g, the set
+        """Poly-time check of the DETOURABILITY hypothesis of the canonical-path
+        bound on the Pauli-mixing chain (a diagnostic; this bound is not used
+        in the paper): for every generator g, the set
         H_g = {generators h : <g,h>_symplectic = 1} spans F_2^{2n}.
 
         If this holds, then for EVERY Pauli state Q and every generator g
         there exists a helper generator h anticommuting with both Q and g
         (a state Q with no helper would lie in span(H_g)^perp = {0}), so the
         canonical paths in the Pauli-mixing chain analysis always admit
-        single-detour reroutes -- the hypothesis under which the one-layer
-        spectral gap is polynomially lower-bounded (Theorem D4', via the
-        product-of-projections lemma + comparison with the Haah-Liu-Tan
-        uniform-Pauli-rotation walk).
+        single-detour reroutes -- the hypothesis of the canonical-path lower
+        bound on the one-layer spectral gap (product-of-projections lemma plus
+        comparison with the Haah-Liu-Tan uniform-Pauli-rotation walk).
 
         Note: this is an asymptotic property -- it requires |H_g| >= 2n and
         genuinely holds only once the generator count ~n^4/2 comfortably
@@ -1177,8 +1176,9 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
     # so a rotation about any harvested element is an EXACT product of
     # generator rotations, with cost(R) = 2 cost(A) + cost(B). Recording the
     # bracket "recipes" during the harvest turns the certificate into a
-    # compiler; Lemma A's constructive proof then extends it to every Majorana
-    # monomial. Consequence (research document Sec. 7.7): every certified
+    # compiler; the constructive proof of the closure criterion (paper,
+    # Lemma 4.1) then extends it to every Majorana monomial. Consequence
+    # (paper, Proposition 4.6): every certified
     # instance is universal at polynomial depth, with angles in {k pi/8}.
     # ------------------------------------------------------------------
     @staticmethod
@@ -1301,7 +1301,7 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
 
     def _derive(self, target: int, recipes: Dict[int, Tuple], cost: Dict[int, int]) -> None:
         """Give ``target`` (any nonzero Majorana mask) a recipe, following the
-        constructive proof of Lemma A. Requires all 2n singles to have recipes."""
+        constructive proof of the closure criterion (paper, Lemma 4.1). Requires all 2n singles to have recipes."""
         if target in recipes:
             return
         n2 = 2 * self.n_modes
@@ -1343,7 +1343,7 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
             self._derive(target ^ x, recipes, cost)
             add(target, x, target ^ x)  # (d-1)*1 - 0 odd (M1)
             return
-        # odd d >= 5 (Lemma A, step 4): C = D xor B with D = (C minus {p,q}) + t, B = {p,q,t}
+        # odd d >= 5 (closure criterion, last step): C = D xor B with D = (C minus {p,q}) + t, B = {p,q,t}
         t = next(1 << i for i in range(n2) if not target >> i & 1)
         p, q = bits[0], bits[1]
         D = (target ^ p ^ q) | t
@@ -1454,7 +1454,7 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
         """Exact generator-rotation sequence [(generator_index, angle), ...]
         implementing a Clifford+T gate list (format of
         ``core.stabilizer.apply_gates``; first gate acts first) up to a global
-        phase; every angle is in {k pi/8} (Proposition U). Adjacent rotations
+        phase; every angle is in {k pi/8} (paper, Proposition 4.6). Adjacent rotations
         about the same generator are merged, and merged angles that are
         multiples of pi (= +-identity) are dropped."""
         from ..core.stabilizer import clifford_t_pauli_rotations
@@ -1494,7 +1494,7 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
         universal gate set -- in the Jordan-Wigner reading: X_0 = gamma_0,
         Z_j ~ {2j, 2j+1}, X_jX_{j+1} ~ {2j+1, 2j+2}, Y_jY_{j+1} ~ {2j, 2j+3},
         Z_jZ_{j+1} ~ {2j, 2j+1, 2j+2, 2j+3}; with angles in {k pi/8} these give
-        Clifford+T exactly (research document Sec. 7.7, Proposition U)."""
+        Clifford+T exactly (paper, Proposition 4.6)."""
         recipes, cost = self._get_recipes()
         n = self.n_modes
         singles = [1 << a for a in range(2 * n)]
@@ -1518,7 +1518,7 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
         }
 
     # ------------------------------------------------------------------
-    # Cost-bounded certification (v5.5). The full-DLA certificate proves that
+    # Cost-bounded certification (paper, Definition 4.5). The full-DLA certificate proves that
     # a compilation EXISTS; its cost recursion cost(r) = 2 cost(conj) +
     # cost(other) can grow like 3^(derivation depth), and nothing bounds the
     # depth of an accepted harvest. Measured (seeds 0-39): at n = 5, 4 of the
@@ -1526,7 +1526,8 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
     # n = 6, 7, 8 the worst cost is at most 1125, 707, 481. Certified keygen
     # therefore also bounds the exact compile cost of every Pauli rotation the
     # Clifford+T compiler uses (Z_q, X_q, Z_a Z_b), which makes the depth bound
-    # of Proposition U / Lemma W2 a theorem for every accepted instance.
+    # of Proposition 4.6 and Lemma 6.2 of the paper a theorem for every
+    # accepted instance.
     # ------------------------------------------------------------------
     @staticmethod
     def default_cost_bound(n: int) -> int:
@@ -1597,10 +1598,10 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
         """Certified key generation: try seeds seed, seed+1, ... until an instance
         passes the certificate, so every returned circuit PROVABLY has
         dim(g) = su(2^n). With ``cost_bound`` ("default": 8 n^4; a number; or
-        None to skip) the certificate is cost-bounded (v5.5): every compiler
+        None to skip) the certificate is cost-bounded: every compiler
         Pauli rotation must also compile with at most that many generator
         rotations, so the compiled depth of any Clifford+T circuit is provably
-        polynomial (Proposition U as restated in the research document).
+        polynomial (paper, Definition 4.5 and Proposition 4.6).
 
         Measured acceptance (seeds 0-39): full DLA 34/40 at n = 5 and 40/40 at
         n = 6, 7, 8; with the default cost bound 30/40 at n = 5 and 40/40 at

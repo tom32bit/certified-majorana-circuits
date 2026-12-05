@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below, together with the accompanying paper."
+title: "Certified Majorana Circuits: reference implementation"
+abstract: >-
+  Reference implementation for the paper "Certified Majorana Random Circuits:
+  Universality, Anticoncentration, and One-Way Puzzles": symmetry classification of
+  fermionic circuit families, a polynomial-time certificate and compiler for
+  universality, exact anticoncentration, one-way puzzles, a worst-to-average-case
+  reduction and a classical attack study, with scripts that reproduce every number
+  in the paper.
+type: software
+authors:
+  - family-names: Shafin
+    given-names: Abdullah Al
+    orcid: "https://orcid.org/0009-0007-6634-6900"
+    affiliation: "Department of Computer Science and Engineering, BRAC University, Dhaka, Bangladesh"
+  - family-names: Tomal
+    given-names: S. M. Yousuf Iqbal
+    orcid: "https://orcid.org/0009-0000-3391-3824"
+    affiliation: "Department of Computer Science and Engineering, BRAC University, Dhaka, Bangladesh"
+version: 1.0.0
+license: MIT
+repository-code: "https://github.com/tom32bit/certified-majorana-circuits"
+keywords:
+  - quantum cryptography
+  - one-way puzzles
+  - random circuit sampling
+  - Majorana fermions
+  - dynamical Lie algebras
+  - anticoncentration
