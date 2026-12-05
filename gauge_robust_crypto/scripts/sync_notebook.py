@@ -69,7 +69,7 @@ def writefile_cell(target: str, source: str) -> dict:
 
 
 INTRO = """
-# Gauge-Robust Quantum Cryptography — Self-Contained Notebook (v5.5: crypto layer repaired, worst-to-average reduction, attack study)
+# Certified Majorana Circuits — Self-Contained Notebook (v5.5: crypto layer repaired, worst-to-average reduction, attack study)
 
 This notebook bundles the full `gauge_robust_crypto` package and runs smoke tests plus
 demonstrations. It is **self-contained**: every source file is written to the working

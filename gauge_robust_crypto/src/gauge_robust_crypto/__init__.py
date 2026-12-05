@@ -1,8 +1,9 @@
 """
-Gauge-Robust Quantum Cryptography
+Certified Majorana Circuits
 
-A research implementation of gauge-robust quantum cryptographic primitives
-based on encoding-invariant quantum resources from fermionic VQAs.
+Reference implementation for certified Majorana random circuits: symmetry
+classification, the universality certificate and compiler, anticoncentration,
+one-way puzzles, the worst-to-average reduction and the attack study.
 """
 
 __version__ = "0.1.0"

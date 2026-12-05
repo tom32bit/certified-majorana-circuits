@@ -1,6 +1,6 @@
-# Gauge-Robust Quantum Cryptography: A Finalized Research Documentation
+# Certified Majorana Random Circuits: Universality, Anticoncentration, and One-Way Puzzles
 
-## Certified Majorana Random Circuits: Universality, Anticoncentration, and One-Way Puzzles — crypto layer repaired (v5.5)
+## Finalized research documentation — crypto layer repaired (v5.5)
 
 ---
 
@@ -371,7 +371,7 @@ The encoding-gauge framework contributes the correct reading of which quantities
 - "Fermionic Quantum Advantage as a Cryptographic Primitive: Certified Majorana Circuits, Exact Anticoncentration and One-Way Puzzles"
 - "Symmetry, Certification and Sampling Hardness in Fermionic Circuits, with Applications to One-Way Puzzles"
 
-The v4.x title ("Gauge-Robust Quantum Cryptography: One-Way Puzzles and Pseudorandom Unitaries from Encoding-Invariant Quantum Resources") is retired. Its two headline notions do not survive scrutiny: gauge-robustness is automatic (Proposition R), and the PRU is a conjecture. The repository and package keep their names.
+The v4.x title ("Gauge-Robust Quantum Cryptography: One-Way Puzzles and Pseudorandom Unitaries from Encoding-Invariant Quantum Resources") is retired. Its two headline notions do not survive scrutiny: gauge-robustness is automatic (Proposition R), and the PRU is a conjecture. The repository is now `certified-majorana-circuits`; the Python package keeps its import name `gauge_robust_crypto`.
 
 ### 6.2 Abstract
 

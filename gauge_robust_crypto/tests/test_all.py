@@ -1,5 +1,5 @@
 """
-Test suite for Gauge-Robust Quantum Cryptography.
+Test suite for Certified Majorana Circuits.
 
 Tests cover:
 - Fermion-to-qubit encodings (CAR validity, exact Clifford equivalence)

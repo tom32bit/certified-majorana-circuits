@@ -1,5 +1,5 @@
 """
-Validation module for Gauge-Robust Quantum Cryptography.
+Validation module for Certified Majorana Circuits.
 
 This package contains numerical validation, necessary-condition diagnostics
 and anticoncentration tools (collision identity, Pauli-mixing chain).

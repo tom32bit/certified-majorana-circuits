@@ -1,5 +1,5 @@
 """
-Crypto module for Gauge-Robust Quantum Cryptography.
+Crypto module for Certified Majorana Circuits.
 
 Repaired crypto layer (research document Version 5.0):
 - ``puzzles``: one-way puzzles from certified Majorana random circuits --

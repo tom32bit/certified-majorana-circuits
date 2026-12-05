@@ -1,5 +1,5 @@
 """
-Circuit families for Gauge-Robust Quantum Cryptography.
+Circuit families for Certified Majorana Circuits.
 
 This module implements the explicit circuit families:
 1. Fermi-Hubbard Hamiltonian Variational Ansatz (HVA)

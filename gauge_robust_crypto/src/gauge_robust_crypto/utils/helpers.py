@@ -1,5 +1,5 @@
 """
-Utility functions for Gauge-Robust Quantum Cryptography.
+Utility functions for Certified Majorana Circuits.
 
 This module provides common utilities for:
 - State preparation

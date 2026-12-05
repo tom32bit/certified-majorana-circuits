@@ -1,5 +1,5 @@
 """
-Core module for Gauge-Robust Quantum Cryptography.
+Core module for Certified Majorana Circuits.
 
 This package contains the fundamental mathematical structures:
 - Fermion-to-qubit encodings and the encoding gauge

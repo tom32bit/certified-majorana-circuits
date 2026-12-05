@@ -1,5 +1,5 @@
 """
-Utils module for Gauge-Robust Quantum Cryptography.
+Utils module for Certified Majorana Circuits.
 
 This package provides common utilities for state preparation,
 random circuit generation, data serialization, and visualization.

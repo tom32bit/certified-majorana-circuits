@@ -1,4 +1,4 @@
-# Gauge-Robust Quantum Cryptography
+# Certified Majorana Circuits
 
 **Certified Majorana random circuits: universality, anticoncentration, and one-way puzzles**
 

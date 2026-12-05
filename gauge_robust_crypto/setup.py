@@ -1,5 +1,5 @@
 """
-Setup script for Gauge-Robust Quantum Cryptography package.
+Setup script for the certified-majorana-circuits package (import name: gauge_robust_crypto).
 """
 
 import os
@@ -27,14 +27,14 @@ with open("requirements.txt", "r", encoding="utf-8") as fh:
     ]
 
 setup(
-    name="gauge-robust-quantum-crypto",
+    name="certified-majorana-circuits",
     version="0.1.0",
     author="Abdullah Al Shafin, S.M. Yousuf Iqbal Tomal",
-    author_email="abdullah.alshafin@bracu.ac.bd",
+    author_email="abdullah.al.shafin@g.bracu.ac.bd",
     description="Certified Majorana random circuits: universality, anticoncentration and one-way puzzles (reference implementation)",
     long_description=long_description,
     long_description_content_type="text/markdown",
-    url="https://github.com/tom32bit/Gauge-Robust-Quantum-Cryptography",
+    url="https://github.com/tom32bit/certified-majorana-circuits",
     packages=find_packages(where="src"),
     package_dir={"": "src"},
     classifiers=[

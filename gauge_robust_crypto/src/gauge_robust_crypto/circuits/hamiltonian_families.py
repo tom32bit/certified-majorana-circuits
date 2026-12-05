@@ -1,5 +1,5 @@
 """
-Circuit families for Gauge-Robust Quantum Cryptography.
+Circuit families for Certified Majorana Circuits.
 
 This module implements two explicit circuit families with structurally
 different DLA behavior:

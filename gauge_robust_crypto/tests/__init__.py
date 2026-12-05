@@ -1,3 +1,3 @@
 """
-Test suite for Gauge-Robust Quantum Cryptography.
+Test suite for Certified Majorana Circuits.
 """
