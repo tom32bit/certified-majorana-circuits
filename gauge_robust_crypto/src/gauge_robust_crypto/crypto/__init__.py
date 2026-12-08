@@ -9,7 +9,7 @@ Crypto module for Certified Majorana Circuits (paper, Sections 5-8).
   KT Theorem 5.1; paper, Theorem 7.7). ``NextBitPuzzle`` is the simpler
   native variant, secure under NAH (paper, Remark 7.8).
 - ``worst_to_average``: the worst-to-average-case reduction for exact
-  output probabilities of C_B (paper, Theorem 6.5 and Corollary 6.6):
+  output probabilities of C_B (paper, Theorem 6.5 and Corollary 6.7):
   worst-case embedding, the Cayley rational path, Cauchy closeness bounds
   and exact Berlekamp-Welch decoding.
 - ``attacks``: classical attack baselines for C_B (paper, Section 8):

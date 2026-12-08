@@ -2,7 +2,7 @@
 Fermion-to-Qubit Encodings and the Encoding Gauge.
 
 This module implements the standard family of fermion-to-qubit encodings
-and the Clifford equivalences between them (paper, Section 9.1).
+and the Clifford equivalences between them (paper, Appendix E).
 """
 
 from __future__ import annotations
@@ -832,7 +832,7 @@ def verify_lemma1_invariance(
     state: Optional[np.ndarray] = None,
 ) -> Dict[str, Optional[bool]]:
     """
-    Encoding invariance of dim(g) (paper, Section 9.1), checked with the EXACT symplectic maps relating
+    Encoding invariance of dim(g) (paper, Appendix E), checked with the EXACT symplectic maps relating
     Jordan-Wigner (the encoding of ``dla_generators``) to every other standard
     encoding (``EncodingFamily.verify_gauge_equivalence``).
 

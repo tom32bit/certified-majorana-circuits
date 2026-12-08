@@ -13,6 +13,7 @@ Tests cover:
 - The crypto layer (sampling family, XHOG and next-bit puzzles)
 """
 
+from math import comb
 import numpy as np
 import pytest
 
@@ -409,6 +410,9 @@ class TestFermiHubbardHVA:
         # grouped generators.
         circuit = FermiHubbardHVA(n_sites=2, n_layers=1, t=1.0, U=4.0)
         assert circuit.compute_dla_dimension() == 24
+        from gauge_robust_crypto.core import SparseDLASolver
+
+        assert SparseDLASolver(4).compute_dla_pauli(circuit.build_generators())[1] == 60
 
     def test_grouped_generators_are_multi_term(self):
         circuit = FermiHubbardHVA(n_sites=2, n_layers=1)
@@ -504,13 +508,12 @@ class TestRandomKLocal:
         assert np.allclose(U @ U.conj().T, np.eye(16))
 
     def test_verify_dla_su_single_degree_confined(self):
-        # A SINGLE Majorana degree (pure k=3, odd) confines the DLA to
-        # (at most) roughly half of su(2^n) -- fermion parity is a conserved
-        # superselection sector for any single-parity generator set.
+        # A single odd degree k = 3 mod 4 stays within the monomials whose size
+        # is 2 or 3 modulo 4: 2080 index sets at n = 6, and the bound is attained.
         circuit = RandomKLocalFermionHamiltonian(n_modes=6, k_local=3, n_layers=1, seed=42)
         is_su, dim = circuit.verify_dla_su()
         assert not is_su
-        assert dim < 4 ** circuit.n_qubits - 1
+        assert dim == sum(comb(12, d) for d in range(1, 13) if d % 4 in (2, 3)) == 2080
 
     def test_verify_dla_su_single_even_degree_exact_half(self):
         # k=4 (even) preserves fermion parity exactly; the closure should hit
@@ -596,6 +599,7 @@ class TestDLACertificate:
                 gens.append(mask)
         T = _mask_closure(gens)
         assert len(T) <= 2**n - 1
+        assert len(T) == 30
 
     def test_certificate_accepts_mixed_degree_and_matches_solver(self):
         # Certificate soundness cross-check: when the certificate accepts,
@@ -721,16 +725,16 @@ class TestNativeGaugeInvariance:
         res = c.verify_gauge_invariance(c.get_reference_state(), self.ALL)
         assert {v["dla_dim"] for v in res.values()} == {24}
         m2 = [v["m2"] for v in res.values()]
-        assert max(m2) - min(m2) < 1e-9
-        # Pauli weight is gauge-COVARIANT: it must differ somewhere.
-        assert len({v["max_weight"] for v in res.values()}) > 1
+        assert max(m2) - min(m2) < 1e-12
+        # Pauli weight is gauge-COVARIANT: it differs between the encodings.
+        assert [res[e]["max_weight"] for e in self.ALL] == [2, 3, 4, 4]
 
     def test_random_majorana_all_four_encodings(self):
         c = RandomKLocalFermionHamiltonian(n_modes=5, n_layers=1, seed=3)
         res = c.verify_gauge_invariance(c.get_reference_state(), self.ALL)
         assert {v["dla_dim"] for v in res.values()} == {1023}
         m2 = [v["m2"] for v in res.values()]
-        assert max(m2) - min(m2) < 1e-9
+        assert max(m2) - min(m2) < 1e-12
 
     def test_reference_must_be_occupation_eigenstate(self):
         c = FermiHubbardHVA(n_sites=2, n_layers=1)
@@ -813,7 +817,7 @@ class TestCertifiedUniversality:
             alpha = float(rng.uniform(-3, 3))
             U = self._unitary(c, c.compile_majorana_rotation(mask, alpha))
             P = c._canonical_pauli(mask).to_matrix()
-            assert np.allclose(U, np.cos(alpha) * np.eye(d) - 1j * np.sin(alpha) * P, atol=1e-10)
+            assert np.allclose(U, np.cos(alpha) * np.eye(d) - 1j * np.sin(alpha) * P, rtol=0, atol=1e-12)
 
     def test_compile_arbitrary_pauli_rotation_and_layering(self):
         c = RandomKLocalFermionHamiltonian.generate_certified(n_modes=5, seed=1)
@@ -822,7 +826,7 @@ class TestCertifiedUniversality:
             seq = c.compile_pauli_rotation(P, np.pi / 8)
             U = self._unitary(c, seq)
             assert np.allclose(U, np.cos(np.pi / 8) * np.eye(32) - 1j * np.sin(np.pi / 8) * P.to_matrix(),
-                               atol=1e-10)
+                               rtol=0, atol=1e-12)
             # every compiled angle lies on the 4-bit grid {k pi/8}
             assert all(np.isclose((phi / (np.pi / 8)) % 1, 0) or np.isclose((phi / (np.pi / 8)) % 1, 1)
                        for _, phi in seq)
@@ -830,7 +834,7 @@ class TestCertifiedUniversality:
             angles = c.layered_angles(seq)
             psi = np.zeros(32, dtype=complex)
             psi[7] = 1.0
-            assert np.allclose(c.apply_unit_phase_layers(psi, angles), U @ psi, atol=1e-10)
+            assert np.allclose(c.apply_unit_phase_layers(psi, angles), U @ psi, rtol=0, atol=1e-12)
 
     def test_single_degree_family_not_universal(self):
         c = RandomKLocalFermionHamiltonian(n_modes=5, k_local=4, n_layers=1, seed=1)
@@ -869,7 +873,7 @@ class TestCollisionIdentity:
         from gauge_robust_crypto.validation import pauli_mixing_spectrum
 
         s = pauli_mixing_spectrum(RandomKLocalFermionHamiltonian(n_modes=5, n_layers=1, seed=1))
-        assert s["lambda2_modulus"] == pytest.approx(0.528947, abs=1e-6)
+        assert s["lambda2_modulus"] == pytest.approx(0.526887, abs=1e-6)
         assert s["averaged_gap"] == pytest.approx(0.0255, abs=1e-4)
         assert s["singular_value_gap"] >= s["lemma_p_bound"]  # product-of-projections bound
 
@@ -938,7 +942,7 @@ class TestPuzzles:
 
 
 class TestWorstToAverage:
-    """Theorem 6.5 / Corollary 6.6 of the paper:
+    """Theorem 6.5 / Corollary 6.7 of the paper:
     every step of the worst-to-average-case reduction, checked exactly."""
 
     @staticmethod
@@ -961,8 +965,8 @@ class TestWorstToAverage:
             gates = stabilizer_preparation_circuit(d)
             psi = stabilizer_statevector(d)
             # exact INCLUDING the global phase, and the inverse circuit un-prepares it
-            assert np.allclose(apply_gates(zero, gates, d.n), psi, atol=1e-12)
-            assert np.allclose(apply_gates(psi, invert_gates(gates), d.n), zero, atol=1e-12)
+            assert np.allclose(apply_gates(zero, gates, d.n), psi, rtol=0, atol=1e-12)
+            assert np.allclose(apply_gates(psi, invert_gates(gates), d.n), zero, rtol=0, atol=1e-12)
 
     def test_clifford_t_rotation_forms_and_worst_case_circuit(self):
         from gauge_robust_crypto.core import (
@@ -983,7 +987,7 @@ class TestWorstToAverage:
                 cols.append(psi)
             A, B = np.array(cols).T, self._unitary([g], n)
             ph = A[np.unravel_index(np.argmax(abs(B)), B.shape)] / B[np.unravel_index(np.argmax(abs(B)), B.shape)]
-            assert abs(abs(ph) - 1) < 1e-12 and np.allclose(A, ph * B, atol=1e-12)
+            assert abs(abs(ph) - 1) < 1e-12 and np.allclose(A, ph * B, rtol=0, atol=1e-12)
         assert np.allclose(self._unitary(ccz_gates(2, 0, 1), 3), np.diag([1, 1, 1, 1, 1, 1, 1, -1]))
         rng = np.random.default_rng(1)
         for _ in range(4):
@@ -1026,7 +1030,7 @@ class TestWorstToAverage:
         out = fam.output_state(SamplingInstance(desc, theta, a))
         target = apply_gates(np.eye(32)[0], V, 5)
         k = int(np.argmax(abs(target)))
-        assert np.allclose(out, out[k] / target[k] * target, atol=1e-10)
+        assert np.allclose(out, out[k] / target[k] * target, rtol=0, atol=1e-12)
         assert abs(abs(out[0]) ** 2 - (cubic_gap(4, cub, quad, lin) / 16) ** 2) < 1e-10
         with pytest.raises(ValueError):
             embed_worst_case(c, V, desc, a, n_layers=theta.shape[0] - 1)
@@ -1135,8 +1139,7 @@ class TestWorstToAverage:
 
     def test_reduction_parameters(self):
         from gauge_robust_crypto.crypto.worst_to_average import (
-            chebyshev_extrapolate, chebyshev_growth_bits, chebyshev_nodes, exact_reduction_parameters,
-            lebesgue_constant_bound, robust_reduction_parameters,
+            exact_reduction_parameters, robust_reduction_parameters,
         )
 
         for M in (1, 7, 1000):
@@ -1144,18 +1147,81 @@ class TestWorstToAverage:
                 prm = exact_reduction_parameters(M, beta)
                 assert prm["trial_success_bound"] >= 0.5 + 1 / beta
                 assert prm["points"] >= prm["degree"] + 2 * prm["max_errors"] + 1
-        for M in (1, 2, 10, 100, 10 ** 4, 10 ** 6):
-            r = robust_reduction_parameters(M)
-            assert r["trial_failure_bound"] <= 0.25 + 1e-9
-            assert r["amplification_bits"] <= 12 * M * np.log2(M) + 47 * M
-        # Chebyshev extremal bound on an extrapolated interpolant of pure noise
-        rng = np.random.default_rng(8)
-        d, lo, hi = 8, 0.5, 1.0
-        nodes = chebyshev_nodes(d + 1, lo, hi)
-        bound = lebesgue_constant_bound(d) * 2 ** chebyshev_growth_bits(d, (2 * 0 - lo - hi) / (hi - lo))
-        for _ in range(20):
-            noise = rng.uniform(-1, 1, d + 1)
-            assert abs(chebyshev_extrapolate(nodes, noise, 0.0, lo, hi)) <= bound * np.max(np.abs(noise)) * (1 + 1e-9)
+        for beta in (4, 5, 8, 100, 10 ** 4):
+            for M in (3, 15, 100, 10 ** 4, 10 ** 6, 10 ** 9):
+                r = robust_reduction_parameters(M, beta)
+                assert r["trial_success_bound"] >= 0.5 + 0.5 / beta
+                assert r["amplification_bits"] <= r["closed_form_bits"] - 1  # one bit for the floor in nu
+
+    def test_linear_programming_decoder_error_bound(self):
+        """Lemma 6.6: the constraints are feasible in the presence of outliers, and
+        |N(1) - P(1)|, maximised exactly over ALL solutions, obeys the bound."""
+        import math
+        import random
+        from fractions import Fraction as Q
+
+        def simplex_max(A, b, c):
+            """max c.z subject to A z <= b, z free, with b >= 0 (Bland's rule, exact)."""
+            m, n = len(A), len(A[0])
+            T = [[*row, *[-v for v in row], *[Q(int(i == j)) for j in range(m)], b[i]] for i, row in enumerate(A)]
+            z = [*[-v for v in c], *c, *[Q(0)] * (m + 1)]
+            basis = [2 * n + i for i in range(m)]
+            while True:
+                col = next((j for j in range(2 * n + m) if z[j] < 0), None)
+                if col is None:
+                    return z[-1]
+                r = min((i for i in range(m) if T[i][col] > 0), key=lambda i: (T[i][-1] / T[i][col], basis[i]))
+                pivot = T[r][col]
+                T[r] = [v / pivot for v in T[r]]
+                for i in range(m):
+                    if i != r and T[i][col] != 0:
+                        f = T[i][col]
+                        T[i] = [a - f * p for a, p in zip(T[i], T[r])]
+                f = z[col]
+                z = [a - f * p for a, p in zip(z, T[r])]
+                basis[r] = col
+
+        def ev(p, x):
+            return sum((c * x ** j for j, c in enumerate(p)), Q(0))
+
+        def mul(p, q):
+            r = [Q(0)] * (len(p) + len(q) - 1)
+            for i, a in enumerate(p):
+                for j, b in enumerate(q):
+                    r[i + j] += a * b
+            return r
+
+        rnd = random.Random(3)
+        for d, e, Delta in ((2, 1, Q(1, 4)), (2, 2, Q(1, 10)), (4, 2, Q(1, 8))):
+            K, w, sigma = d + 2 * e + 1, d + e, Q(1, 10 ** 6)
+            xs = [i * Delta / K for i in range(1, K + 1)]
+            lam = (Delta / (1 - Delta)) ** e
+            for n_bad in (e, e - 1):
+                P = [Q(rnd.randint(-50, 50), 10) for _ in range(d + 1)]
+                bad = rnd.sample(range(K), n_bad)
+                ys = [ev(P, x) + sigma * rnd.choice([-1, 1]) for x in xs]
+                for i in bad:
+                    ys[i] = Q(rnd.randint(-100, 100))
+                E = [Q(0)] * (e - n_bad) + [Q(1)]
+                for i in bad:
+                    E = mul(E, [-xs[i] / (1 - xs[i]), 1 / (1 - xs[i])])
+                N = mul(E, P)
+                assert ev(E, Q(1)) == 1 and len(E) == e + 1 and len(N) == w + 1
+                assert all(abs(ev(E, x)) <= lam for x in xs)
+                assert all(abs(ev(N, x) - y * ev(E, x)) <= sigma * lam for x, y in zip(xs, ys))
+                # variables: change of E in the basis x^j - 1 (keeps E(1) = 1), change of N
+                A, b = [], []
+                for x, y in zip(xs, ys):
+                    dE = [x ** j - 1 for j in range(1, e + 1)]
+                    for row, off, size in (
+                        (dE + [Q(0)] * (w + 1), ev(E, x), lam),
+                        ([-y * v for v in dE] + [x ** j for j in range(w + 1)], ev(N, x) - y * ev(E, x), sigma * lam),
+                    ):
+                        A += [[v / size for v in row], [-v / size for v in row]]
+                        b += [1 - off / size, 1 + off / size]
+                c = [Q(0)] * e + [Q(1)] * (w + 1)
+                worst = max(simplex_max(A, b, c), simplex_max(A, b, [-v for v in c]))
+                assert 0 < worst <= 2 * sigma * lam * (2 * K / Delta) ** w / math.factorial(w)
 
 
 class TestAttacks:
@@ -1197,7 +1263,7 @@ class TestAttacks:
         V = haar_random_unitary(3, seed=3)
         descs = enumerate_stabilizer_descriptions(3)
         acc = sum(fourier_coefficients(np.abs(V @ stabilizer_statevector(d)) ** 2) ** 2 for d in descs) / len(descs)
-        assert np.allclose(acc[1:], 1 / 9, atol=1e-12)
+        assert np.allclose(acc[1:], 1 / 9, rtol=0, atol=1e-12)
 
     def test_low_degree_spoofers_obey_proposition_fs(self):
         from gauge_robust_crypto.crypto import CertifiedSamplingFamily
@@ -1214,7 +1280,7 @@ class TestAttacks:
                 q = low_degree_sampler(p, 6, k)
                 assert q.min() >= -1e-15 and abs(q.sum() - 1) < 1e-12
                 deg = np.array([bin(S).count("1") for S in range(64)])
-                assert np.allclose(fourier_coefficients(q)[deg > k], 0, atol=1e-12)
+                assert np.allclose(fourier_coefficients(q)[deg > k], 0, rtol=0, atol=1e-12)
                 adv[k].append(xeb_score(p, q) - 1)
             assert xeb_score(p, marginal_product(p, 6)) < 1.5
         for k in (1, 2):
@@ -1238,12 +1304,12 @@ class TestAttacks:
         rng = np.random.default_rng(3)
         M = fam.m
         keeps, sines = (0, M // 4, M // 2), (M // 2,)
-        rows = [run_attack_suite(fam, fam.sample_instance(rng), keeps=keeps, sines=sines) for _ in range(8)]
+        rows = [run_attack_suite(fam, fam.sample_instance(rng), keeps=keeps, sines=sines) for _ in range(100)]
         mean = {k: np.mean([r[k] for r in rows]) for k in rows[0]}
         for key in [f"round_{t}" for t in keeps] + [f"path_{w}" for w in sines]:
             F, Fp = mean["F_" + key], mean["Fpred_" + key]
             if Fp >= 0.1:
-                assert abs(F - Fp) <= 0.25 * Fp, (key, F, Fp)
+                assert abs(F - Fp) <= 0.15 * Fp, (key, F, Fp)
             assert abs(mean[key] - (1 + F)) < 0.35  # sampling attacker: score ~ 1 + F for scrambled outputs
         assert mean["honest"] > 1.8 and mean["omission"] < 1.3 and mean["patch"] < 1.3
 
@@ -1324,15 +1390,16 @@ class TestAttacks:
     def test_full_support_sampler_escapes_proposition_fs(self):
         """Scope of Proposition 8.1: the sign sampler uses only the n one-body
         correlators but outputs a point mass (full Fourier support); at n = 6
-        it beats the singleton Proposition 8.1 bound by ~7 standard errors."""
+        it beats the singleton Proposition 8.1 bound by ~9 standard errors."""
         from gauge_robust_crypto.crypto import CertifiedSamplingFamily
         from gauge_robust_crypto.crypto.attacks import harmonic_number, low_degree_spoofing_bound, sign_string
 
         fam = CertifiedSamplingFamily(6, n_layers=1, seed=3)
         rng = np.random.default_rng(11)
-        P = [fam.output_distribution(fam.sample_instance(rng)) for _ in range(1000)]
+        P = [fam.output_distribution(fam.sample_instance(rng)) for _ in range(4000)]
         sign = [64 * p[sign_string(p, 6)] for p in P]
-        assert np.mean(sign) > 1 + low_degree_spoofing_bound(6, 1) + 0.2
+        se = np.std(sign) / np.sqrt(len(sign))
+        assert np.mean(sign) > 1 + low_degree_spoofing_bound(6, 1) + 5 * se
         # exact simulation + post-selection scores H_{2^n} ~ n ln 2 + gamma, not ~2
         assert abs(np.mean([64 * p.max() for p in P]) - harmonic_number(64)) < 0.15
 
@@ -1415,7 +1482,7 @@ class TestCostBoundedCertificate:
         assert bad.certify_full_dla()[0]
         ok, info = bad.certify_compilation_cost()  # ... but one Pauli rotation costs ~1.8e6
         assert not ok and info["max_cost"] > 1e6
-        # keygen skips it: seed 15 -> next acceptable seed
+        # instance generation skips it: seed 15 -> next acceptable seed
         assert R.generate_certified(n_modes=5, seed=15).seed != 15
         assert R.generate_certified(n_modes=5, seed=15, cost_bound=None).seed == 15
 
@@ -1426,6 +1493,37 @@ class TestCostBoundedCertificate:
         bound = c.compilation_cost_profile()["max_cost"]
         for g in cubic_phase_circuit(4, [(0, 1, 2)], [(0, 3)], [2]) + [("cx", 0, 5), ("x", 4)]:
             assert len(c.compile_gates([g])) <= 9 * bound  # each gate: <= 9 Pauli rotations
+
+
+    def test_deterministic_generation(self):
+        """Corollary 4.8: no flavour is random, every direct edge exists, and the
+        instance passes within the bound 392 n of Lemma 4.7."""
+        import itertools
+
+        n = 17
+        c = RandomKLocalFermionHamiltonian.generate_deterministic(n)
+        buckets = {}
+        for s, m in c._majorana_meta:
+            if len(s) == 3:
+                for i in range(2 * n):
+                    if m >> i & 1:
+                        buckets.setdefault(m ^ (1 << i), []).append(1 << i)
+        edges = {a | b for lst in buckets.values() for a, b in itertools.combinations(lst, 2)}
+        assert len(edges) == 4 * comb(n, 2)
+        ok, info = c.certify_compilation_cost()
+        assert ok and info["max_single_cost"] <= 15 and info["max_cost"] <= 392 * n <= info["cost_bound"]
+        again = RandomKLocalFermionHamiltonian.generate_deterministic(n)
+        assert again._majorana_meta == c._majorana_meta
+
+    def test_seed_one_passes_up_to_sixteen_modes(self):
+        for n in range(5, 17):
+            assert RandomKLocalFermionHamiltonian(n_modes=n, n_layers=1, seed=1).certify_compilation_cost()[0]
+
+    def test_certificate_does_not_depend_on_the_gate_order(self):
+        c = RandomKLocalFermionHamiltonian(n_modes=6, n_layers=1, seed=1)
+        d = RandomKLocalFermionHamiltonian(n_modes=6, n_layers=1, seed=1, _draws=sorted(c._draws))
+        assert [s for s, _ in c._majorana_meta] != [s for s, _ in d._majorana_meta]
+        assert c.compilation_cost_profile() == d.compilation_cost_profile()
 
 
 class TestProofChecks:

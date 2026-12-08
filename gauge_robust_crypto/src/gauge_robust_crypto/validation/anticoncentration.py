@@ -55,28 +55,21 @@ def _anticommute_mask(xs: np.ndarray, zs: np.ndarray, gx: int, gz: int) -> np.nd
 
 def collision_exact_chain(circuit, n_layers: int = 1) -> float:
     """Exact E[2^n sum_x p(x)^2] for the native unit-phase ensemble, via the
-    diagonal Pauli-mixing Markov chain on the 4^n - 1 nonidentity Paulis
-    (memory ~ 4^n * 2^n floats; n <= 8)."""
+    diagonal Pauli-mixing Markov chain on the 4^n Pauli strings. Propagates the
+    indicator of the Z-type strings, one vector of length 4^n (n <= 12)."""
     n = circuit.n_qubits
-    if n > 8:
-        raise ValueError("exact chain is limited to n <= 8; use collision_transvection_mc")
+    if n > 12:
+        raise ValueError("exact chain is limited to n <= 12; use collision_transvection_mc")
     gens = symplectic_generators(circuit)
-    size = 4 ** n
-    s = np.arange(size, dtype=np.int64)
+    s = np.arange(4 ** n, dtype=np.int64)
     xs, zs = s >> n, s & ((1 << n) - 1)
-    starts = np.arange(1, 2 ** n, dtype=np.int64)  # nonzero Z-type vectors (x = 0)
-    prob = np.zeros((size, len(starts)))
-    prob[starts, np.arange(len(starts))] = 1.0
+    h = np.zeros(4 ** n)
+    h[: 2 ** n] = 1.0  # x-part zero <=> index < 2^n
     for _ in range(n_layers):
         for gx, gz in gens:
-            g = (gx << n) | gz
-            anti = _anticommute_mask(xs, zs, gx, gz)
-            partner = s ^ g
-            new = prob.copy()
-            new[anti] = 0.5 * (prob[anti] + prob[partner[anti]])
-            prob = new
-    z_rows = np.arange(1, 2 ** n, dtype=np.int64)  # x-part zero <=> index < 2^n
-    return float(1.0 + prob[z_rows].sum())
+            anti = np.flatnonzero(_anticommute_mask(xs, zs, gx, gz))
+            h[anti] = 0.5 * (h[anti] + h[anti ^ ((gx << n) | gz)])
+    return float(h[: 2 ** n].sum())
 
 
 def _lagrangian_intersection_dim(xs_cols: Sequence[int], n: int) -> int:

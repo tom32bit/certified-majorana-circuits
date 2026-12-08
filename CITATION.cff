@@ -6,8 +6,8 @@ abstract: >-
   Universality, Anticoncentration, and One-Way Puzzles": symmetry classification of
   fermionic circuit families, a polynomial-time certificate and compiler for
   universality, exact anticoncentration, one-way puzzles, a worst-to-average-case
-  reduction and a classical attack study, with scripts that reproduce every number
-  in the paper.
+  reduction and a classical attack study, with a script and a test suite that reproduce
+  the numerical results of the paper.
 type: software
 authors:
   - family-names: Shafin

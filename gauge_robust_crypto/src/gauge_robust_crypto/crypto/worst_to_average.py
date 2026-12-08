@@ -1,6 +1,6 @@
 """
 Worst-to-average-case reduction for the output probabilities of the certified
-sampling family C_B (paper, Section 6: Theorem 6.5 and Corollary 6.6).
+sampling family C_B (paper, Section 6: Theorem 6.5 and Corollary 6.7).
 
 The reduction is Movassagh's Cayley path (Nature Physics 2023) specialised to
 one-parameter Pauli rotations. For a Hermitian Pauli h (h^2 = 1) and
@@ -28,8 +28,9 @@ is executable here at small sizes, and the test suite checks every one):
                   |u*| <= 1 and t >= 1/2 (``path_tv_bound``).
 5. Decoding.      Query the oracle at t_i in [1 - Delta, 1], form
                   Q_i = p_i D(t_i)^2 and decode the degree-4M polynomial with
-                  Berlekamp-Welch (exact theorem) or interpolate at Chebyshev
-                  nodes (robust corollary); output Q(0) / D(0)^2.
+                  Berlekamp-Welch (exact theorem) or with a linear program that
+                  tolerates noise and outliers (robust corollary); output
+                  Q(0) / D(0)^2.
 
 Exact arithmetic: if the stabilizer input is exact (amplitudes in
 {0, +-1, +-i} / 2^{k/2}) and every u is rational, every p(t) is an exact
@@ -454,37 +455,18 @@ def exact_decode_at(xs: Sequence, ys: Sequence, degree: int, max_errors: int, x0
     return ev(Fraction(x0))
 
 
-def chebyshev_nodes(K: int, lo: float, hi: float) -> np.ndarray:
-    """Chebyshev nodes of the first kind on [lo, hi]."""
-    k = np.arange(1, K + 1)
-    return (lo + hi) / 2 + (hi - lo) / 2 * np.cos((2 * k - 1) * np.pi / (2 * K))
-
-
-def chebyshev_extrapolate(nodes, values, x0: float, lo: float, hi: float) -> float:
-    """Value at x0 of the degree-(K-1) interpolant of (nodes, values), computed
-    in the Chebyshev basis of [lo, hi] (floating point; moderate degrees)."""
-    from numpy.polynomial import chebyshev as C
-
-    y = (2 * np.asarray(nodes, dtype=float) - lo - hi) / (hi - lo)
-    coef = C.chebfit(y, np.asarray(values, dtype=float), len(nodes) - 1)
-    return float(C.chebval((2 * x0 - lo - hi) / (hi - lo), coef))
-
-
-def chebyshev_growth_bits(d: int, y: float) -> float:
-    """log2 |T_d(y)| for |y| >= 1 (= log2 cosh(d arccosh|y|)). By Chebyshev's
-    extremal property, a degree-d polynomial bounded by 1 on [-1, 1] is bounded
-    by |T_d(y)| at y."""
-    a = d * math.acosh(abs(y))
-    return (a + math.log1p(math.exp(-2 * a)) - math.log(2)) / math.log(2)
-
-
-def lebesgue_constant_bound(d: int) -> float:
-    """Lebesgue constant of the d+1 Chebyshev nodes: <= (2/pi) ln(d+1) + 1."""
-    return 2 / math.pi * math.log(d + 1) + 1
+def robust_decoder_bound_bits(d: int, e: int, K: int, Delta: float) -> float:
+    """log2 of 2 lambda (2K/Delta)^w / w! with lambda = (Delta/(1-Delta))^e and
+    w = d + e: the factor by which the linear-programming decoder amplifies an
+    additive error sigma of the non-outliers (paper, Lemma 6.6; the decoder is
+    Lemma 31 of Mathur and Kerenidis)."""
+    w = d + e
+    return (1 + e * math.log2(Delta / (1 - Delta)) + w * math.log2(2 * K / Delta)
+            - math.lgamma(w + 1) / math.log(2))
 
 
 # ---------------------------------------------------------------------------
-# Parameters of Theorem 6.5 and Corollary 6.6
+# Parameters of Theorem 6.5 and Corollary 6.7
 # ---------------------------------------------------------------------------
 
 
@@ -507,25 +489,26 @@ def exact_reduction_parameters(M: int, beta: float, eta: float = 2.0 ** -40) -> 
     }
 
 
-def robust_reduction_parameters(M: int) -> Dict[str, float]:
-    """Parameters of Corollary 6.6: K = d + 1 Chebyshev nodes on [1 - Delta', 1]
-    with Delta' = 1/(8 sqrt2 K M); oracle fraction 1 - 1/(8K); Cauchy tail cut
-    T = 32 M / pi; per-trial failure <= 3/16 + 1/16. Output: log2 of the factor
-    by which an additive oracle error is amplified at t = 0,
-    Lambda_d * (1 + T^2)^{2M} * |T_d(2/Delta' - 1)|."""
-    d = 4 * M
-    K = d + 1
-    Delta = 1.0 / (8 * math.sqrt(2) * K * M)
-    T = 32 * M / math.pi
-    lam = lebesgue_constant_bound(d)
-    growth = chebyshev_growth_bits(d, 2 / Delta - 1)
+def robust_reduction_parameters(M: int, beta: int = 8) -> Dict[str, float]:
+    """Parameters of the robust corollary for an oracle that is accurate up to an
+    additive error on a 3/4 + 1/beta fraction of C_B: d, K and e as in the exact
+    theorem, Delta = 1/(3 beta M), Cauchy cut T = 4 beta M / 3, per-trial success
+    >= 1/2 + 1/(2 beta). ``amplification_bits`` is log2 of the factor by which the
+    oracle error is amplified at t = 0, including one factor 2 for rounding;
+    ``closed_form_bits`` is the bound 8 M log2(beta M) + 60 beta M."""
+    ex = exact_reduction_parameters(M, beta)
+    d, K, e = int(ex["degree"]), int(ex["points"]), int(ex["max_errors"])
+    Delta = 1.0 / (3 * beta * M)
+    T = 4 * beta * M / 3
+    per_point = (0.25 - 1.0 / beta) + M * Delta / math.sqrt(2)
     den_bits = 2 * M * math.log2(1 + T * T)
     return {
-        "degree": d, "points": K, "Delta": Delta, "cauchy_cut": T,
-        "oracle_fraction": 1 - 1 / (8 * K),
-        "trial_failure_bound": K * (1 / (8 * K) + M * Delta / math.sqrt(2)) + 2 * M / (math.pi * T),
-        "lebesgue_bits": math.log2(lam), "denominator_bits": den_bits, "growth_bits": growth,
-        "amplification_bits": math.log2(lam) + den_bits + growth,
+        "degree": d, "points": K, "max_errors": e, "Delta": Delta, "cauchy_cut": T,
+        "oracle_fraction": 0.75 + 1.0 / beta,
+        "trial_success_bound": 1 - K * per_point / (e + 1) - 2 * M / (math.pi * T),
+        "denominator_bits": den_bits,
+        "amplification_bits": 1 + den_bits + robust_decoder_bound_bits(d, e, K, Delta),
+        "closed_form_bits": 8 * M * math.log2(beta * M) + 60 * beta * M,
     }
 
 
@@ -624,10 +607,7 @@ __all__ = [
     "exact_input_amplitudes",
     "berlekamp_welch",
     "exact_decode_at",
-    "chebyshev_nodes",
-    "chebyshev_extrapolate",
-    "chebyshev_growth_bits",
-    "lebesgue_constant_bound",
+    "robust_decoder_bound_bits",
     "exact_reduction_parameters",
     "robust_reduction_parameters",
     "embed_worst_case",

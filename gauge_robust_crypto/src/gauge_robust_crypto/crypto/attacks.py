@@ -514,6 +514,31 @@ def attack_cost_table(n: int, L: int = 1, rng: Optional[np.random.Generator] = N
     return row
 
 
+def early_fixing_saving_bits(mode_sets: Sequence[Sequence[int]], n: int) -> float:
+    """log2 of the factor by which an exact simulation of ONE layer gets cheaper if
+    output bits are fixed as soon as they are decided. ``mode_sets`` lists the modes
+    of each generator in order of application.
+
+    In the occupation basis a generator on S flips the bits in S. Before rotation j,
+    the parities orthogonal (over F_2) to the sets j, j+1, ... are already final, so
+    2^r amplitudes suffice, r being the rank of the remaining sets."""
+    basis: Dict[int, int] = {}
+    weight = 0.0
+    M = len(mode_sets)
+    for done, S in enumerate(reversed(mode_sets)):
+        if len(basis) == n:
+            return float(math.log2(M) - math.log2(weight + (M - done)))
+        v = sum(1 << q for q in S)
+        while v:
+            lead = v.bit_length()
+            if lead not in basis:
+                basis[lead] = v
+                break
+            v ^= basis[lead]
+        weight += 2.0 ** (len(basis) - n)
+    return float(math.log2(M) - math.log2(weight))
+
+
 def _norm_ppf(p: float) -> float:
     from scipy.stats import norm
 
@@ -739,14 +764,15 @@ def circuit_tensor_network(family: CertifiedSamplingFamily, inst: SamplingInstan
 
 def tensor_network_search(family: CertifiedSamplingFamily, inst: SamplingInstance,
                           max_repeats: int = 8, methods: Sequence[str] = ("greedy",),
-                          seed: int = 0) -> Dict[str, float]:
+                          seed: int = 0, reconfigure: bool = False) -> Dict[str, float]:
     """Contraction-order search (cotengra hyper-optimiser) for one amplitude.
     Returns log2 of the largest intermediate tensor (the contraction width) and
     log2 of the total cost (scalar multiply-adds) of the best order found, next
     to the time-ordered contraction of the same network (= statevector
     simulation, width n + 1 because one rotation index is open at a time).
-    Needs ``cotengra``. (Partition-based methods such as 'labels' did worse
-    than 'greedy' on these networks, e.g. width 31 vs 14 at n = 8.)"""
+    ``reconfigure`` adds cotengra's subtree reconfiguration to every trial.
+    A direct statevector simulator needs only about 2^(n+1) M multiplications.
+    Needs ``cotengra``."""
     import random
 
     import cotengra as ctg
@@ -755,7 +781,8 @@ def tensor_network_search(family: CertifiedSamplingFamily, inst: SamplingInstanc
     random.seed(seed)
     np.random.seed(seed)
     opt = ctg.HyperOptimizer(methods=list(methods), max_repeats=max_repeats, minimize="flops",
-                             parallel=False, progbar=False, optlib="random")
+                             parallel=False, progbar=False, optlib="random",
+                             reconf_opts={} if reconfigure else None)
     tree = opt.search(inputs, output, size_dict)
     # baseline in the SAME network: contract in circuit (time) order, i.e. statevector simulation
     N = len(inputs)

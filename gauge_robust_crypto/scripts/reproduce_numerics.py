@@ -3,12 +3,14 @@
 Reproduce the numerical results of the paper (see its Appendix B and Table B.1).
 
 Sections (select with --only, default: all):
-  chain         exact native collision moment E[2^n sum p^2] via the Pauli chain
+  chain         exact native collision moment E[2^n sum p^2] via the Pauli chain (n <= 10;
+                n = 11, 12 with --slow)
+  moments       statevector estimates of the second moment and the anticoncentration fraction
   spectrum      one-layer chain diagnostics (n = 5, 6; n = 6 takes ~3 min)
   universality  compilation costs of the certified-universality compiler
   xhog          XHOG scores: honest / uniform guessing / Clifford-rounding attack
   transvection  collision identity Monte Carlo for the native ensemble (n <= 48)
-  w2a           worst-to-average-case reduction (paper, Theorem 6.5 / Corollary 6.6):
+  w2a           worst-to-average-case reduction (paper, Theorem 6.5 / Corollary 6.7):
                 worst-case embedding sizes, exact end-to-end recovery through a
                 corrupted oracle, Cauchy closeness, reduction parameters
   attacks       classical attack study (paper, Section 8): emulated XHOG scores and fidelities of
@@ -17,10 +19,14 @@ Sections (select with --only, default: all):
                 analytic attack costs vs exact simulation up to n = 100; post-selection
                 (argmax) scores, the sign sampler, degree-<=k truncation argmax and the LP
                 optimum over low-degree distributions; post-selection-aware attack costs;
-                Heisenberg-operator weights on short Majorana monomials (Remark 8.3)
-  dla           Family-B Lie-algebra checks (exact closures for n = 5-7, n = 8 with --slow;
-                n = 4 sweep, certification acceptance, spreading coverage, non-Clifford
-                invariance) -- not in the default run
+                Heisenberg-operator weights on short Majorana monomials (Remark 8.3);
+                effect of the gate order on exact simulation; a longer contraction-order
+                search with --slow
+  encodings     dim(g), M2 and Pauli weights in four fermion-to-qubit encodings
+  dla           Lie-algebra checks for both families (exact closures for n = 5-7, n = 8 with
+                --slow; n = 4, 5, 6 sweeps, certification acceptance, spreading coverage,
+                single degrees, Hubbard closures, non-Clifford invariance) -- not in the
+                default run
 
 Usage:
   python scripts/reproduce_numerics.py [--only SECTION ...] [--json OUT.json] [--seed N] [--slow]
@@ -47,7 +53,7 @@ from gauge_robust_crypto.validation import (
     pauli_mixing_spectrum,
 )
 
-SECTIONS = ("chain", "spectrum", "universality", "xhog", "transvection", "w2a", "attacks")
+SECTIONS = ("chain", "moments", "spectrum", "universality", "xhog", "transvection", "w2a", "attacks", "encodings")
 SLOW = False
 SEED = 2026
 
@@ -59,9 +65,9 @@ def emit(results, key, row):
 
 
 def run_chain(results, rng):
-    for n in (4, 5, 6, 7):
+    for n in ((4, 5, 6, 7, 8, 9, 10, 11, 12) if SLOW else (4, 5, 6, 7, 8, 9, 10)):
         for L in (1, 2):
-            if n == 7 and L == 2:
+            if n > 10 and L == 2:
                 continue
             c = RandomKLocalFermionHamiltonian(n_modes=n, n_layers=1, seed=1)
             t0 = time.time()
@@ -69,6 +75,47 @@ def run_chain(results, rng):
             haar = 2 * 2 ** n / (2 ** n + 1)
             emit(results, "chain", {"n": n, "L": L, "E2nZ": v, "haar": haar, "ratio": v / haar,
                                     "sec": time.time() - t0})
+
+
+def run_moments(results, rng):
+    """Statevector checks of Proposition 5.3 (stabilizer input) and Theorem 5.4 (|0^n> input)."""
+    from gauge_robust_crypto.crypto import collision_statistics
+    from gauge_robust_crypto.core.pauli_fast import apply_rotation_sequence
+
+    for n, count in ((5, 4000), (6, 4000)):
+        fam = CertifiedSamplingFamily(n, n_layers=1, seed=1)
+        r = collision_statistics(fam, count, np.random.default_rng([SEED, 8, n]))
+        r["circuits"] = count
+        emit(results, "moments_stabilizer_input", r)
+    for n, count in ((4, 40000), (5, 40000)):
+        c = RandomKLocalFermionHamiltonian(n_modes=n, n_layers=1, seed=1)
+        # n = 4 has no certified instance (its DLA is never full), so the circuits are applied directly
+        paulis, idx = c.fast_generators(), np.arange(2 ** n, dtype=np.int64)
+        gen, z = np.random.default_rng([SEED, 9, n]), np.empty(count)
+        for i in range(count):
+            psi = np.zeros(2 ** n, dtype=complex)
+            psi[0] = 1.0
+            psi = apply_rotation_sequence(psi, paulis, gen.uniform(0.0, 2.0 * np.pi, len(paulis)), idx)
+            z[i] = 2 ** n * np.sum(np.abs(psi) ** 4)
+        mc, se, exact = z.mean(), z.std(ddof=1) / np.sqrt(count), collision_exact_chain(c, 1)
+        emit(results, "moments_native", {"n": n, "circuits": count, "mc": mc, "mc_se": se,
+                                         "exact_chain": exact, "z": (mc - exact) / se})
+    run_zero_fraction(results)
+
+
+def run_zero_fraction(results):
+    """Fraction of pairs (C, x) with p_C(x) = 0 on the q = 4 grid, L = 1 (paper, Section 7.1). Values of
+    2^n p below 1e-24 count as zero; the smallest larger value shows that the threshold separates."""
+    for n, count in ((5, 4000), (6, 4000), (7, 2000), (8, 1000)):
+        fam = CertifiedSamplingFamily(n, n_layers=1, seed=3, angle_bits=4)
+        gen, zeros, smallest = np.random.default_rng([SEED, 14, n]), 0, np.inf
+        for _ in range(count):
+            p = 2 ** n * fam.output_distribution(fam.sample_instance(gen))
+            z = p < 1e-24
+            zeros += int(z.sum())
+            smallest = min(smallest, float(p[~z].min()))
+        emit(results, "moments_zero_fraction", {"n": n, "q": 4, "circuits": count, "zero_pairs": zeros,
+                                                "zero_fraction": zeros / (count * 2 ** n), "smallest_nonzero": smallest})
 
 
 def run_spectrum(results, rng):
@@ -84,7 +131,8 @@ def run_universality(results, rng):
         t0 = time.time()
         c = RandomKLocalFermionHamiltonian.generate_certified(n_modes=n, seed=1)
         ok, info = c.certify_universality()
-        info.update({"n": n, "ok": ok, "sec": time.time() - t0})
+        info.update({"n": n, "ok": ok, "definition_4_5_max_cost": c.compilation_cost_profile()["max_cost"],
+                     "cost_bound": c.default_cost_bound(n), "sec": time.time() - t0})
         emit(results, "universality", info)
     run_cost_survey(results)
 
@@ -105,12 +153,12 @@ def run_cost_survey(results):
         emit(results, "universality_cost_survey", {
             "n": n, "seeds": 40, "full_dla_accepted": dla_ok,
             "cost_bounded_accepted": sum(w <= bound for w in worst), "cost_bound": bound,
-            "worst_cost_median": worst[len(worst) // 2], "worst_cost_max": worst[-1],
+            "worst_cost_median": float(np.median(worst)), "worst_cost_max": worst[-1],
             "worst_costs_above_bound": [w for w in worst if w > bound], "sec": time.time() - t0})
 
 
-def run_xhog(results, rng, n_circuits=64):
-    for n in (5, 6, 7, 8, 9, 10):
+def run_xhog(results, rng):
+    for n, n_circuits in ((5, 4000), (6, 4000), (7, 4000), (8, 3000), (9, 1000), (10, 600)):
         fam = CertifiedSamplingFamily(n, n_layers=1, seed=3)
         honest, cliff, unif = [], [], []
         eps, eta = [], []  # exact excess XEB and collision excess of the Clifford-rounding spoofer
@@ -129,13 +177,16 @@ def run_xhog(results, rng, n_circuits=64):
             eta.append(2 ** n * float(np.dot(q, q)) - 1)
         k = float(n_circuits)
         emit(results, "xhog", {
-            "n": n, "m": fam.m,
+            "n": n, "m": fam.m, "circuits": n_circuits,
             "honest_mean": np.mean(honest), "honest_se": np.std(honest) / math.sqrt(k),
             "clifford_round_mean": np.mean(cliff), "clifford_round_se": np.std(cliff) / math.sqrt(k),
             "uniform_mean": np.mean(unif), "uniform_se": np.std(unif) / math.sqrt(k),
             # best linear XQUATH estimator built from the spoofer: MSE gain 2^{-2n} E[eps]^2 / E[eta],
             # reported in units of 2^{-3n} (XQUATH forbids Omega(1) in these units)
             "clifford_round_eps": float(np.mean(eps)), "clifford_round_eta": float(np.mean(eta)),
+            "clifford_round_eps_se": float(np.std(eps) / math.sqrt(k)),
+            "clifford_round_xquath_gain_se": float(
+                2 * 2 ** n * abs(np.mean(eps)) * np.std(eps) / math.sqrt(k) / np.mean(eta)),
             "clifford_round_xquath_gain": float(2 ** n * np.mean(eps) ** 2 / np.mean(eta)),
             "sec": time.time() - t0,
         })
@@ -153,7 +204,7 @@ def run_transvection(results, rng):
 
 
 def run_w2a(results, rng):
-    """Theorem 6.5 / Corollary 6.6 of the paper."""
+    """Theorem 6.5 / Corollary 6.7 of the paper."""
     from fractions import Fraction
 
     from gauge_robust_crypto.core import apply_gates, cubic_gap, cubic_phase_circuit, random_stabilizer_description
@@ -232,13 +283,46 @@ def run_w2a(results, rng):
     for n, Ms in sizes.items():
         M = max(Ms)
         ex = exact_reduction_parameters(M, beta=8)
-        rb = robust_reduction_parameters(M)
+        rb = robust_reduction_parameters(M, beta=8)
         emit(results, "w2a_parameters", {
             "n": n, "M": M, "exact_points": ex["points"], "exact_Delta": ex["Delta"],
-            "exact_trial_success_bound": ex["trial_success_bound"], "robust_points": rb["points"],
-            "robust_Delta": rb["Delta"], "robust_oracle_fraction": rb["oracle_fraction"],
-            "robust_amplification_bits": rb["amplification_bits"],
-            "closed_form_bits": 12 * M * math.log2(M) + 47 * M})
+            "exact_trial_success_bound": ex["trial_success_bound"], "robust_Delta": rb["Delta"],
+            "robust_oracle_fraction": rb["oracle_fraction"], "robust_trial_success_bound": rb["trial_success_bound"],
+            "robust_amplification_bits": rb["amplification_bits"], "closed_form_bits": rb["closed_form_bits"]})
+
+
+def run_full_support(results):
+    """Part (f) of the attack study, with its own random stream."""
+    # (f) full-support samplers built from few-body correlators (outside Proposition 8.1),
+    # exact simulation + post-selection, and the LP optimum over degree-<=k distributions.
+    # Own stream, so (a)-(e) keep their numbers and (f) does not depend on cotengra.
+    from gauge_robust_crypto.crypto.attacks import (
+        harmonic_number, low_degree_sampler, low_degree_spoofing_bound, optimal_low_degree_score,
+        sign_string, truncation_argmax, xeb_score)
+    rng_f = np.random.default_rng([SEED, 6])
+    for n, count, n_lp in ((6, 4000, 200), (8, 4000, 200), (10, 4000, 100), (12, 2000, 50)):
+        fam = CertifiedSamplingFamily(n, n_layers=1, seed=3)
+        N = 2 ** n
+        t0 = time.time()
+        vals = {"sign": [], "exact_argmax": [], "trunc_argmax_1": [], "trunc_argmax_2": [],
+                "lp_low_degree_1": [], "lp_low_degree_2": [], "low_degree_1": [], "low_degree_2": []}
+        for i in range(count):
+            p = fam.output_distribution(fam.sample_instance(rng_f))
+            vals["sign"].append(N * p[sign_string(p, n)])
+            vals["exact_argmax"].append(N * p.max())
+            for k in (1, 2):
+                vals[f"trunc_argmax_{k}"].append(N * p[truncation_argmax(p, n, k)])
+                if i < n_lp:
+                    vals[f"lp_low_degree_{k}"].append(optimal_low_degree_score(p, n, k))
+                    vals[f"low_degree_{k}"].append(xeb_score(p, low_degree_sampler(p, n, k)))
+        row = {"n": n, "instances": count, "lp_instances": n_lp,
+               "fs_bound_1": 1 + low_degree_spoofing_bound(n, 1), "fs_bound_2": 1 + low_degree_spoofing_bound(n, 2),
+               "H_2^n": harmonic_number(N), "n_ln2_plus_gamma": n * math.log(2) + 0.5772156649015329}
+        for key, v in vals.items():
+            row[key] = float(np.mean(v))
+            row["se_" + key] = float(np.std(v) / math.sqrt(len(v)))
+        row["sec"] = time.time() - t0
+        emit(results, "attacks_full_support", row)
 
 
 def run_attacks(results, rng):
@@ -247,7 +331,7 @@ def run_attacks(results, rng):
 
     # (a) emulated attacks on continuous-angle C_B, L = 1
     pairs, ps_pairs = [], []
-    plan = ((6, 12), (8, 12), (10, 8), (12, 6), (14, 4))
+    plan = ((6, 200), (8, 100), (10, 40), (12, 24), (14, 16))
     for n, count in plan:
         fam = CertifiedSamplingFamily(n, n_layers=1, seed=3)
         M = fam.m
@@ -284,7 +368,7 @@ def run_attacks(results, rng):
         emit(results, "attacks_cost_table", attack_cost_table(n, L=1, rng=rng))
     # (d) the q = 4 angle grid: half the rotations are exactly Clifford, half T-like
     from gauge_robust_crypto.crypto.attacks import rounding_offsets
-    for n, count in ((6, 12), (8, 12), (10, 8), (12, 6)):
+    for n, count in ((6, 200), (8, 100), (10, 40), (12, 24)):
         famq = CertifiedSamplingFamily(n, n_layers=1, seed=3, angle_bits=4)
         rows = []
         for _ in range(count):
@@ -312,36 +396,23 @@ def run_attacks(results, rng):
             r = tensor_network_search(fam, fam.sample_instance(rng), max_repeats=4)
             r["sec"] = time.time() - t0
             emit(results, "attacks_tensor_network", r)
-    # (f) full-support samplers built from few-body correlators (outside Proposition 8.1),
-    # exact simulation + post-selection, and the LP optimum over degree-<=k distributions.
-    # Own stream, so (a)-(e) keep their numbers and (f) does not depend on cotengra.
-    from gauge_robust_crypto.crypto.attacks import (
-        harmonic_number, low_degree_sampler, low_degree_spoofing_bound, optimal_low_degree_score,
-        sign_string, truncation_argmax, xeb_score)
-    rng_f = np.random.default_rng([SEED, 6])
-    for n, count, n_lp in ((6, 3000, 200), (8, 1500, 200), (10, 400, 100), (12, 100, 50)):
-        fam = CertifiedSamplingFamily(n, n_layers=1, seed=3)
-        N = 2 ** n
-        t0 = time.time()
-        vals = {"sign": [], "exact_argmax": [], "trunc_argmax_1": [], "trunc_argmax_2": [],
-                "lp_low_degree_1": [], "lp_low_degree_2": [], "low_degree_1": [], "low_degree_2": []}
-        for i in range(count):
-            p = fam.output_distribution(fam.sample_instance(rng_f))
-            vals["sign"].append(N * p[sign_string(p, n)])
-            vals["exact_argmax"].append(N * p.max())
-            for k in (1, 2):
-                vals[f"trunc_argmax_{k}"].append(N * p[truncation_argmax(p, n, k)])
-                if i < n_lp:
-                    vals[f"lp_low_degree_{k}"].append(optimal_low_degree_score(p, n, k))
-                    vals[f"low_degree_{k}"].append(xeb_score(p, low_degree_sampler(p, n, k)))
-        row = {"n": n, "instances": count, "lp_instances": n_lp,
-               "fs_bound_1": 1 + low_degree_spoofing_bound(n, 1), "fs_bound_2": 1 + low_degree_spoofing_bound(n, 2),
-               "H_2^n": harmonic_number(N), "n_ln2_plus_gamma": n * math.log(2) + 0.5772156649015329}
-        for key, v in vals.items():
-            row[key] = float(np.mean(v))
-            row["se_" + key] = float(np.std(v) / math.sqrt(len(v)))
-        row["sec"] = time.time() - t0
-        emit(results, "attacks_full_support", row)
+        # the attacker may choose the encoding: ternary tree, with logarithmic Pauli weight
+        from gauge_robust_crypto.core import EncodingType
+        for n in (6, 8, 10):
+            fam = CertifiedSamplingFamily(n, n_layers=1, circuit=RandomKLocalFermionHamiltonian.generate_certified(
+                n_modes=n, seed=3, encoding=EncodingType.TERNARY_TREE))
+            t0 = time.time()
+            r = tensor_network_search(fam, fam.sample_instance(np.random.default_rng([SEED, 13, n])), max_repeats=4)
+            r.update({"encoding": "ternary_tree", "sec": time.time() - t0})
+            emit(results, "attacks_tensor_network_ternary_tree", r)
+        for n in ((8, 10) if SLOW else ()):
+            fam = CertifiedSamplingFamily(n, n_layers=1, seed=3)
+            t0 = time.time()
+            r = tensor_network_search(fam, fam.sample_instance(np.random.default_rng([SEED, 10, n])),
+                                      max_repeats=128, methods=("greedy", "labels"), reconfigure=True)
+            r.update({"trials": 128, "sec": time.time() - t0})
+            emit(results, "attacks_tensor_network_long", r)
+    run_full_support(results)
     # (g) Remark 8.3 of the paper: Majorana / Pauli propagation. Exact weight of the Heisenberg
     # operator U^dag Z_q U on short Majorana monomials / low-weight Paulis, and the best
     # adaptive K-sparse capture, vs a Haar-random reference V^dag Z_q V.
@@ -375,6 +446,39 @@ def run_attacks(results, rng):
             row[f"haar_top{K}"] = float(np.mean([h["top_k"][i] for h in haar]))
         row["sec"] = time.time() - t0
         emit(results, "attacks_heisenberg_weight", row)
+    # (g') every Pauli string is moved by many gates: the smallest number of generators of a layer
+    # that anticommute with a non-identity string
+    from gauge_robust_crypto.validation.anticoncentration import symplectic_generators
+    for n in (6, 8, 10):
+        gens = symplectic_generators(CertifiedSamplingFamily(n, n_layers=1, seed=3).circuit)
+        s = np.arange(4 ** n, dtype=np.int64)
+        xs, zs = s >> n, s & ((1 << n) - 1)
+        cnt = sum((np.bitwise_count((xs & gz) ^ (zs & gx)) & 1).astype(np.int32) for gx, gz in gens)
+        emit(results, "attacks_anticommuting", {"n": n, "M": len(gens), "min_anticommuting": int(cnt[1:].min())})
+    # (h) effect of the gate order on exact simulation (L = 1)
+    import itertools
+
+    from gauge_robust_crypto.crypto.attacks import early_fixing_saving_bits
+    for n in (8, 12, 20, 30, 60, 80, 100):
+        sets = [s for k in (3, 4) for s in itertools.combinations(range(n), k)]
+        rnd = [early_fixing_saving_bits([sets[i] for i in np.random.default_rng([SEED, 11, n, t]).permutation(len(sets))], n)
+               for t in range(5)]
+        emit(results, "attacks_gate_order", {"n": n, "lexicographic_saving_bits": early_fixing_saving_bits(sets, n),
+                                             "random_saving_bits_max_of_5": max(rnd)})
+
+
+def run_encodings(results, rng):
+    """Encoding invariance (paper, Appendix E)."""
+    from gauge_robust_crypto.circuits import FermiHubbardHVA
+    from gauge_robust_crypto.core import EncodingType
+
+    encs = [EncodingType.JORDAN_WIGNER, EncodingType.BRAVYI_KITAEV, EncodingType.PARITY, EncodingType.TERNARY_TREE]
+    for name, c in (("hubbard_n4", FermiHubbardHVA(n_sites=2, n_layers=2, U=8.0)),
+                    ("family_b_n5", RandomKLocalFermionHamiltonian(n_modes=5, n_layers=1, seed=3))):
+        params = np.random.default_rng([SEED, 12]).uniform(0, 2 * np.pi, size=c.get_parameter_count())
+        res = c.verify_gauge_invariance(c.get_reference_state(), encs, parameters=params)
+        for enc, v in res.items():
+            emit(results, "encodings", {"circuit": name, "encoding": enc.value, **v})
 
 
 def desc_state(desc):
@@ -400,6 +504,18 @@ def run_dla(results, rng):
         declined += int(not c.certify_full_dla()[0])
     emit(results, "dla_n4_sweep", {"seeds": 20, "dim_min": min(dims), "dim_max": max(dims),
                                    "distinct_dims": sorted(set(dims)), "certificate_declined": declined})
+    # (a') fullness over the seeds of the certificate survey
+    for n in (5, 6):
+        bad = {}
+        for seed in range(40):
+            full, dim = RandomKLocalFermionHamiltonian(n_modes=n, n_layers=1, seed=seed).verify_dla_su()
+            if not full:
+                bad[str(seed)] = dim
+        emit(results, "dla_fullness_sweep", {"n": n, "seeds": 40, "not_full": bad})
+    # (a'') single degrees at n = 6
+    for k in (3, 4):
+        dim = RandomKLocalFermionHamiltonian(n_modes=6, k_local=k, n_layers=1, seed=1).verify_dla_su()[1]
+        emit(results, "dla_single_degree", {"n": 6, "k": k, "dim": dim})
     # (b) certification acceptance at n = 5, 6 (six seeds each); fallback = truncated closure used
     acc, fallback = 0, 0
     for n in (5, 6):
@@ -428,6 +544,23 @@ def run_dla(results, rng):
         t0 = time.time()
         full, dim = RandomKLocalFermionHamiltonian(n_modes=n, n_layers=1, seed=1).verify_dla_su()
         emit(results, "dla_full_dla", {"n": n, "dim": dim, "full_su": full, "sec": time.time() - t0})
+    # (c'') Hubbard ansatz: traceless generators, one parameter per spin or a common one
+    # (charge-sector method; n = 8 takes ~10 min, --slow)
+    for sites in ((2, 3, 4) if SLOW else (2, 3)):
+        h = FermiHubbardHVA(n_sites=sites, n_layers=1)
+        built = [{k: v for k, v in g.items() if k != (0, 0)} for g in h.build_grouped_generators()]
+        t0 = time.time()
+        h.build_grouped_generators = lambda gens=built: gens
+        row = {"n": 2 * sites, "dim": h.compute_dla_dimension_charge_sector(),
+               "bound": FermiHubbardHVA.symmetry_dla_upper_bound(sites)}
+        if sites < 4:
+            hop = 2 * (sites - 1)
+            common = [{k: built[i].get(k, 0) + built[i + 1].get(k, 0) for k in {**built[i], **built[i + 1]}}
+                      for i in range(0, hop, 2)] + built[hop:]
+            h.build_grouped_generators = lambda gens=common: gens
+            row["dim_common_spin_parameter"] = h.compute_dla_dimension_charge_sector()
+        row["sec"] = time.time() - t0
+        emit(results, "dla_hubbard", row)
     # (d) dim(g) is invariant under a random NON-Clifford unitary; M2 is not
     h = FermiHubbardHVA(n_sites=2, n_layers=1)
     gens = [pauli_sum_to_dense(g, 4) for g in h.build_grouped_generators()]
@@ -445,21 +578,20 @@ def main(argv=None):
     ap.add_argument("--json", default=None, help="also write all results to this JSON file")
     ap.add_argument("--seed", type=int, default=2026)
     ap.add_argument("--slow", action="store_true",
-                    help="dla section: also run the ~10-minute exact n=8 Family-B closure")
+                    help="also run the long computations of the chain, attacks and dla sections")
     args = ap.parse_args(argv)
     global SLOW, SEED
     SLOW = args.slow
     SEED = args.seed
     rng = np.random.default_rng(args.seed)
     results = {}
-    runners = {"chain": run_chain, "spectrum": run_spectrum, "universality": run_universality,
+    runners = {"chain": run_chain, "moments": run_moments, "encodings": run_encodings, "spectrum": run_spectrum, "universality": run_universality,
                "xhog": run_xhog, "transvection": run_transvection, "w2a": run_w2a, "attacks": run_attacks,
                "dla": run_dla}
     for name in SECTIONS + ("dla",):
         if name in args.only:
-            # w2a and attacks get their own stream seeded from --seed, so their numbers
-            # do not depend on which sections ran before them; the other sections share
-            # one stream and should be run together (the default).
+            # xhog and transvection share one stream and should be run together (the
+            # default); the results of the other sections do not depend on what ran before.
             section_rng = np.random.default_rng(args.seed) if name in ("w2a", "attacks") else rng
             runners[name](results, section_rng)
             if args.json:

@@ -76,7 +76,7 @@ class GaugeInvarianceValidator:
     """
     Validate gauge invariance of DLA dimension and M₂ across encodings.
 
-    Numerical check of encoding invariance (paper, Section 9.1):
+    Numerical check of encoding invariance (paper, Appendix E):
     - dim(𝔤) is invariant under Clifford conjugation
     - M₂ is invariant under Clifford conjugation
     """

@@ -4,7 +4,7 @@ Circuit families for Certified Majorana Circuits.
 This module implements two explicit circuit families with structurally
 different DLA behavior:
 
-1. Fermi-Hubbard Hamiltonian Variational Ansatz (HVA) -- physically motivated,
+1. Fermi-Hubbard Hamiltonian Variational Ansatz (HVA; paper, Appendix D) -- physically motivated,
    but its hopping/interaction generators conserve spin-up and spin-down
    particle number separately (proved: ``verify_charge_conservation``), so the
    DLA is confined to a symmetry sector and provably CANNOT reach su(2^n)
@@ -266,7 +266,7 @@ class VQACircuit(ABC):
         parameters: Optional[np.ndarray] = None,
     ) -> Dict[EncodingType, Dict[str, float]]:
         """
-        Verify encoding invariance of dim(g) and M2 (paper, Section 9.1) GENUINELY.
+        Verify encoding invariance of dim(g) and M2 (paper, Appendix E) GENUINELY.
 
         For every encoding E the circuit is rebuilt from scratch with E's own
         Majorana operators (``_rebuild_with_encoding``), the reference state is
@@ -762,17 +762,18 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
     where J_S ~ N(0, 1/√C(n,k)) and O_S is a random degree-k Majorana monomial
     on modes S (each mode contributing γ_{2j} or γ_{2j+1} at random).
 
+    The generators are applied in a uniformly random order, drawn with the
+    flavours and public.
+
     Fermion parity Π = Z^{⊗n} anticommutes with every individual Majorana
     operator, so a degree-k monomial commutes with Π iff k is even. Consequently:
-    - A SINGLE parity class (all k even, or all k odd) confines the generated
-      DLA to (at most) the parity-preserving subalgebra su(2^{n-1}) ⊕
-      su(2^{n-1}), of dimension 2*(2^{n-1})^2 - 2 -- an exact HALF of su(2^n).
-      Verified numerically: n=6, k=4 gives exactly 2046 = 2*(2^5)^2-2.
-    - MIXING an odd and an even degree (default: k in {3, 4}) breaks the parity
-      superselection and generates the FULL su(2^n) -- verified numerically
-      (exact match) at n=5, 6, 7, 8. This is the correct construction for a
-      circuit family intended to approximate a Haar-random (not
-      parity-sector-restricted) unitary 2-design.
+    - Only even degrees: the DLA is confined to su(2^{n-1}) ⊕ su(2^{n-1}), of
+      dimension 2*4^{n-1} - 2 (paper, Proposition 3.2); n=6, k=4 attains 2046.
+    - A single odd degree k is confined to the monomials whose size is 2 or 3
+      (k = 3 mod 4) or 1 or 2 (k = 1 mod 4) modulo 4, about half of su(2^n);
+      n=6, k=3 attains 2080.
+    - The default degrees {3, 4} generate the full su(2^n) for all but a few
+      flavour draws (paper, Theorem 3.4); ``certify_full_dla`` checks an instance.
     """
 
     def __init__(
@@ -861,6 +862,10 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
                     coeff = self.rng.normal(0, std) * self.coupling_scale
                     types = tuple(int(self.rng.integers(0, 2)) for _ in subset)
                     draws.append((tuple(subset), types, float(coeff)))
+            # Public random order of application. In a lexicographic order the last
+            # rotations share conserved occupation parities, so a classical simulator
+            # could fix output bits early (crypto.attacks.early_fixing_saving_bits).
+            draws = [draws[i] for i in self.rng.permutation(len(draws))]
         self._draws = list(draws)
         for subset, types, coeff in self._draws:
             monomial = PauliString.identity(n)
@@ -876,6 +881,15 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
             hermitian_term = PauliString(monomial.x.copy(), monomial.z.copy(), phase=sign)
             terms.append((coeff, hermitian_term))
         return terms
+
+    def _sorted_meta(self) -> List[Tuple[int, Tuple[int, ...], int]]:
+        """(generator_index, mode_subset, mask), sorted by degree and modes. The
+        certificate and the compiler read the generators in this order, so their
+        output does not depend on the order in which the circuit applies them."""
+        return sorted(
+            ((g, s, m) for g, (s, m) in enumerate(self._majorana_meta)),
+            key=lambda r: (len(r[1]), r[1]),
+        )
 
     def _rebuild_with_encoding(self, encoding: EncodingType) -> "RandomKLocalFermionHamiltonian":
         return RandomKLocalFermionHamiltonian(
@@ -991,8 +1005,8 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
         if not {3, 4} <= degrees:
             return False, info
 
-        triples = {s: m for s, m in self._majorana_meta if len(s) == 3}
-        quads = {s: m for s, m in self._majorana_meta if len(s) == 4}
+        triples = {s: m for _, s, m in self._sorted_meta() if len(s) == 3}
+        quads = {s: m for _, s, m in self._sorted_meta() if len(s) == 4}
 
         def popcount(x: int) -> int:
             return bin(x).count("1")
@@ -1085,7 +1099,7 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
         # polynomial for fixed cap (the reachable low-degree set count is
         # O((2n)^cap)). The fast harvest above usually suffices at n >= 6;
         # small sizes (few quads) sometimes need the wider search.
-        gen_masks = [m for _, m in self._majorana_meta]
+        gen_masks = [m for _, _, m in self._sorted_meta()]
         for cap in (4, 6):
             T = set(gen_masks) | set(singles)
             frontier = list(T)
@@ -1192,7 +1206,7 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
         recipes[mask] = ("gen", generator_index) or ("br", conj_mask, other_mask)."""
         recipes: Dict[int, Tuple] = {}
         cost: Dict[int, int] = {}
-        for g_idx, (_, m) in enumerate(self._majorana_meta):
+        for g_idx, _, m in self._sorted_meta():
             if m not in recipes:
                 recipes[m] = ("gen", g_idx)
                 cost[m] = 1
@@ -1211,8 +1225,8 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
         target = 2 * n
         if not {3, 4} <= set(self.majorana_degrees):
             return recipes, cost
-        triples = {s: m for s, m in self._majorana_meta if len(s) == 3}
-        quads = {s: m for s, m in self._majorana_meta if len(s) == 4}
+        triples = {s: m for _, s, m in self._sorted_meta() if len(s) == 3}
+        quads = {s: m for _, s, m in self._sorted_meta() if len(s) == 4}
 
         def popcount(v: int) -> int:
             return bin(v).count("1")
@@ -1325,7 +1339,7 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
             add(target, bits[0], bits[1])  # 1*1 - 0 = 1, odd
             return
         if d == 3:
-            t0 = next(m for s, m in self._majorana_meta if len(s) == 3)
+            t0 = next(m for _, s, m in self._sorted_meta() if len(s) == 3)
             cur = t0
             out_bits = [1 << i for i in range(n2) if (cur >> i & 1) and not (target >> i & 1)]
             in_bits = [b for b in bits if not cur & b]
@@ -1523,7 +1537,7 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
     # cost(other) can grow like 3^(derivation depth), and nothing bounds the
     # depth of an accepted harvest. Measured (seeds 0-39): at n = 5, 4 of the
     # 34 certified instances need 2e4-1.8e6 rotations for a single Pauli; at
-    # n = 6, 7, 8 the worst cost is at most 1125, 707, 481. Certified keygen
+    # n = 6, 7, 8 the worst cost is at most 1125, 707, 481. Instance generation
     # therefore also bounds the exact compile cost of every Pauli rotation the
     # Clifford+T compiler uses (Z_q, X_q, Z_a Z_b), which makes the depth bound
     # of Proposition 4.6 and Lemma 6.2 of the paper a theorem for every
@@ -1595,7 +1609,7 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
         max_attempts: int = 16,
         cost_bound: Union[None, float, str] = "default",
     ) -> "RandomKLocalFermionHamiltonian":
-        """Certified key generation: try seeds seed, seed+1, ... until an instance
+        """Certified instance generation: try seeds seed, seed+1, ... until an instance
         passes the certificate, so every returned circuit PROVABLY has
         dim(g) = su(2^n). With ``cost_bound`` ("default": 8 n^4; a number; or
         None to skip) the certificate is cost-bounded: every compiler
@@ -1624,11 +1638,75 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
                     None if cost_bound == "default" else float(cost_bound))
             if certified:
                 return circuit
+        if cost_bound == "default" and set(circuit.majorana_degrees) == {3, 4} and n_modes >= 17:
+            return cls.generate_deterministic(n_modes, n_layers=n_layers, encoding=encoding)
         raise RuntimeError(
             f"certified generation failed after {max_attempts} attempts "
             f"(n_modes={n_modes}, k_local={k_local}); this has probability "
             f"exp(-Omega(n * max_attempts)) for the mixed-degree construction"
         )
+
+    @classmethod
+    def generate_deterministic(
+        cls,
+        n_modes: int,
+        n_layers: int = 1,
+        encoding: EncodingType = EncodingType.JORDAN_WIGNER,
+    ) -> "RandomKLocalFermionHamiltonian":
+        """Instance with degrees (3, 4) built without random flavours by the method of
+        conditional expectations (paper, Corollary 4.8). For n >= 17 it provably
+        passes the cost-bounded certificate.
+
+        The potential is the expected number of pairs of Majorana operators (p, fu),
+        (q, fv) on distinct modes that no helper pair {a, b} joins by a direct edge,
+        given the flavours fixed so far. A helper pair whose two degree-3 generators
+        are both open joins the pair with probability 1/16; if one of them is fixed
+        and matches, with probability 1/8; otherwise the outcome is decided.
+        """
+        n = n_modes
+        degree3 = list(itertools.combinations(range(n), 3))
+        fixed: Dict[Tuple[int, ...], Dict[int, int]] = {}
+        # miss[p, q, fu, fv]: conditional probability that the edge is missing (p, q ordered)
+        miss = np.full((n, n, 2, 2), (15 / 16) ** comb(n - 2, 2))
+
+        def updates(T: Tuple[int, ...], f: Dict[int, int]):
+            """New values of the entries of ``miss`` that fixing T to f changes."""
+            out = []
+            for p in T:
+                a, b = (x for x in T if x != p)
+                for q in range(n):
+                    if q in T:
+                        continue
+                    g = fixed.get(tuple(sorted((q, a, b))))
+                    for fu in (0, 1):
+                        for fv in (0, 1):
+                            here = f[p] == fu
+                            if g is None:
+                                old, new = 15 / 16, (7 / 8 if here else 1.0)
+                            else:
+                                old = 7 / 8 if g[q] == fv else 1.0
+                                joined = here and g[q] == fv and g[a] == f[a] and g[b] == f[b]
+                                new = 0.0 if joined else 1.0
+                            out.append((p, q, fu, fv, miss[p, q, fu, fv] / old * new))
+            return out
+
+        for T in degree3:
+            options = [(0, 0, 0)] if T == (0, 1, 2) else itertools.product((0, 1), repeat=3)
+            best = None
+            for types in options:
+                ups = updates(T, dict(zip(T, types)))
+                change = sum(v - miss[p, q, fu, fv] for p, q, fu, fv, v in ups)
+                if best is None or change < best[0]:
+                    best = (change, types, ups)
+            fixed[T] = dict(zip(T, best[1]))
+            for p, q, fu, fv, v in best[2]:
+                miss[p, q, fu, fv] = miss[q, p, fv, fu] = v
+
+        draws = [(T, tuple(fixed[T][x] for x in T), 1.0) for T in degree3]
+        draws += [(Q, (0, 0, 0, 0), 1.0) for Q in itertools.combinations(range(n), 4)]
+        order = np.random.default_rng(n).permutation(len(draws))
+        return cls(n_modes=n, n_layers=n_layers, encoding=encoding, seed=0,
+                   _draws=[draws[i] for i in order])
 
     def get_reference_state(self) -> np.ndarray:
         """Get a random computational basis state as reference."""

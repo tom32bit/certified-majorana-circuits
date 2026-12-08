@@ -105,7 +105,7 @@ class CertifiedSamplingFamily:
         output_mask: append a uniformly random Pauli-X mask (hiding property;
             makes the distribution invariant under appending NOT gates, as
             XQUATH requires).
-        seed: seed for certified key generation of the Family-B instance
+        seed: seed for certified generation of the Family-B instance
             (the instance acts as public parameters).
         circuit: an explicit Family-B instance (must certify).
     """
