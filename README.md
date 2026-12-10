@@ -3,7 +3,7 @@
 **Certified Majorana random circuits: universality, anticoncentration, and one-way puzzles**
 
 Reference implementation for the paper *Certified Majorana Random Circuits: Universality,
-Anticoncentration, and One-Way Puzzles* by Abdullah Al Shafin and S. M. Yousuf Iqbal Tomal
+Anticoncentration, and One-Way Puzzles* by S. M. Yousuf Iqbal Tomal and Abdullah Al Shafin
 (Department of Computer Science and Engineering, BRAC University). The numerical results of the paper
 are reproduced by [`scripts/reproduce_numerics.py`](gauge_robust_crypto/scripts/reproduce_numerics.py)
 and the test suite; section, theorem and table numbers below refer to the paper.
@@ -200,8 +200,8 @@ Please cite the paper and this software; [`CITATION.cff`](CITATION.cff) has the 
 metadata.
 
 ```bibtex
-@misc{ShafinTomal2026,
-  author = {Shafin, Abdullah Al and Tomal, S. M. Yousuf Iqbal},
+@misc{TomalShafin2026,
+  author = {Tomal, S. M. Yousuf Iqbal and Shafin, Abdullah Al},
   title  = {Certified Majorana Random Circuits: Universality, Anticoncentration, and One-Way Puzzles},
   year   = {2026}
 }

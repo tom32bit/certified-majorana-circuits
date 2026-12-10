@@ -10,13 +10,13 @@ abstract: >-
   the numerical results of the paper.
 type: software
 authors:
-  - family-names: Shafin
-    given-names: Abdullah Al
-    orcid: "https://orcid.org/0009-0007-6634-6900"
-    affiliation: "Department of Computer Science and Engineering, BRAC University, Dhaka, Bangladesh"
   - family-names: Tomal
     given-names: S. M. Yousuf Iqbal
     orcid: "https://orcid.org/0009-0000-3391-3824"
+    affiliation: "Department of Computer Science and Engineering, BRAC University, Dhaka, Bangladesh"
+  - family-names: Shafin
+    given-names: Abdullah Al
+    orcid: "https://orcid.org/0009-0007-6634-6900"
     affiliation: "Department of Computer Science and Engineering, BRAC University, Dhaka, Bangladesh"
 version: 1.0.0
 license: MIT

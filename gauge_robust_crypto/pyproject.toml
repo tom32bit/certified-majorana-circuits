@@ -9,8 +9,8 @@ description = "Certified Majorana random circuits: universality, anticoncentrati
 # README lives at the repository root; long_description is supplied by setup.py.
 dynamic = ["readme"]
 authors = [
-    {name = "Abdullah Al Shafin", email = "abdullah.al.shafin@g.bracu.ac.bd"},
     {name = "S.M. Yousuf Iqbal Tomal", email = "yousuf.tomal.0@gmail.com"},
+    {name = "Abdullah Al Shafin", email = "abdullah.al.shafin@g.bracu.ac.bd"},
 ]
 license = {text = "MIT"}
 classifiers = [

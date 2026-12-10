@@ -7,7 +7,7 @@ one-way puzzles, the worst-to-average reduction and the attack study.
 """
 
 __version__ = "1.0.0"
-__author__ = "Abdullah Al Shafin, S.M. Yousuf Iqbal Tomal"
+__author__ = "S.M. Yousuf Iqbal Tomal, Abdullah Al Shafin"
 __affiliation__ = "BRAC University"
 
 from .core.encodings import (

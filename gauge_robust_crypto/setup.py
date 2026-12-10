@@ -29,8 +29,8 @@ with open("requirements.txt", "r", encoding="utf-8") as fh:
 setup(
     name="certified-majorana-circuits",
     version="1.0.0",
-    author="Abdullah Al Shafin, S.M. Yousuf Iqbal Tomal",
-    author_email="abdullah.al.shafin@g.bracu.ac.bd",
+    author="S.M. Yousuf Iqbal Tomal, Abdullah Al Shafin",
+    author_email="yousuf.tomal.0@gmail.com",
     description="Certified Majorana random circuits: universality, anticoncentration and one-way puzzles (reference implementation)",
     long_description=long_description,
     long_description_content_type="text/markdown",
