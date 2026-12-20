@@ -570,7 +570,7 @@ def _mask_closure(gens, cap=None):
 
 
 class TestDLACertificate:
-    """Tests for the per-instance full-DLA certificate (Lemma 4.1 + harvest)."""
+    """Tests for the per-instance full-DLA certificate (Lemma 8 + harvest)."""
 
     def test_lemma_a_singles_plus_triple_close_to_full(self):
         # LEMMA A: all 2n singles + one degree-3 monomial => full su(2^n).
@@ -914,7 +914,7 @@ class TestPuzzles:
         fam = CertifiedSamplingFamily(5, n_layers=1, seed=3)
         pz = XHOGPuzzle(fam, b=1.5)
         assert pz.correctness_error_bound() <= 2.0 ** -5
-        assert pz.classical_soundness_threshold() == pytest.approx(1 / 1.5)  # paper, Theorem 7.4(ii)
+        assert pz.classical_soundness_threshold() == pytest.approx(1 / 1.5)  # paper, Theorem 33(ii)
         puzzle, key = pz.samp(rng)
         assert pz.ver(puzzle, key)
         assert not pz.ver(puzzle, rng.integers(0, 32, size=pz.k))  # uniform guessing scores ~1
@@ -942,7 +942,7 @@ class TestPuzzles:
 
 
 class TestWorstToAverage:
-    """Theorem 6.5 / Corollary 6.7 of the paper:
+    """Theorem 25 / Corollary 27 of the paper:
     every step of the worst-to-average-case reduction, checked exactly."""
 
     @staticmethod
@@ -1154,7 +1154,7 @@ class TestWorstToAverage:
                 assert r["amplification_bits"] <= r["closed_form_bits"] - 1  # one bit for the floor in nu
 
     def test_linear_programming_decoder_error_bound(self):
-        """Lemma 6.6: the constraints are feasible in the presence of outliers, and
+        """Lemma 26: the constraints are feasible in the presence of outliers, and
         |N(1) - P(1)|, maximised exactly over ALL solutions, obeys the bound."""
         import math
         import random
@@ -1225,8 +1225,8 @@ class TestWorstToAverage:
 
 
 class TestAttacks:
-    """Classical attack study (paper, Section 8): cost models, decay laws and
-    Proposition 8.1."""
+    """Classical attack study (paper, Section VIII): cost models, decay laws and
+    Proposition 39."""
 
     def test_extent_formula_matches_l1_minimisation(self):
         from scipy.optimize import minimize
@@ -1259,7 +1259,7 @@ class TestAttacks:
         p, q = rng.random(32), rng.random(32)
         p, q = p / p.sum(), q / q.sum()
         assert abs(xeb_score(p, q) - np.dot(fourier_coefficients(q), fourier_coefficients(p))) < 1e-12
-        # key step of Proposition 8.1: E_s[p_hat(S)^2] = 1/(2^n + 1) exactly, for any fixed V
+        # key step of Proposition 39: E_s[p_hat(S)^2] = 1/(2^n + 1) exactly, for any fixed V
         V = haar_random_unitary(3, seed=3)
         descs = enumerate_stabilizer_descriptions(3)
         acc = sum(fourier_coefficients(np.abs(V @ stabilizer_statevector(d)) ** 2) ** 2 for d in descs) / len(descs)
@@ -1388,9 +1388,9 @@ class TestAttacks:
             assert abs(exact - jw_mean_weight(n)) < 1e-12
 
     def test_full_support_sampler_escapes_proposition_fs(self):
-        """Scope of Proposition 8.1: the sign sampler uses only the n one-body
+        """Scope of Proposition 39: the sign sampler uses only the n one-body
         correlators but outputs a point mass (full Fourier support); at n = 6
-        it beats the singleton Proposition 8.1 bound by ~9 standard errors."""
+        it beats the singleton Proposition 39 bound by ~9 standard errors."""
         from gauge_robust_crypto.crypto import CertifiedSamplingFamily
         from gauge_robust_crypto.crypto.attacks import harmonic_number, low_degree_spoofing_bound, sign_string
 
@@ -1441,7 +1441,7 @@ class TestAttacks:
         assert row["exact_argmax_log2_ops_lambda128"] > 128  # 128-bit security needs n ~ 100
 
     def test_heisenberg_weight_profile(self):
-        """Majorana/Pauli propagation (Remark 8.3): the Majorana-length table is a
+        """Majorana/Pauli propagation (Remark 41): the Majorana-length table is a
         bijection onto all Pauli strings, zero angles give O_S = Z_S (length 2|S|),
         weights sum to 1, and one layer at n = 8 already puts the Haar fraction of
         weight on short monomials."""
@@ -1471,7 +1471,7 @@ class TestAttacks:
 
 
 class TestCostBoundedCertificate:
-    """The certificate also bounds exact compile costs (paper, Definition 4.5)."""
+    """The certificate also bounds exact compile costs (paper, Definition 12)."""
 
     def test_cost_bound_rejects_expensive_instances(self):
         R = RandomKLocalFermionHamiltonian
@@ -1496,8 +1496,8 @@ class TestCostBoundedCertificate:
 
 
     def test_deterministic_generation(self):
-        """Corollary 4.8: no flavour is random, every direct edge exists, and the
-        instance passes within the bound 392 n of Lemma 4.7."""
+        """Corollary 15: no flavour is random, every direct edge exists, and the
+        instance passes within the bound 392 n of Lemma 14."""
         import itertools
 
         n = 17
@@ -1532,7 +1532,7 @@ class TestProofChecks:
 
     @staticmethod
     def _c1_reduction(n, k, B, c, seed, shift_mask=True):
-        """Exact expectations for Theorem 7.4(ii) on a mask-invariant family
+        """Exact expectations for Theorem 33(ii) on a mask-invariant family
         {(base state i, mask a)} with an ARBITRARY randomized adversary; the
         reduction outputs p_hat = c 2^-n when z_j = w. Returns (improvement =
         E[(p0-2^-n)^2] - E[(p0-p_hat)^2], predicted (c-1)(2S-c-1)2^{-3n})."""
@@ -1573,7 +1573,7 @@ class TestProofChecks:
         return imp, (c - 1) * (2 * S - c - 1) / N ** 3
 
     def test_c1_reduction_identity_exact(self):
-        """The MSE identity of Theorem 7.4(ii) holds exactly for arbitrary
+        """The MSE identity of Theorem 33(ii) holds exactly for arbitrary
         adversaries (this checks the hiding claims: w uniform given the view,
         position j hidden)."""
         for n, k, B, seed in ((2, 2, 3, 0), (2, 3, 2, 1), (3, 2, 2, 2)):
@@ -1585,7 +1585,7 @@ class TestProofChecks:
         assert abs(imp - pred) > 1e-6
 
     def test_xquath_parseval_identity(self):
-        """Remark 7.5: for p0 = 2^-n sum_S (-1)^{S.a} x_S (uniform mask a) and any
+        """Remark 34: for p0 = 2^-n sum_S (-1)^{S.a} x_S (uniform mask a) and any
         estimator p_hat = 2^-n sum_S (-1)^{S.a} y_S (y_0 = 1), the MSE gain over
         the trivial estimator is exactly 2^-2n sum_{S != 0} (2 x_S y_S - y_S^2);
         knowing one x_z gains 2^-2n x_z^2, whose mean over stabilizer inputs is
@@ -1616,8 +1616,8 @@ class TestProofChecks:
         assert abs(np.mean(acc) - 1 / (N ** 2 * (N + 1))) < 1e-15
 
     def test_w2a_inequalities_exact(self):
-        """Theorem 6.5: (1/2 - 3/(2b)) 8b/(8b-1) <= 1/2 - 1/b, whose gap is exactly
-        (7/2 + 1/b)/(8b - 1) (checked in rational arithmetic); and Lemma 6.4's chain
+        """Theorem 25: (1/2 - 3/(2b)) 8b/(8b-1) <= 1/2 - 1/b, whose gap is exactly
+        (7/2 + 1/b)/(8b - 1) (checked in rational arithmetic); and Lemma 24's chain
         KL_j = log(1 + x) <= x = (1-t)^2 (1+u*^2)/(4t) <= (1-t)^2/(2t) <= (1-t)^2."""
         from fractions import Fraction as Fr
 
@@ -1635,7 +1635,7 @@ class TestProofChecks:
         """(a) The mechanism behind full-support samplers beating the
         bound: E_s[p_hat(S) p_hat(T) p_hat(S xor T)] = 2/((2^n+1)(2^n+2)) > 0 for
         every fixed V and mask, exactly over all 1080 stabilizer states at n = 3.
-        (b) The Jensen step of Corollary 8.2: E[sum_x (2^n p)^3] = 6 d^3/((d+1)(d+2)) < 6 d."""
+        (b) The Jensen step of Corollary 40: E[sum_x (2^n p)^3] = 6 d^3/((d+1)(d+2)) < 6 d."""
         from gauge_robust_crypto.core import enumerate_stabilizer_descriptions, stabilizer_statevector
         from gauge_robust_crypto.crypto.attacks import fourier_coefficients
         from gauge_robust_crypto.utils.helpers import haar_random_unitary
@@ -1658,7 +1658,7 @@ class TestProofChecks:
             assert np.mean(d * P.max(axis=1)) <= m3sum ** (1 / 3)
 
     def test_remark_mp_subspace_surrogate_gain_exact(self):
-        """Remark 8.3 of the paper: for a fixed U and any surrogate A supported on a set V
+        """Remark 41 of the paper: for a fixed U and any surrogate A supported on a set V
         of Pauli strings, the single-correlator XQUATH gain
         E_s[2 <A><O_S> - <A>^2] (times 2^{-2n}) is at most w_V / (2^n + 1), with
         equality at A = Pi_V O_S; exact over all 1080 stabilizer states at n = 3."""

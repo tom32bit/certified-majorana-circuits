@@ -2,7 +2,7 @@
 One-way puzzles from certified Majorana random circuits.
 
 This module implements the cryptographic constructions of the paper
-(Sections 5 and 7). Every security claim is a reduction to an explicitly
+(Sections V and VII). Every security claim is a reduction to an explicitly
 stated, standard-form assumption:
 
 * ``CertifiedSamplingFamily`` -- the circuit family C_B:
@@ -36,17 +36,17 @@ stated, standard-form assumption:
       (Aaronson-Gunn 2019, whose fixed scale c = b gives only 1/2 + 1/(2b)).
       Hence, under XQUATH, no PPT adversary wins with probability 1/b + delta.
       The proof embeds the XQUATH challenge at a random position with a random
-      output shift; see the paper, Theorem 7.4.
+      output shift; see the paper, Theorem 33.
 
-* Khurana-Tomer route (paper, Theorem 7.7). If C_B satisfies KT Definition 5.1
-  (anticoncentration: proven; approximate hardness: Conjecture 7.1 (AH)) and the
+* Khurana-Tomer route (paper, Theorem 36). If C_B satisfies KT Definition 5.1
+  (anticoncentration: proven; approximate hardness: Conjecture 30 (AH)) and the
   complexity hypothesis of KT Theorem 5.1 holds, then KT Theorems 5.1, 5.2
   and 4.3 (via Chung-Goldin-Gray 2024) give one-way puzzles secure against
   quantum adversaries, hence quantum bit commitments. The puzzle they give is
   the next-bit puzzle on the size-mixture, mode-bit distribution built in the
   proof of KT Theorem 5.1 (``kt_theorem51_sample``). ``NextBitPuzzle`` is the
   simpler native variant, whose security follows from the separate (unproven)
-  NAH(C_B) (paper, Remark 7.8); see its docstring.
+  NAH(C_B) (paper, Remark 37); see its docstring.
 
 All verifiers here are deliberately inefficient (exact output probabilities
 by statevector simulation), exactly as the definitions allow; they are meant
@@ -92,7 +92,7 @@ class SamplingInstance:
 
 
 class CertifiedSamplingFamily:
-    """The circuit family C_B (paper, Definition 5.1; see module docstring).
+    """The circuit family C_B (paper, Definition 16; see module docstring).
 
     Args:
         n_modes: number of fermionic modes = qubits (>= 5 for a certified instance).
@@ -101,7 +101,7 @@ class CertifiedSamplingFamily:
             grid {2 pi k / 2^q}; q <= 3 is rejected (Clifford-only grid).
         stabilizer_input: random stabilizer input (True: anticoncentration and
             XHOG correctness are PROVEN) or |0...0> ("native" ensemble, whose
-            anticoncentration is the subject of Conjecture 5.5).
+            anticoncentration is the subject of Conjecture 20).
         output_mask: append a uniformly random Pauli-X mask (hiding property;
             makes the distribution invariant under appending NOT gates, as
             XQUATH requires).
@@ -254,7 +254,7 @@ class XHOGPuzzle:
     def classical_soundness_threshold(self) -> float:
         """Under XQUATH(C_B), no PPT classical adversary wins with probability
         >= this value + delta, for any constant delta > 0 and all large n
-        (paper, Theorem 7.4(ii): 1/b; Aaronson-Gunn's fixed estimator gives the
+        (paper, Theorem 33(ii): 1/b; Aaronson-Gunn's fixed estimator gives the
         weaker 1/2 + 1/(2b))."""
         return 1.0 / self.b
 
@@ -286,10 +286,10 @@ class NextBitPuzzle:
     it builds a DERIVED distribution: sample a size l <- [t(n)], C <- C_B(l),
     y <- C and a mode bit b, and output the string (b, C, y) if b = 1 and
     (b, C, 0^l) if b = 0. KT Theorem 5.2's next-bit puzzle is then taken over
-    prefixes of that whole string. Theorem 7.7 (one-way puzzles under
-    Conjecture 7.1 (AH(C_B)) and P^#P/qpoly not in ioBQP/qpoly) is about that derived
+    prefixes of that whole string. Theorem 36 (one-way puzzles under
+    Conjecture 30 (AH(C_B)) and P^#P/qpoly not in ioBQP/qpoly) is about that derived
     puzzle (``kt_theorem51_sample`` describes one draw). Security of THIS simplified puzzle
-    instead follows from NAH(C_B) (paper, Remark 7.8): KT Definition 5.2 for the native
+    instead follows from NAH(C_B) (paper, Remark 37): KT Definition 5.2 for the native
     distribution of C_B (with grid angles), a different and unproven assumption;
     NAH is sufficient, not known to be necessary. It is kept as a
     small-n demonstration of the conditional-sampling task. Amplification of

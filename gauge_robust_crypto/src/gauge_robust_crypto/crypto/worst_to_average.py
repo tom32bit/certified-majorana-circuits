@@ -1,6 +1,6 @@
 """
 Worst-to-average-case reduction for the output probabilities of the certified
-sampling family C_B (paper, Section 6: Theorem 6.5 and Corollary 6.7).
+sampling family C_B (paper, Section VI: Theorem 25 and Corollary 27).
 
 The reduction is Movassagh's Cayley path (Nature Physics 2023) specialised to
 one-parameter Pauli rotations. For a Hermitian Pauli h (h^2 = 1) and
@@ -458,7 +458,7 @@ def exact_decode_at(xs: Sequence, ys: Sequence, degree: int, max_errors: int, x0
 def robust_decoder_bound_bits(d: int, e: int, K: int, Delta: float) -> float:
     """log2 of 2 lambda (2K/Delta)^w / w! with lambda = (Delta/(1-Delta))^e and
     w = d + e: the factor by which the linear-programming decoder amplifies an
-    additive error sigma of the non-outliers (paper, Lemma 6.6; the decoder is
+    additive error sigma of the non-outliers (paper, Lemma 26; the decoder is
     Lemma 31 of Mathur and Kerenidis)."""
     w = d + e
     return (1 + e * math.log2(Delta / (1 - Delta)) + w * math.log2(2 * K / Delta)
@@ -466,12 +466,12 @@ def robust_decoder_bound_bits(d: int, e: int, K: int, Delta: float) -> float:
 
 
 # ---------------------------------------------------------------------------
-# Parameters of Theorem 6.5 and Corollary 6.7
+# Parameters of Theorem 25 and Corollary 27
 # ---------------------------------------------------------------------------
 
 
 def exact_reduction_parameters(M: int, beta: float, eta: float = 2.0 ** -40) -> Dict[str, float]:
-    """Parameters of Theorem 6.5 for an oracle that is exactly right on a
+    """Parameters of Theorem 25 for an oracle that is exactly right on a
     3/4 + 1/beta fraction of C_B: Delta = 1/(2 sqrt2 beta M), K = 8 beta d points,
     e = floor((K - d - 1)/2) correctable errors, per-trial success
     >= 1/2 + 1/beta (Markov), and the number of trials for majority error <= eta."""

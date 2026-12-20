@@ -1,6 +1,6 @@
 """
 Classical attack baselines against the certified sampling family C_B
-(paper, Section 8). C1 denotes the k-circuit XHOG puzzle (paper, Construction 7.3).
+(paper, Section VIII). C1 denotes the k-circuit XHOG puzzle (paper, Construction 32).
 
 An attack is a classical algorithm that, given the public description of an
 instance C = (s, theta, a), outputs a string z from some distribution q_C. Its
@@ -43,7 +43,7 @@ Attack families:
   either simulate the rest exactly (omission) or sample from the product of
   the two patch marginals (patching). Fidelity law:
   F ~ prod_{omitted j} cos^2(theta_j), about 2^{-#omitted}.
-* Low-degree (Fourier) samplers: Proposition 8.1 of the paper gives E[score] <= 1 + |S|/sqrt(2^n + 1)
+* Low-degree (Fourier) samplers: Proposition 39 of the paper gives E[score] <= 1 + |S|/sqrt(2^n + 1)
   for every sampler whose OUTPUT DISTRIBUTION has Fourier support in a fixed
   family S of sets (``low_degree_spoofing_bound``), and 1 + |S|/sqrt(2^n + 1)
   + eta (6 2^n)^{1/3} for one within l1 distance eta of such a function
@@ -315,7 +315,7 @@ def marginal_product(p: np.ndarray, n: int) -> np.ndarray:
 
 
 # ---------------------------------------------------------------------------
-# Fixed low-degree Fourier support (paper, Proposition 8.1) and exact-simulation cost
+# Fixed low-degree Fourier support (paper, Proposition 39) and exact-simulation cost
 # ---------------------------------------------------------------------------
 
 
@@ -354,7 +354,7 @@ def low_degree_sampler(p: np.ndarray, n: int, k: int) -> np.ndarray:
     """A degree-<=k spoofer: q = u + lam (g - u), where g is the degree-<=k
     Fourier truncation of p (exact coefficients, i.e. an all-powerful oracle
     for k-body correlations) and lam <= 1 is the largest value keeping q >= 0.
-    q has Fourier support on sets of size <= k, so Proposition 8.1 applies.
+    q has Fourier support on sets of size <= k, so Proposition 39 applies.
     (Not the best such sampler: see ``optimal_low_degree_score``.)"""
     N = 2 ** n
     g = degree_truncation(p, n, k)
@@ -369,7 +369,7 @@ def optimal_low_degree_score(p: np.ndarray, n: int, k: int) -> float:
     sets of size <= k: the linear programme
         max 1 + sum_{1<=|S|<=k} c_S p_hat(S)  s.t.  1 + sum_S c_S chi_S(x) >= 0 for all x,
     with q(x) = 2^{-n}(1 + sum_S c_S chi_S(x)) (scipy HiGHS). This is the
-    exact optimum Proposition 8.1 bounds in expectation."""
+    exact optimum Proposition 39 bounds in expectation."""
     from scipy.optimize import linprog
 
     N = 2 ** n
@@ -386,7 +386,7 @@ def optimal_low_degree_score(p: np.ndarray, n: int, k: int) -> float:
 def sign_string(p: np.ndarray, n: int) -> int:
     """The sign sampler: output z with z_q = 1 iff <Z_q> < 0. It uses only the n
     one-body correlators but has FULL Fourier support (a point mass), so
-    Proposition 8.1 does not apply; it beats the singleton bound at small n
+    Proposition 39 does not apply; it beats the singleton bound at small n
     through the third moment E[p_hat(S) p_hat(T) p_hat(S xor T)] = 2/((2^n+1)(2^n+2))."""
     ph = fourier_coefficients(p)
     return int(sum(1 << (n - 1 - q) for q in range(n) if ph[1 << (n - 1 - q)] < 0))
@@ -394,12 +394,12 @@ def sign_string(p: np.ndarray, n: int) -> int:
 
 def truncation_argmax(p: np.ndarray, n: int, k: int) -> int:
     """argmax_x of the degree-<=k truncation g (post-selection on exact
-    k-body correlators; full Fourier support, outside Proposition 8.1)."""
+    k-body correlators; full Fourier support, outside Proposition 39)."""
     return int(np.argmax(degree_truncation(p, n, k)))
 
 
 def low_degree_spoofing_bound(n: int, k: int) -> float:
-    """Proposition 8.1: E[score] - 1 <= |S| / sqrt(2^n + 1) for every sampler whose
+    """Proposition 39: E[score] - 1 <= |S| / sqrt(2^n + 1) for every sampler whose
     output distribution has Fourier support in a fixed family S; here S = all
     nonempty sets of size <= k."""
     size = sum(math.comb(n, j) for j in range(1, k + 1))
@@ -407,11 +407,11 @@ def low_degree_spoofing_bound(n: int, k: int) -> float:
 
 
 def robust_low_degree_bound(n: int, k: int, eta: float) -> float:
-    """Corollary 8.2 of the paper: if ||q_C - g_C||_1 <= eta for some g_C with Fourier support
+    """Corollary 40 of the paper: if ||q_C - g_C||_1 <= eta for some g_C with Fourier support
     in S u {emptyset} and |g_hat| <= 1 (S = sets of size <= k), then
     E[score] <= 1 + |S|/sqrt(2^n + 1) + eta (6 2^n)^{1/3}, using
     E[2^n max_x p] <= (E sum_x (2^n p(x))^3)^{1/3} < (6 2^n)^{1/3} (exact third
-    moment of the stabilizer-input family, paper, Proposition 5.3)."""
+    moment of the stabilizer-input family, paper, Proposition 18)."""
     return 1.0 + low_degree_spoofing_bound(n, k) + eta * (6.0 * 2.0 ** n) ** (1.0 / 3.0)
 
 
@@ -546,7 +546,7 @@ def _norm_ppf(p: float) -> float:
 
 
 # ---------------------------------------------------------------------------
-# Heisenberg-picture surrogates: Majorana / Pauli propagation (paper, Remark 8.3)
+# Heisenberg-picture surrogates: Majorana / Pauli propagation (paper, Remark 41)
 # ---------------------------------------------------------------------------
 
 
@@ -587,7 +587,7 @@ def heisenberg_weight_profile(family: CertifiedSamplingFamily, inst: SamplingIns
       (count / (4^n - 1) is the expected weight of a Haar-random traceless O);
     * top_k[i]: total weight of the top_k[i] largest c_Q^2 -- the most any
       ADAPTIVE K-sparse surrogate (e.g. coefficient-threshold truncation) can capture.
-    Remark 8.3: under the stabilizer 2-design, ANY surrogate A_S supported on a
+    Remark 41: under the stabilizer 2-design, ANY surrogate A_S supported on a
     set V of strings (e.g. truncated Majorana or Pauli propagation) gains at most
     2^{-2n} w_V(S) / (2^n + 1) in the XQUATH mean squared error, w_V(S) = weight of O_S on V.
     Dense 2^n x 2^n linear algebra: n <= 10."""
@@ -818,7 +818,7 @@ def run_attack_suite(
     honest, round_t (score), F_round_t, Fpred_round_t, cost_round_t (log2),
     path_w, F_path_w, Fpred_path_w, cost_path_w, omission, F_omission,
     Fpred_omission, patch, marginal_product, low_degree_k (k = 1, 2) and the
-    Proposition 8.1 bound bound_low_degree_k.
+    Proposition 39 bound bound_low_degree_k.
     Post-selection and full-support samplers: ps_<attack> is the
     score of outputting argmax of the attack's own distribution, PSpred_<attack>
     = 1 + F (H_{2^n} - 1); exact_argmax (= 2^n max p) and exact_argmax_pred

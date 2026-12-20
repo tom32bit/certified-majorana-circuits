@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Reproduce the numerical results of the paper (see its Appendix B and Table B.1).
+Reproduce the numerical results of the paper (see its Appendix B and Table III).
 
 Sections (select with --only, default: all):
   chain         exact native collision moment E[2^n sum p^2] via the Pauli chain (n <= 10;
@@ -10,16 +10,16 @@ Sections (select with --only, default: all):
   universality  compilation costs of the certified-universality compiler
   xhog          XHOG scores: honest / uniform guessing / Clifford-rounding attack
   transvection  collision identity Monte Carlo for the native ensemble (n <= 48)
-  w2a           worst-to-average-case reduction (paper, Theorem 6.5 / Corollary 6.7):
+  w2a           worst-to-average-case reduction (paper, Theorem 25 / Corollary 27):
                 worst-case embedding sizes, exact end-to-end recovery through a
                 corrupted oracle, Cauchy closeness, reduction parameters
-  attacks       classical attack study (paper, Section 8): emulated XHOG scores and fidelities of
+  attacks       classical attack study (paper, Section VIII): emulated XHOG scores and fidelities of
                 Clifford rounding / near-Clifford, Pauli-path truncation, gate omission,
                 patching and low-degree spoofers (n = 6-14); decay-law validation;
                 analytic attack costs vs exact simulation up to n = 100; post-selection
                 (argmax) scores, the sign sampler, degree-<=k truncation argmax and the LP
                 optimum over low-degree distributions; post-selection-aware attack costs;
-                Heisenberg-operator weights on short Majorana monomials (Remark 8.3);
+                Heisenberg-operator weights on short Majorana monomials (Remark 41);
                 effect of the gate order on exact simulation; a longer contraction-order
                 search with --slow
   encodings     dim(g), M2 and Pauli weights in four fermion-to-qubit encodings
@@ -78,7 +78,7 @@ def run_chain(results, rng):
 
 
 def run_moments(results, rng):
-    """Statevector checks of Proposition 5.3 (stabilizer input) and Theorem 5.4 (|0^n> input)."""
+    """Statevector checks of Proposition 18 (stabilizer input) and Theorem 19 (|0^n> input)."""
     from gauge_robust_crypto.crypto import collision_statistics
     from gauge_robust_crypto.core.pauli_fast import apply_rotation_sequence
 
@@ -104,7 +104,7 @@ def run_moments(results, rng):
 
 
 def run_zero_fraction(results):
-    """Fraction of pairs (C, x) with p_C(x) = 0 on the q = 4 grid, L = 1 (paper, Section 7.1). Values of
+    """Fraction of pairs (C, x) with p_C(x) = 0 on the q = 4 grid, L = 1 (paper, Section VII A). Values of
     2^n p below 1e-24 count as zero; the smallest larger value shows that the threshold separates."""
     for n, count in ((5, 4000), (6, 4000), (7, 2000), (8, 1000)):
         fam = CertifiedSamplingFamily(n, n_layers=1, seed=3, angle_bits=4)
@@ -138,7 +138,7 @@ def run_universality(results, rng):
 
 
 def run_cost_survey(results):
-    """Cost-bounded certificate (paper, Definition 4.5): acceptance and exact worst compile cost over the
+    """Cost-bounded certificate (paper, Definition 12): acceptance and exact worst compile cost over the
     compiler's Pauli rotations (Z_q, X_q, Z_a Z_b), seeds 0-39 (no randomness consumed)."""
     for n in (5, 6, 7, 8):
         t0 = time.time()
@@ -204,7 +204,7 @@ def run_transvection(results, rng):
 
 
 def run_w2a(results, rng):
-    """Theorem 6.5 / Corollary 6.7 of the paper."""
+    """Theorem 25 / Corollary 27 of the paper."""
     from fractions import Fraction
 
     from gauge_robust_crypto.core import apply_gates, cubic_gap, cubic_phase_circuit, random_stabilizer_description
@@ -293,7 +293,7 @@ def run_w2a(results, rng):
 
 def run_full_support(results):
     """Part (f) of the attack study, with its own random stream."""
-    # (f) full-support samplers built from few-body correlators (outside Proposition 8.1),
+    # (f) full-support samplers built from few-body correlators (outside Proposition 39),
     # exact simulation + post-selection, and the LP optimum over degree-<=k distributions.
     # Own stream, so (a)-(e) keep their numbers and (f) does not depend on cotengra.
     from gauge_robust_crypto.crypto.attacks import (
@@ -326,7 +326,7 @@ def run_full_support(results):
 
 
 def run_attacks(results, rng):
-    """Classical attack study (paper, Section 8)."""
+    """Classical attack study (paper, Section VIII)."""
     from gauge_robust_crypto.crypto.attacks import attack_cost_table, run_attack_suite
 
     # (a) emulated attacks on continuous-angle C_B, L = 1
@@ -413,7 +413,7 @@ def run_attacks(results, rng):
             r.update({"trials": 128, "sec": time.time() - t0})
             emit(results, "attacks_tensor_network_long", r)
     run_full_support(results)
-    # (g) Remark 8.3 of the paper: Majorana / Pauli propagation. Exact weight of the Heisenberg
+    # (g) Remark 41 of the paper: Majorana / Pauli propagation. Exact weight of the Heisenberg
     # operator U^dag Z_q U on short Majorana monomials / low-weight Paulis, and the best
     # adaptive K-sparse capture, vs a Haar-random reference V^dag Z_q V.
     from gauge_robust_crypto.crypto.attacks import (
@@ -488,7 +488,7 @@ def desc_state(desc):
 
 
 def run_dla(results, rng):
-    """Family-B Lie-algebra checks (paper, Sections 3 and 4)."""
+    """Family-B Lie-algebra checks (paper, Sections III and IV)."""
     import itertools
     from math import comb
 

@@ -10,7 +10,7 @@ and the test suite; section, theorem and table numbers below refer to the paper.
 
 ## What the code establishes
 
-**Symmetry classification (Section 3, Appendix D).**
+**Symmetry classification (Section III, Appendix D).**
 - A single Majorana degree is confined: an even one by fermion parity, an odd one to about half of
   `su(2ⁿ)`. Random Majorana circuits with mixed degree `{3, 4}` reach the full `su(2ⁿ)`, except for
   rare flavour draws.
@@ -18,7 +18,7 @@ and the test suite; section, theorem and table numbers below refer to the paper.
   number, so its dynamical Lie algebra is confined: `dim 𝔤 = 24 / 343 / 4658` at `n = 4 / 6 / 8`,
   against the proved bound `35 / 399 / 4899`.
 
-**Constructive certification (Section 4).**
+**Constructive certification (Section IV).**
 - A polynomial-time certificate proves full `su(2ⁿ)` for each instance.
 - The certificate is also a *compiler*: it turns every Pauli rotation into an exact product of the
   instance's own gates, with angles in `{kπ/8}`.
@@ -26,9 +26,9 @@ and the test suite; section, theorem and table numbers below refer to the paper.
   `8n⁴` generator rotations. Certified instances are therefore universal at polynomial depth, and
   their output probabilities are `#P`-hard in the worst case.
 - Certified instances exist for every `n ≥ 5`, and a deterministic polynomial-time algorithm produces
-  them (Corollary 4.8, `generate_deterministic`).
+  them (Corollary 15, `generate_deterministic`).
 
-**Anticoncentration (Section 5; `crypto/puzzles.py`, `validation/anticoncentration.py`).**
+**Anticoncentration (Section V; `crypto/puzzles.py`, `validation/anticoncentration.py`).**
 - The certified sampling family `𝒞_B` (random stabilizer input, certified Majorana rotations,
   random X-mask) has *exactly* Haar-random second and third moments, so it anticoncentrates by
   construction.
@@ -36,29 +36,29 @@ and the test suite; section, theorem and table numbers below refer to the paper.
   Lagrangian-intersection statistic of random symplectic transvections. It is computable by
   GF(2) linear algebra far beyond statevector sizes; the numerics reach `n = 48`.
 
-**Average-case hardness (Section 6; `crypto/worst_to_average.py`).** Each gate is a Cayley
+**Average-case hardness (Section VI; `crypto/worst_to_average.py`).** Each gate is a Cayley
 transform, `e^{−iθh} = (1 − iuh)²/(1 + u²)` with `u = tan(θ/2)`, and `u` is Cauchy-distributed
 when `θ` is uniform. A worst-case circuit is embedded into a random certified instance through
 the compiler; interpolating `u` toward a random instance makes output probabilities ratios of
 known polynomials, and Berlekamp–Welch decoding recovers the worst case from an oracle that is
 correct only on average.
-- Theorem 6.5: computing output probabilities of `𝒞_B` exactly is `#P`-hard on average.
-- Corollary 6.7: the same holds for additive error `2^{−O(M log M)}`, where `M` is the number of
+- Theorem 25: computing output probabilities of `𝒞_B` exactly is `#P`-hard on average.
+- Corollary 27: the same holds for additive error `2^{−O(M log M)}`, where `M` is the number of
   rotations, with the linear-programming decoder of Mathur and Kerenidis.
 
 The code runs the exact reduction end to end on one-layer paths: it recovers `p(0)` as the identical
 rational number through an oracle that corrupts each answer with probability 0.1 or 0.2.
 
-**One-way puzzles (Section 7; `crypto/puzzles.py`).**
+**One-way puzzles (Section VII; `crypto/puzzles.py`).**
 - `XHOGPuzzle`: a classically-secure one-way puzzle, equivalently an inefficient-verifier proof of
-  quantumness. Correctness is proved; classical security rests on XQUATH (Theorem 7.4).
-- Khurana–Tomer route (Theorem 7.7): under one standard-form average-case hardness conjecture (AH)
+  quantumness. Correctness is proved; classical security rests on XQUATH (Theorem 33).
+- Khurana–Tomer route (Theorem 36): under one standard-form average-case hardness conjecture (AH)
   and `P^#P/qpoly ⊄ ioBQP/qpoly`, `𝒞_B` yields one-way puzzles secure against quantum adversaries, and
   hence quantum bit commitments. The puzzle is Khurana and Tomer's next-bit puzzle on the
   distribution built in their Theorem 5.1 (`kt_theorem51_sample`). `NextBitPuzzle` is the simpler
-  native variant; its security needs the separate assumption NAH (Remark 7.8).
+  native variant; its security needs the separate assumption NAH (Remark 37).
 
-**Classical attack study (Section 8; `crypto/attacks.py`).** The structured classical attacks are
+**Classical attack study (Section VIII; `crypto/attacks.py`).** The structured classical attacks are
 emulated exactly at `n = 6–14`:
 - Clifford rounding and near-Clifford simulation, costed by stabilizer extent, for continuous
   angles and the `q = 4` grid;
@@ -68,7 +68,7 @@ emulated exactly at `n = 6–14`:
 - low-degree spoofers, including the LP optimum, and full-support samplers built from few-body
   correlators;
 - post-selection: outputting the heaviest string under the attacker's own approximation;
-- Majorana and Pauli propagation against XQUATH, via exact Heisenberg-operator weights (Remark 8.3);
+- Majorana and Pauli propagation against XQUATH, via exact Heisenberg-operator weights (Remark 41);
 - a tensor-network contraction-order search (optional dependency `cotengra`), which finds no order
   cheaper than a direct statevector simulator.
 
@@ -82,18 +82,18 @@ attack.
   only about 1% of the puzzle's circuits.
 - Breaking the XHOG puzzle then costs about `2^{87}` operations at `n = 60` and `2^{130}` at
   `n = 100` (`λ = 128`); we recommend `n ≥ 100` for 128-bit security against known attacks.
-- Proposition 8.1 proves that samplers with fixed low-degree Fourier support fail. Samplers that
+- Proposition 39 proves that samplers with fixed low-degree Fourier support fail. Samplers that
   post-process few-body correlators fall outside it.
 - One layer is `≈ 10⁸` CNOTs at `n = 100`, which is fault-tolerant scale.
 
-**Encodings (Section 9.1, Appendix E).** Jordan–Wigner, parity, Fenwick-tree Bravyi–Kitaev and ternary-tree
+**Encodings (Section IX A, Appendix E).** Jordan–Wigner, parity, Fenwick-tree Bravyi–Kitaev and ternary-tree
 encodings are all checked against the canonical anticommutation relations. Invariance of `dim 𝔤`
 and `M₂` is verified by rebuilding circuits *natively* in each encoding; Pauli weight changes, as
 expected.
 
 **Conjectural:** the approximate average-case hardness conjecture (AH; relative error `1/poly`)
 and XQUATH; anticoncentration of the native (untwirled) ensemble; pseudorandomness of keyed
-Family-B circuits. Open problems are listed in Section 9.4.
+Family-B circuits. Open problems are listed in Section IX D.
 
 ## Installation
 
@@ -128,7 +128,7 @@ pz = XHOGPuzzle(fam, b=1.5)
 puzzle, key = pz.samp(rng)                   # quantum sampler (simulated here)
 print(pz.ver(puzzle, key))                   # unbounded verifier: True
 print(pz.correctness_error_bound())          # proven bound (Maurer's inequality)
-print(pz.classical_soundness_threshold())    # under XQUATH: classical success < 1/b + delta (Theorem 7.4)
+print(pz.classical_soundness_threshold())    # under XQUATH: classical success < 1/b + delta (Theorem 33)
 ```
 
 Encoding invariance, with the circuit rebuilt natively in each encoding:
@@ -161,9 +161,9 @@ gauge_robust_crypto/
 │   │                                # DLA certificate, certified-universality compiler
 │   ├── crypto/
 │   │   ├── puzzles.py       # certified sampling family, XHOG puzzle, Khurana–Tomer next-bit puzzle
-│   │   ├── worst_to_average.py  # Cayley path, Cauchy closeness, exact Berlekamp–Welch (Theorem 6.5),
-│   │   │                        # parameters of the robust version (Corollary 6.7)
-│   │   └── attacks.py       # classical attack baselines, decay laws, cost model (Section 8)
+│   │   ├── worst_to_average.py  # Cayley path, Cauchy closeness, exact Berlekamp–Welch (Theorem 25),
+│   │   │                        # parameters of the robust version (Corollary 27)
+│   │   └── attacks.py       # classical attack baselines, decay laws, cost model (Section VIII)
 │   ├── validation/
 │   │   ├── anticoncentration.py  # collision identity, Pauli-mixing chain, transvection Monte Carlo
 │   │   └── numerical.py          # encoding-invariance validation, DLA and M2 scaling
@@ -188,7 +188,7 @@ python scripts/sync_notebook.py --check                # notebook in sync with t
 
 The sections `xhog` and `transvection` share one random stream and should be run together (the
 default); the other sections can be run alone with the same results. `dla` runs only on request.
-Table B.1 of the paper maps each result to its script section and tests.
+Table III of the paper maps each result to its script section and tests.
 
 [`gauge_robust_crypto_kaggle.ipynb`](gauge_robust_crypto_kaggle.ipynb) is self-contained: it writes
 the package to disk, runs smoke tests and demonstrations, and optionally runs the heavy

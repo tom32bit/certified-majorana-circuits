@@ -1,20 +1,20 @@
 """
-Crypto module for Certified Majorana Circuits (paper, Sections 5-8).
+Crypto module for Certified Majorana Circuits (paper, Sections V-VIII).
 
 - ``puzzles``: one-way puzzles from certified Majorana random circuits --
   the k-circuit XHOG puzzle (classically-secure one-way puzzle / IV-PoQ,
-  correctness proven, classical security under XQUATH; paper, Theorem 7.4)
+  correctness proven, classical security under XQUATH; paper, Theorem 33)
   and the Khurana-Tomer route (one-way puzzles secure against quantum
-  adversaries under Conjecture 7.1 (AH), via the derived distribution of
-  KT Theorem 5.1; paper, Theorem 7.7). ``NextBitPuzzle`` is the simpler
-  native variant, secure under NAH (paper, Remark 7.8).
+  adversaries under Conjecture 30 (AH), via the derived distribution of
+  KT Theorem 5.1; paper, Theorem 36). ``NextBitPuzzle`` is the simpler
+  native variant, secure under NAH (paper, Remark 37).
 - ``worst_to_average``: the worst-to-average-case reduction for exact
-  output probabilities of C_B (paper, Theorem 6.5 and Corollary 6.7):
+  output probabilities of C_B (paper, Theorem 25 and Corollary 27):
   worst-case embedding, the Cayley rational path, Cauchy closeness bounds
   and exact Berlekamp-Welch decoding.
-- ``attacks``: classical attack baselines for C_B (paper, Section 8):
+- ``attacks``: classical attack baselines for C_B (paper, Section VIII):
   near-Clifford simulation, Pauli-path truncation, gate omission / patching,
-  low-degree spoofers (Proposition 8.1), and analytic cost models.
+  low-degree spoofers (Proposition 39), and analytic cost models.
 """
 
 from .puzzles import (

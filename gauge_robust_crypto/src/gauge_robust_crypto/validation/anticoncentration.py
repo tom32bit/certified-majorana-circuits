@@ -3,7 +3,7 @@ Anticoncentration diagnostics for the NATIVE unit-phase ensemble
 (input |0...0>, angles uniform, no stabilizer twirl) of a Pauli-rotation
 circuit family such as Family B.
 
-Collision identity (paper, Theorem 5.4):
+Collision identity (paper, Theorem 19):
 for U = prod_j exp(-i phi_j h_j) with i.i.d. uniform phases (continuous, or
 any grid {2 pi k/N} with N not dividing 4),
 

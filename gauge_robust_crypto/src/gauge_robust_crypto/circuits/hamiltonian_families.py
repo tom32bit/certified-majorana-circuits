@@ -16,7 +16,7 @@ different DLA behavior:
    Majorana monomial degree (default), they generate the full su(2^n): exact
    closures at n=5,6,7,8, and a per-instance certificate (``certify_full_dla``)
    at every n. This family underlies the certified sampling family and the
-   one-way puzzles (paper, Sections 4-7).
+   one-way puzzles (paper, Sections IV-VII).
 
 See each class's docstring for the precise claims and how they were verified.
 """
@@ -768,12 +768,12 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
     Fermion parity Π = Z^{⊗n} anticommutes with every individual Majorana
     operator, so a degree-k monomial commutes with Π iff k is even. Consequently:
     - Only even degrees: the DLA is confined to su(2^{n-1}) ⊕ su(2^{n-1}), of
-      dimension 2*4^{n-1} - 2 (paper, Proposition 3.2); n=6, k=4 attains 2046.
+      dimension 2*4^{n-1} - 2 (paper, Proposition 5); n=6, k=4 attains 2046.
     - A single odd degree k is confined to the monomials whose size is 2 or 3
       (k = 3 mod 4) or 1 or 2 (k = 1 mod 4) modulo 4, about half of su(2^n);
       n=6, k=3 attains 2080.
     - The default degrees {3, 4} generate the full su(2^n) for all but a few
-      flavour draws (paper, Theorem 3.4); ``certify_full_dla`` checks an instance.
+      flavour draws (paper, Theorem 7); ``certify_full_dla`` checks an instance.
     """
 
     def __init__(
@@ -904,7 +904,7 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
 
     # ------------------------------------------------------------------
     # Unit-phase circuits: exp(-i phi_j h_j) with NO coupling factor. This is
-    # the ensemble of the collision identity (paper, Theorem 5.4) and the one used by the cryptographic sampling
+    # the ensemble of the collision identity (paper, Theorem 19) and the one used by the cryptographic sampling
     # families in ``crypto.puzzles``; ``_compute_unitary`` keeps the
     # Gaussian-coupling (Trotterized-SYK) convention for physics studies.
     # ------------------------------------------------------------------
@@ -963,9 +963,9 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
     def certify_full_dla(self, max_rounds: int = 50) -> Tuple[bool, Dict[str, int]]:
         """Poly-time per-instance certificate that dim(g) = 4^n - 1 (full su(2^n)).
 
-        Basis of the certificate (paper, Section 4):
+        Basis of the certificate (paper, Section IV):
 
-        Closure criterion (paper, Lemma 4.1; deterministic): if the Lie closure of a set of
+        Closure criterion (paper, Lemma 8; deterministic): if the Lie closure of a set of
         Majorana monomials contains all 2n single Majorana operators plus at
         least one degree-3 monomial, it equals su(2^n) exactly. So instead of
         running the (exponential-output) full Lie closure, it suffices to
@@ -1029,7 +1029,7 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
         # generators sharing exactly 2 Majorana indices (same mode-pair,
         # matching flavors on both) anticommute (3*3-2=7 odd) and bracket to
         # the degree-2 monomial on their two exclusive indices. The spreading
-        # lemma (paper, Lemma 4.4) shows each vertex pair on
+        # lemma (paper, Lemma 11) shows each vertex pair on
         # distinct modes gets such an edge with prob 1-(15/16)^C(n-2,2), so
         # the edge graph is complete w.h.p. Bucketing by shared-index pair
         # keeps this near-linear in the number of triples.
@@ -1191,8 +1191,8 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
     # generator rotations, with cost(R) = 2 cost(A) + cost(B). Recording the
     # bracket "recipes" during the harvest turns the certificate into a
     # compiler; the constructive proof of the closure criterion (paper,
-    # Lemma 4.1) then extends it to every Majorana monomial. Consequence
-    # (paper, Proposition 4.6): every certified
+    # Lemma 8) then extends it to every Majorana monomial. Consequence
+    # (paper, Proposition 13): every certified
     # instance is universal at polynomial depth, with angles in {k pi/8}.
     # ------------------------------------------------------------------
     @staticmethod
@@ -1315,7 +1315,7 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
 
     def _derive(self, target: int, recipes: Dict[int, Tuple], cost: Dict[int, int]) -> None:
         """Give ``target`` (any nonzero Majorana mask) a recipe, following the
-        constructive proof of the closure criterion (paper, Lemma 4.1). Requires all 2n singles to have recipes."""
+        constructive proof of the closure criterion (paper, Lemma 8). Requires all 2n singles to have recipes."""
         if target in recipes:
             return
         n2 = 2 * self.n_modes
@@ -1468,7 +1468,7 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
         """Exact generator-rotation sequence [(generator_index, angle), ...]
         implementing a Clifford+T gate list (format of
         ``core.stabilizer.apply_gates``; first gate acts first) up to a global
-        phase; every angle is in {k pi/8} (paper, Proposition 4.6). Adjacent rotations
+        phase; every angle is in {k pi/8} (paper, Proposition 13). Adjacent rotations
         about the same generator are merged, and merged angles that are
         multiples of pi (= +-identity) are dropped."""
         from ..core.stabilizer import clifford_t_pauli_rotations
@@ -1508,7 +1508,7 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
         universal gate set -- in the Jordan-Wigner reading: X_0 = gamma_0,
         Z_j ~ {2j, 2j+1}, X_jX_{j+1} ~ {2j+1, 2j+2}, Y_jY_{j+1} ~ {2j, 2j+3},
         Z_jZ_{j+1} ~ {2j, 2j+1, 2j+2, 2j+3}; with angles in {k pi/8} these give
-        Clifford+T exactly (paper, Proposition 4.6)."""
+        Clifford+T exactly (paper, Proposition 13)."""
         recipes, cost = self._get_recipes()
         n = self.n_modes
         singles = [1 << a for a in range(2 * n)]
@@ -1532,7 +1532,7 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
         }
 
     # ------------------------------------------------------------------
-    # Cost-bounded certification (paper, Definition 4.5). The full-DLA certificate proves that
+    # Cost-bounded certification (paper, Definition 12). The full-DLA certificate proves that
     # a compilation EXISTS; its cost recursion cost(r) = 2 cost(conj) +
     # cost(other) can grow like 3^(derivation depth), and nothing bounds the
     # depth of an accepted harvest. Measured (seeds 0-39): at n = 5, 4 of the
@@ -1540,7 +1540,7 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
     # n = 6, 7, 8 the worst cost is at most 1125, 707, 481. Instance generation
     # therefore also bounds the exact compile cost of every Pauli rotation the
     # Clifford+T compiler uses (Z_q, X_q, Z_a Z_b), which makes the depth bound
-    # of Proposition 4.6 and Lemma 6.2 of the paper a theorem for every
+    # of Proposition 13 and Lemma 22 of the paper a theorem for every
     # accepted instance.
     # ------------------------------------------------------------------
     @staticmethod
@@ -1615,7 +1615,7 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
         None to skip) the certificate is cost-bounded: every compiler
         Pauli rotation must also compile with at most that many generator
         rotations, so the compiled depth of any Clifford+T circuit is provably
-        polynomial (paper, Definition 4.5 and Proposition 4.6).
+        polynomial (paper, Definition 12 and Proposition 13).
 
         Measured acceptance (seeds 0-39): full DLA 34/40 at n = 5 and 40/40 at
         n = 6, 7, 8; with the default cost bound 30/40 at n = 5 and 40/40 at
@@ -1654,7 +1654,7 @@ class RandomKLocalFermionHamiltonian(VQACircuit):
         encoding: EncodingType = EncodingType.JORDAN_WIGNER,
     ) -> "RandomKLocalFermionHamiltonian":
         """Instance with degrees (3, 4) built without random flavours by the method of
-        conditional expectations (paper, Corollary 4.8). For n >= 17 it provably
+        conditional expectations (paper, Corollary 15). For n >= 17 it provably
         passes the cost-bounded certificate.
 
         The potential is the expected number of pairs of Majorana operators (p, fu),
