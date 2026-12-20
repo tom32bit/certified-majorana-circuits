@@ -1,5 +1,5 @@
 """
-Setup script for the certified-majorana-circuits package (import name: gauge_robust_crypto).
+Setup script for the certified-majorana-circuits package (import name: certified_majorana_circuits).
 """
 
 import os

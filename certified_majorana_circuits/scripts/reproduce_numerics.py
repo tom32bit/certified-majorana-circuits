@@ -44,10 +44,10 @@ import time
 
 import numpy as np
 
-from gauge_robust_crypto.circuits import RandomKLocalFermionHamiltonian
-from gauge_robust_crypto.crypto import CertifiedSamplingFamily
-from gauge_robust_crypto.crypto.puzzles import SamplingInstance
-from gauge_robust_crypto.validation import (
+from certified_majorana_circuits.circuits import RandomKLocalFermionHamiltonian
+from certified_majorana_circuits.crypto import CertifiedSamplingFamily
+from certified_majorana_circuits.crypto.puzzles import SamplingInstance
+from certified_majorana_circuits.validation import (
     collision_exact_chain,
     collision_transvection_mc,
     pauli_mixing_spectrum,
@@ -79,8 +79,8 @@ def run_chain(results, rng):
 
 def run_moments(results, rng):
     """Statevector checks of Proposition 18 (stabilizer input) and Theorem 19 (|0^n> input)."""
-    from gauge_robust_crypto.crypto import collision_statistics
-    from gauge_robust_crypto.core.pauli_fast import apply_rotation_sequence
+    from certified_majorana_circuits.crypto import collision_statistics
+    from certified_majorana_circuits.core.pauli_fast import apply_rotation_sequence
 
     for n, count in ((5, 4000), (6, 4000)):
         fam = CertifiedSamplingFamily(n, n_layers=1, seed=1)
@@ -207,8 +207,8 @@ def run_w2a(results, rng):
     """Theorem 25 / Corollary 27 of the paper."""
     from fractions import Fraction
 
-    from gauge_robust_crypto.core import apply_gates, cubic_gap, cubic_phase_circuit, random_stabilizer_description
-    from gauge_robust_crypto.crypto.worst_to_average import (
+    from certified_majorana_circuits.core import apply_gates, cubic_gap, cubic_phase_circuit, random_stabilizer_description
+    from certified_majorana_circuits.crypto.worst_to_average import (
         CorruptedExactOracle, ExactRotationPath, RotationPath, angle_from_cayley, cauchy_kl,
         cauchy_tv_numeric, embed_worst_case, exact_reduction_parameters, recover_probability_exact,
         reduce_angle, robust_reduction_parameters,
@@ -296,7 +296,7 @@ def run_full_support(results):
     # (f) full-support samplers built from few-body correlators (outside Proposition 39),
     # exact simulation + post-selection, and the LP optimum over degree-<=k distributions.
     # Own stream, so (a)-(e) keep their numbers and (f) does not depend on cotengra.
-    from gauge_robust_crypto.crypto.attacks import (
+    from certified_majorana_circuits.crypto.attacks import (
         harmonic_number, low_degree_sampler, low_degree_spoofing_bound, optimal_low_degree_score,
         sign_string, truncation_argmax, xeb_score)
     rng_f = np.random.default_rng([SEED, 6])
@@ -327,7 +327,7 @@ def run_full_support(results):
 
 def run_attacks(results, rng):
     """Classical attack study (paper, Section VIII)."""
-    from gauge_robust_crypto.crypto.attacks import attack_cost_table, run_attack_suite
+    from certified_majorana_circuits.crypto.attacks import attack_cost_table, run_attack_suite
 
     # (a) emulated attacks on continuous-angle C_B, L = 1
     pairs, ps_pairs = [], []
@@ -367,7 +367,7 @@ def run_attacks(results, rng):
     for n in (20, 30, 40, 50, 60, 80, 100):
         emit(results, "attacks_cost_table", attack_cost_table(n, L=1, rng=rng))
     # (d) the q = 4 angle grid: half the rotations are exactly Clifford, half T-like
-    from gauge_robust_crypto.crypto.attacks import rounding_offsets
+    from certified_majorana_circuits.crypto.attacks import rounding_offsets
     for n, count in ((6, 200), (8, 100), (10, 40), (12, 24)):
         famq = CertifiedSamplingFamily(n, n_layers=1, seed=3, angle_bits=4)
         rows = []
@@ -385,7 +385,7 @@ def run_attacks(results, rng):
         emit(results, "attacks_q4_grid", row)
     # (e) tensor-network contraction-order search for one amplitude (needs cotengra)
     try:
-        from gauge_robust_crypto.crypto.attacks import tensor_network_search
+        from certified_majorana_circuits.crypto.attacks import tensor_network_search
         import cotengra  # noqa: F401
     except ImportError:
         emit(results, "attacks_tensor_network", {"skipped": "cotengra not installed (pip install cotengra)"})
@@ -397,7 +397,7 @@ def run_attacks(results, rng):
             r["sec"] = time.time() - t0
             emit(results, "attacks_tensor_network", r)
         # the attacker may choose the encoding: ternary tree, with logarithmic Pauli weight
-        from gauge_robust_crypto.core import EncodingType
+        from certified_majorana_circuits.core import EncodingType
         for n in (6, 8, 10):
             fam = CertifiedSamplingFamily(n, n_layers=1, circuit=RandomKLocalFermionHamiltonian.generate_certified(
                 n_modes=n, seed=3, encoding=EncodingType.TERNARY_TREE))
@@ -416,9 +416,9 @@ def run_attacks(results, rng):
     # (g) Remark 41 of the paper: Majorana / Pauli propagation. Exact weight of the Heisenberg
     # operator U^dag Z_q U on short Majorana monomials / low-weight Paulis, and the best
     # adaptive K-sparse capture, vs a Haar-random reference V^dag Z_q V.
-    from gauge_robust_crypto.crypto.attacks import (
+    from certified_majorana_circuits.crypto.attacks import (
         heisenberg_weight_profile, majorana_length_table, operator_weight_profile)
-    from gauge_robust_crypto.utils.helpers import haar_random_unitary
+    from certified_majorana_circuits.utils.helpers import haar_random_unitary
     rng_g = np.random.default_rng([SEED, 7])
     for n, count in ((6, 40), (8, 20), (10, 6)):
         fam = CertifiedSamplingFamily(n, n_layers=1, seed=3)
@@ -448,7 +448,7 @@ def run_attacks(results, rng):
         emit(results, "attacks_heisenberg_weight", row)
     # (g') every Pauli string is moved by many gates: the smallest number of generators of a layer
     # that anticommute with a non-identity string
-    from gauge_robust_crypto.validation.anticoncentration import symplectic_generators
+    from certified_majorana_circuits.validation.anticoncentration import symplectic_generators
     for n in (6, 8, 10):
         gens = symplectic_generators(CertifiedSamplingFamily(n, n_layers=1, seed=3).circuit)
         s = np.arange(4 ** n, dtype=np.int64)
@@ -458,7 +458,7 @@ def run_attacks(results, rng):
     # (h) effect of the gate order on exact simulation (L = 1)
     import itertools
 
-    from gauge_robust_crypto.crypto.attacks import early_fixing_saving_bits
+    from certified_majorana_circuits.crypto.attacks import early_fixing_saving_bits
     for n in (8, 12, 20, 30, 60, 80, 100):
         sets = [s for k in (3, 4) for s in itertools.combinations(range(n), k)]
         rnd = [early_fixing_saving_bits([sets[i] for i in np.random.default_rng([SEED, 11, n, t]).permutation(len(sets))], n)
@@ -469,8 +469,8 @@ def run_attacks(results, rng):
 
 def run_encodings(results, rng):
     """Encoding invariance (paper, Appendix E)."""
-    from gauge_robust_crypto.circuits import FermiHubbardHVA
-    from gauge_robust_crypto.core import EncodingType
+    from certified_majorana_circuits.circuits import FermiHubbardHVA
+    from certified_majorana_circuits.core import EncodingType
 
     encs = [EncodingType.JORDAN_WIGNER, EncodingType.BRAVYI_KITAEV, EncodingType.PARITY, EncodingType.TERNARY_TREE]
     for name, c in (("hubbard_n4", FermiHubbardHVA(n_sites=2, n_layers=2, U=8.0)),
@@ -482,7 +482,7 @@ def run_encodings(results, rng):
 
 
 def desc_state(desc):
-    from gauge_robust_crypto.core import stabilizer_statevector
+    from certified_majorana_circuits.core import stabilizer_statevector
 
     return stabilizer_statevector(desc)
 
@@ -492,9 +492,9 @@ def run_dla(results, rng):
     import itertools
     from math import comb
 
-    from gauge_robust_crypto.circuits import FermiHubbardHVA
-    from gauge_robust_crypto.core import compute_dla_dimension, compute_m2, pauli_sum_to_dense
-    from gauge_robust_crypto.utils.helpers import haar_random_unitary
+    from certified_majorana_circuits.circuits import FermiHubbardHVA
+    from certified_majorana_circuits.core import compute_dla_dimension, compute_m2, pauli_sum_to_dense
+    from certified_majorana_circuits.utils.helpers import haar_random_unitary
 
     # (a) n = 4 mixed-degree instances are sub-maximal and the certificate declines all of them
     dims, declined = [], 0

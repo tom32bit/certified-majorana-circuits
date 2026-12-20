@@ -15,7 +15,7 @@ def rng():
 @pytest.fixture
 def small_circuit():
     """Provide a small test circuit."""
-    from gauge_robust_crypto.circuits import FermiHubbardHVA
+    from certified_majorana_circuits.circuits import FermiHubbardHVA
     return FermiHubbardHVA(n_sites=2, n_layers=1)
 
 
@@ -28,7 +28,7 @@ def reference_state(small_circuit):
 @pytest.fixture
 def pauli_strings():
     """Provide some test Pauli strings."""
-    from gauge_robust_crypto.core import PauliString
+    from certified_majorana_circuits.core import PauliString
     return [
         PauliString.from_string("XII"),
         PauliString.from_string("IXI"),

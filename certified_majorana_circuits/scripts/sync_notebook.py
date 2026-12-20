@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-Regenerate the self-contained Kaggle notebook (gauge_robust_crypto_kaggle.ipynb)
+Regenerate the self-contained Kaggle notebook (certified_majorana_circuits_kaggle.ipynb)
 from the package sources, so that its %%writefile cells can never drift from
 src/ and tests/.
 
 Usage (from the repository root or anywhere):
-  python gauge_robust_crypto/scripts/sync_notebook.py          # rewrite the notebook
-  python gauge_robust_crypto/scripts/sync_notebook.py --check  # exit 1 if out of sync
+  python certified_majorana_circuits/scripts/sync_notebook.py          # rewrite the notebook
+  python certified_majorana_circuits/scripts/sync_notebook.py --check  # exit 1 if out of sync
 """
 
 from __future__ import annotations
@@ -16,29 +16,29 @@ import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-PKG = ROOT / "gauge_robust_crypto"
-NB_PATH = ROOT / "gauge_robust_crypto_kaggle.ipynb"
+PKG = ROOT / "certified_majorana_circuits"
+NB_PATH = ROOT / "certified_majorana_circuits_kaggle.ipynb"
 
 # (target path written by the notebook, source path in the repository)
 FILES = [
-    ("gauge_robust_crypto/__init__.py", "src/gauge_robust_crypto/__init__.py"),
-    ("gauge_robust_crypto/core/__init__.py", "src/gauge_robust_crypto/core/__init__.py"),
-    ("gauge_robust_crypto/core/encodings.py", "src/gauge_robust_crypto/core/encodings.py"),
-    ("gauge_robust_crypto/core/pauli_fast.py", "src/gauge_robust_crypto/core/pauli_fast.py"),
-    ("gauge_robust_crypto/core/stabilizer.py", "src/gauge_robust_crypto/core/stabilizer.py"),
-    ("gauge_robust_crypto/core/dla.py", "src/gauge_robust_crypto/core/dla.py"),
-    ("gauge_robust_crypto/core/magic.py", "src/gauge_robust_crypto/core/magic.py"),
-    ("gauge_robust_crypto/circuits/__init__.py", "src/gauge_robust_crypto/circuits/__init__.py"),
-    ("gauge_robust_crypto/circuits/hamiltonian_families.py", "src/gauge_robust_crypto/circuits/hamiltonian_families.py"),
-    ("gauge_robust_crypto/crypto/__init__.py", "src/gauge_robust_crypto/crypto/__init__.py"),
-    ("gauge_robust_crypto/crypto/puzzles.py", "src/gauge_robust_crypto/crypto/puzzles.py"),
-    ("gauge_robust_crypto/crypto/worst_to_average.py", "src/gauge_robust_crypto/crypto/worst_to_average.py"),
-    ("gauge_robust_crypto/crypto/attacks.py", "src/gauge_robust_crypto/crypto/attacks.py"),
-    ("gauge_robust_crypto/validation/__init__.py", "src/gauge_robust_crypto/validation/__init__.py"),
-    ("gauge_robust_crypto/validation/numerical.py", "src/gauge_robust_crypto/validation/numerical.py"),
-    ("gauge_robust_crypto/validation/anticoncentration.py", "src/gauge_robust_crypto/validation/anticoncentration.py"),
-    ("gauge_robust_crypto/utils/__init__.py", "src/gauge_robust_crypto/utils/__init__.py"),
-    ("gauge_robust_crypto/utils/helpers.py", "src/gauge_robust_crypto/utils/helpers.py"),
+    ("certified_majorana_circuits/__init__.py", "src/certified_majorana_circuits/__init__.py"),
+    ("certified_majorana_circuits/core/__init__.py", "src/certified_majorana_circuits/core/__init__.py"),
+    ("certified_majorana_circuits/core/encodings.py", "src/certified_majorana_circuits/core/encodings.py"),
+    ("certified_majorana_circuits/core/pauli_fast.py", "src/certified_majorana_circuits/core/pauli_fast.py"),
+    ("certified_majorana_circuits/core/stabilizer.py", "src/certified_majorana_circuits/core/stabilizer.py"),
+    ("certified_majorana_circuits/core/dla.py", "src/certified_majorana_circuits/core/dla.py"),
+    ("certified_majorana_circuits/core/magic.py", "src/certified_majorana_circuits/core/magic.py"),
+    ("certified_majorana_circuits/circuits/__init__.py", "src/certified_majorana_circuits/circuits/__init__.py"),
+    ("certified_majorana_circuits/circuits/hamiltonian_families.py", "src/certified_majorana_circuits/circuits/hamiltonian_families.py"),
+    ("certified_majorana_circuits/crypto/__init__.py", "src/certified_majorana_circuits/crypto/__init__.py"),
+    ("certified_majorana_circuits/crypto/puzzles.py", "src/certified_majorana_circuits/crypto/puzzles.py"),
+    ("certified_majorana_circuits/crypto/worst_to_average.py", "src/certified_majorana_circuits/crypto/worst_to_average.py"),
+    ("certified_majorana_circuits/crypto/attacks.py", "src/certified_majorana_circuits/crypto/attacks.py"),
+    ("certified_majorana_circuits/validation/__init__.py", "src/certified_majorana_circuits/validation/__init__.py"),
+    ("certified_majorana_circuits/validation/numerical.py", "src/certified_majorana_circuits/validation/numerical.py"),
+    ("certified_majorana_circuits/validation/anticoncentration.py", "src/certified_majorana_circuits/validation/anticoncentration.py"),
+    ("certified_majorana_circuits/utils/__init__.py", "src/certified_majorana_circuits/utils/__init__.py"),
+    ("certified_majorana_circuits/utils/helpers.py", "src/certified_majorana_circuits/utils/helpers.py"),
     ("test_all.py", "tests/test_all.py"),
 ]
 
@@ -70,7 +70,7 @@ def writefile_cell(target: str, source: str) -> dict:
 INTRO = """
 # Certified Majorana Circuits — Self-Contained Notebook
 
-This notebook bundles the full `gauge_robust_crypto` package and runs smoke tests plus
+This notebook bundles the full `certified_majorana_circuits` package and runs smoke tests plus
 demonstrations. It is **self-contained**: every source file is written to the working
 directory by the cells below (generated by `scripts/sync_notebook.py`), so only
 `numpy` (and `pytest` for the optional test cell) is needed.
@@ -114,9 +114,9 @@ The 3-bit angle grid is rejected (all-Clifford ⇒ classically simulable).
 
 MKDIRS = """
 import os
-for d in ["gauge_robust_crypto", "gauge_robust_crypto/core",
-          "gauge_robust_crypto/circuits", "gauge_robust_crypto/crypto",
-          "gauge_robust_crypto/validation", "gauge_robust_crypto/utils"]:
+for d in ["certified_majorana_circuits", "certified_majorana_circuits/core",
+          "certified_majorana_circuits/circuits", "certified_majorana_circuits/crypto",
+          "certified_majorana_circuits/validation", "certified_majorana_circuits/utils"]:
     os.makedirs(d, exist_ok=True)
 print("package directories ready")
 """
@@ -127,24 +127,24 @@ import sys, os
 sys.path.insert(0, os.getcwd())
 
 import numpy as np
-import gauge_robust_crypto
-from gauge_robust_crypto.core import (
+import certified_majorana_circuits
+from certified_majorana_circuits.core import (
     EncodingType, PauliString, JordanWignerEncoding, ParityEncoding, BravyiKitaevEncoding,
     TernaryTreeEncoding, EncodingFamily, compute_m2, enumerate_stabilizer_descriptions,
     stabilizer_statevector,
 )
-from gauge_robust_crypto.circuits import (
+from certified_majorana_circuits.circuits import (
     FermiHubbardHVA, RandomKLocalFermionHamiltonian, CircuitFamily, analyze_circuit_family,
 )
-from gauge_robust_crypto.crypto import (
+from certified_majorana_circuits.crypto import (
     CertifiedSamplingFamily, XHOGPuzzle, NextBitPuzzle, collision_statistics,
 )
-from gauge_robust_crypto.crypto.puzzles import SamplingInstance
-from gauge_robust_crypto.validation import (
+from certified_majorana_circuits.crypto.puzzles import SamplingInstance
+from certified_majorana_circuits.validation import (
     GaugeInvarianceValidator, compare_encodings,
     collision_exact_chain, collision_coin_enumeration, collision_transvection_mc,
 )
-print("All imports OK — package version", gauge_robust_crypto.__version__)
+print("All imports OK — package version", certified_majorana_circuits.__version__)
 """
 
 SMOKE_MD = """
@@ -255,7 +255,7 @@ check(f"XHOG puzzle: honest key accepted (score {pz.score(puzzle, key):.3f} >= 1
 check("XHOG puzzle: uniform guessing rejected", not pz.ver(puzzle, rng.integers(0, 32, size=pz.k)))
 
 # 7) Fast M2 == dense
-from gauge_robust_crypto.core.magic import StabilizerRenyiEntropy
+from certified_majorana_circuits.core.magic import StabilizerRenyiEntropy
 for n in (2, 3):
     psi = np.random.randn(2**n) + 1j*np.random.randn(2**n); psi /= np.linalg.norm(psi)
     s = StabilizerRenyiEntropy(n)
@@ -416,9 +416,9 @@ from an oracle that is wrong on ~15% of instances.
 
 W2A = """
 from fractions import Fraction
-from gauge_robust_crypto.core import (apply_gates, cubic_gap, cubic_phase_circuit,
+from certified_majorana_circuits.core import (apply_gates, cubic_gap, cubic_phase_circuit,
                                       random_stabilizer_description)
-from gauge_robust_crypto.crypto.worst_to_average import (CorruptedExactOracle, ExactRotationPath,
+from certified_majorana_circuits.crypto.worst_to_average import (CorruptedExactOracle, ExactRotationPath,
     embed_worst_case, recover_probability_exact, reduce_angle, robust_reduction_parameters)
 rng = np.random.default_rng(7)
 c5 = RandomKLocalFermionHamiltonian.generate_certified(n_modes=5, seed=1)
@@ -460,7 +460,7 @@ at cryptographic sizes (log2 operations).
 """
 
 ATTACK = """
-from gauge_robust_crypto.crypto.attacks import run_attack_suite, attack_cost_table
+from certified_majorana_circuits.crypto.attacks import run_attack_suite, attack_cost_table
 rng = np.random.default_rng(11)
 fam8 = CertifiedSamplingFamily(8, n_layers=1, seed=3)
 M = fam8.m
@@ -508,7 +508,7 @@ print(subprocess.run([sys.executable, "-m", "pytest", "test_all.py", "-q"],
 
 HEAVY_HUB = """
 # Numerical validation for Fermi-Hubbard HVA up to n=6 (n_sites=3). ~3 minutes.
-from gauge_robust_crypto.validation.numerical import run_hubbard_validation
+from certified_majorana_circuits.validation.numerical import run_hubbard_validation
 report = run_hubbard_validation(max_sites=3, n_layers=2, t=1.0, U=8.0)
 import json
 print("\\nSummary:"); print(json.dumps(report["summary"], indent=2))
@@ -516,7 +516,7 @@ print("\\nSummary:"); print(json.dumps(report["summary"], indent=2))
 
 HEAVY_KL = """
 # Numerical validation for the random Majorana family (mixed degree, default) up to n=6. ~10s.
-from gauge_robust_crypto.validation.numerical import run_random_k_local_validation
+from certified_majorana_circuits.validation.numerical import run_random_k_local_validation
 report_b = run_random_k_local_validation(max_modes=6, n_layers=2)
 import json
 print("\\nSummary:"); print(json.dumps(report_b["summary"], indent=2))

@@ -17,7 +17,7 @@ from math import comb
 import numpy as np
 import pytest
 
-from gauge_robust_crypto.core import (
+from certified_majorana_circuits.core import (
     EncodingType,
     JordanWignerEncoding,
     BravyiKitaevEncoding,
@@ -43,13 +43,13 @@ from gauge_robust_crypto.core import (
     pauli_sum_to_dense,
     clifford_unitary_from_cnot_network,
 )
-from gauge_robust_crypto.circuits import (
+from certified_majorana_circuits.circuits import (
     CircuitFamily,
     FermiHubbardHVA,
     RandomKLocalFermionHamiltonian,
     analyze_circuit_family,
 )
-from gauge_robust_crypto.validation import (
+from certified_majorana_circuits.validation import (
     GaugeInvarianceValidator,
     DLAScalingAnalyzer,
     M2ScalingAnalyzer,
@@ -156,7 +156,7 @@ class TestEncodings:
             assert ok and S is not None
 
     def test_cnot_network_conjugation_exact_with_signs(self):
-        from gauge_robust_crypto.core import conjugate_pauli_by_cnot_network
+        from certified_majorana_circuits.core import conjugate_pauli_by_cnot_network
 
         rng = np.random.default_rng(3)
         n = 4
@@ -226,7 +226,7 @@ class TestDLA:
         assert is_su_algebra(1, [X, Z])
 
     def test_sparse_dla_solver(self):
-        from gauge_robust_crypto.core.encodings import PauliString
+        from certified_majorana_circuits.core.encodings import PauliString
         solver = SparseDLASolver(2)
         # Use non-commuting generators that can generate su(4)
         gens = [
@@ -301,7 +301,7 @@ class TestPauliSumClosure:
             PauliString.from_string("YI"), PauliString.from_string("IY"),
             PauliString.from_string("XY"),
         ]
-        from gauge_robust_crypto.core.encodings import _pack_pauli
+        from certified_majorana_circuits.core.encodings import _pack_pauli
         singleton_sums = [{_pack_pauli(p): 1.0} for p in paulis]
 
         dim_general = compute_dla_dimension_from_pauli_sums(singleton_sums, 2)
@@ -410,7 +410,7 @@ class TestFermiHubbardHVA:
         # grouped generators.
         circuit = FermiHubbardHVA(n_sites=2, n_layers=1, t=1.0, U=4.0)
         assert circuit.compute_dla_dimension() == 24
-        from gauge_robust_crypto.core import SparseDLASolver
+        from certified_majorana_circuits.core import SparseDLASolver
 
         assert SparseDLASolver(4).compute_dla_pauli(circuit.build_generators())[1] == 60
 
@@ -745,7 +745,7 @@ class TestNativeGaugeInvariance:
 
 class TestFastPauliAndStabilizer:
     def test_fast_pauli_matches_dense(self):
-        from gauge_robust_crypto.core import FastPauli, apply_rotation
+        from certified_majorana_circuits.core import FastPauli, apply_rotation
 
         rng = np.random.default_rng(0)
         for n in (1, 3, 4):
@@ -761,7 +761,7 @@ class TestFastPauliAndStabilizer:
             assert np.allclose(apply_rotation(psi, FastPauli.from_pauli_string(H), phi), U @ psi)
 
     def test_stabilizer_parametrization_is_bijection(self):
-        from gauge_robust_crypto.core import (enumerate_stabilizer_descriptions, num_stabilizer_states,
+        from certified_majorana_circuits.core import (enumerate_stabilizer_descriptions, num_stabilizer_states,
                                               stabilizer_statevector)
 
         for n in (1, 2, 3):
@@ -773,7 +773,7 @@ class TestFastPauliAndStabilizer:
             assert len(states) == len(keys) == num_stabilizer_states(n)
 
     def test_stabilizer_states_exact_3_design_not_4_design(self):
-        from gauge_robust_crypto.core import enumerate_stabilizer_descriptions, stabilizer_statevector
+        from certified_majorana_circuits.core import enumerate_stabilizer_descriptions, stabilizer_statevector
 
         for n in (2, 3):
             S = np.array([stabilizer_statevector(d) for d in enumerate_stabilizer_descriptions(n)])
@@ -784,7 +784,7 @@ class TestFastPauliAndStabilizer:
             assert not np.isclose((G ** 4).mean(), 24 / (D * (D + 1) * (D + 2) * (D + 3)))
 
     def test_random_stabilizer_sampler_support_dimensions(self):
-        from gauge_robust_crypto.core import random_stabilizer_description, support_dimension_counts
+        from certified_majorana_circuits.core import random_stabilizer_description, support_dimension_counts
 
         rng = np.random.default_rng(1)
         n = 3
@@ -846,15 +846,15 @@ class TestCollisionIdentity:
     """E_phi[2^n sum p^2] = E_b[2^{dim(Lambda cap W_b Lambda)}] (native ensemble)."""
 
     def test_chain_equals_coin_enumeration_exactly(self):
-        from gauge_robust_crypto.validation import collision_coin_enumeration, collision_exact_chain
+        from certified_majorana_circuits.validation import collision_coin_enumeration, collision_exact_chain
 
         for n, seed in ((4, 1), (5, 2)):
             c = RandomKLocalFermionHamiltonian(n_modes=n, n_layers=1, seed=seed)
             assert abs(collision_exact_chain(c, 1) - collision_coin_enumeration(c, 1)) < 1e-12
 
     def test_chain_matches_statevector_monte_carlo(self):
-        from gauge_robust_crypto.crypto import CertifiedSamplingFamily, collision_statistics
-        from gauge_robust_crypto.validation import collision_exact_chain
+        from certified_majorana_circuits.crypto import CertifiedSamplingFamily, collision_statistics
+        from certified_majorana_circuits.validation import collision_exact_chain
 
         c = RandomKLocalFermionHamiltonian(n_modes=5, n_layers=1, seed=1)
         fam = CertifiedSamplingFamily(5, n_layers=1, stabilizer_input=False, output_mask=False, circuit=c)
@@ -863,14 +863,14 @@ class TestCollisionIdentity:
         assert abs(st["collision_moment"] - exact) < 5 * st["collision_moment_stderr"] + 1e-3
 
     def test_transvection_monte_carlo_runs_beyond_statevector_sizes(self):
-        from gauge_robust_crypto.validation import collision_transvection_mc
+        from certified_majorana_circuits.validation import collision_transvection_mc
 
         c = RandomKLocalFermionHamiltonian(n_modes=12, n_layers=1, seed=1)
         r = collision_transvection_mc(c, 1, samples=10, rng=np.random.default_rng(2))
         assert r["mean"] >= 1.0 and sum(r["k_distribution"].values()) == pytest.approx(1.0)
 
     def test_spectrum_matches_recorded_values(self):
-        from gauge_robust_crypto.validation import pauli_mixing_spectrum
+        from certified_majorana_circuits.validation import pauli_mixing_spectrum
 
         s = pauli_mixing_spectrum(RandomKLocalFermionHamiltonian(n_modes=5, n_layers=1, seed=1))
         assert s["lambda2_modulus"] == pytest.approx(0.526887, abs=1e-6)
@@ -882,7 +882,7 @@ class TestPuzzles:
     """Crypto layer: certified sampling family, XHOG and next-bit puzzles."""
 
     def test_clifford_angle_grid_rejected(self):
-        from gauge_robust_crypto.crypto import CertifiedSamplingFamily
+        from certified_majorana_circuits.crypto import CertifiedSamplingFamily
 
         with pytest.raises(ValueError):
             CertifiedSamplingFamily(5, angle_bits=3, seed=1)
@@ -900,7 +900,7 @@ class TestPuzzles:
         assert compute_m2(c.apply_unit_phase_layers(psi, angles16), 5) > 0.5
 
     def test_stabilizer_input_family_has_haar_moments(self):
-        from gauge_robust_crypto.crypto import CertifiedSamplingFamily, collision_statistics
+        from certified_majorana_circuits.crypto import CertifiedSamplingFamily, collision_statistics
 
         fam = CertifiedSamplingFamily(5, n_layers=1, seed=2)
         st = collision_statistics(fam, 400, np.random.default_rng(6))
@@ -908,7 +908,7 @@ class TestPuzzles:
         assert st["anticoncentration_fraction"] >= st["paley_zygmund_lower_bound"]
 
     def test_xhog_honest_accepts_and_trivial_adversaries_reject(self):
-        from gauge_robust_crypto.crypto import CertifiedSamplingFamily, XHOGPuzzle
+        from certified_majorana_circuits.crypto import CertifiedSamplingFamily, XHOGPuzzle
 
         rng = np.random.default_rng(8)
         fam = CertifiedSamplingFamily(5, n_layers=1, seed=3)
@@ -921,14 +921,14 @@ class TestPuzzles:
         assert not pz.ver(puzzle, key[:-1])  # malformed key
 
     def test_xhog_required_k(self):
-        from gauge_robust_crypto.crypto import XHOGPuzzle
+        from certified_majorana_circuits.crypto import XHOGPuzzle
 
         assert XHOGPuzzle.required_k(20, 1.5, 40) > XHOGPuzzle.required_k(20, 1.5, 20)
         with pytest.raises(ValueError):
             XHOGPuzzle.required_k(10, 2.5, 10)  # threshold above the honest mean
 
     def test_next_bit_puzzle_conditionals(self):
-        from gauge_robust_crypto.crypto import CertifiedSamplingFamily, NextBitPuzzle
+        from certified_majorana_circuits.crypto import CertifiedSamplingFamily, NextBitPuzzle
 
         rng = np.random.default_rng(9)
         nb = NextBitPuzzle(CertifiedSamplingFamily(5, n_layers=1, seed=3))
@@ -947,12 +947,12 @@ class TestWorstToAverage:
 
     @staticmethod
     def _unitary(gates, n):
-        from gauge_robust_crypto.core import apply_gates
+        from certified_majorana_circuits.core import apply_gates
 
         return np.array([apply_gates(np.eye(2 ** n)[b], gates, n) for b in range(2 ** n)]).T
 
     def test_stabilizer_preparation_circuit_is_exact(self):
-        from gauge_robust_crypto.core import (
+        from certified_majorana_circuits.core import (
             apply_gates, enumerate_stabilizer_descriptions, invert_gates,
             random_stabilizer_description, stabilizer_preparation_circuit, stabilizer_statevector,
         )
@@ -969,7 +969,7 @@ class TestWorstToAverage:
             assert np.allclose(apply_gates(psi, invert_gates(gates), d.n), zero, rtol=0, atol=1e-12)
 
     def test_clifford_t_rotation_forms_and_worst_case_circuit(self):
-        from gauge_robust_crypto.core import (
+        from certified_majorana_circuits.core import (
             FastPauli, apply_gates, apply_rotation, ccz_gates, clifford_t_pauli_rotations,
             cubic_gap, cubic_phase_circuit,
         )
@@ -1000,8 +1000,8 @@ class TestWorstToAverage:
             assert abs(amp - cubic_gap(k, cub, quad, lin) / 2 ** k) < 1e-12
 
     def test_hiding_property(self):
-        from gauge_robust_crypto.crypto import CertifiedSamplingFamily
-        from gauge_robust_crypto.crypto.puzzles import SamplingInstance
+        from certified_majorana_circuits.crypto import CertifiedSamplingFamily
+        from certified_majorana_circuits.crypto.puzzles import SamplingInstance
 
         fam = CertifiedSamplingFamily(5, n_layers=1, seed=3)
         rng = np.random.default_rng(2)
@@ -1014,10 +1014,10 @@ class TestWorstToAverage:
     def test_embedding_of_a_sharp_p_hard_instance(self):
         """X^a U(theta*) |s> = e^{i phi} V |0> on a certified n = 5 instance, for a
         random stabilizer input and mask, with V computing gap(f) of a cubic f."""
-        from gauge_robust_crypto.core import apply_gates, cubic_gap, cubic_phase_circuit, random_stabilizer_description
-        from gauge_robust_crypto.crypto import CertifiedSamplingFamily
-        from gauge_robust_crypto.crypto.puzzles import SamplingInstance
-        from gauge_robust_crypto.crypto.worst_to_average import embed_worst_case, reduce_angle
+        from certified_majorana_circuits.core import apply_gates, cubic_gap, cubic_phase_circuit, random_stabilizer_description
+        from certified_majorana_circuits.crypto import CertifiedSamplingFamily
+        from certified_majorana_circuits.crypto.puzzles import SamplingInstance
+        from certified_majorana_circuits.crypto.worst_to_average import embed_worst_case, reduce_angle
 
         c = RandomKLocalFermionHamiltonian.generate_certified(n_modes=5, seed=1)
         rng = np.random.default_rng(7)
@@ -1038,8 +1038,8 @@ class TestWorstToAverage:
     def test_rational_path_identity_and_exact_degree(self):
         from fractions import Fraction
 
-        from gauge_robust_crypto.core import random_stabilizer_description, stabilizer_statevector
-        from gauge_robust_crypto.crypto.worst_to_average import ExactRotationPath, RotationPath, angle_from_cayley
+        from certified_majorana_circuits.core import random_stabilizer_description, stabilizer_statevector
+        from certified_majorana_circuits.crypto.worst_to_average import ExactRotationPath, RotationPath, angle_from_cayley
 
         c = RandomKLocalFermionHamiltonian.generate_certified(n_modes=5, seed=1)
         rng = np.random.default_rng(3)
@@ -1067,7 +1067,7 @@ class TestWorstToAverage:
     def test_cauchy_closeness(self):
         from scipy.integrate import quad
 
-        from gauge_robust_crypto.crypto.worst_to_average import (
+        from certified_majorana_circuits.crypto.worst_to_average import (
             cauchy_kl, cauchy_tv_numeric, path_tv_bound, simple_path_tv_bound,
         )
 
@@ -1091,7 +1091,7 @@ class TestWorstToAverage:
     def test_berlekamp_welch_exact(self):
         from fractions import Fraction
 
-        from gauge_robust_crypto.crypto.worst_to_average import berlekamp_welch, exact_decode_at
+        from certified_majorana_circuits.crypto.worst_to_average import berlekamp_welch, exact_decode_at
 
         rng = np.random.default_rng(5)
         d, e = 12, 6
@@ -1114,8 +1114,8 @@ class TestWorstToAverage:
     def test_end_to_end_exact_recovery_through_a_corrupted_oracle(self):
         from fractions import Fraction
 
-        from gauge_robust_crypto.core import random_stabilizer_description, stabilizer_statevector
-        from gauge_robust_crypto.crypto.worst_to_average import (
+        from certified_majorana_circuits.core import random_stabilizer_description, stabilizer_statevector
+        from certified_majorana_circuits.crypto.worst_to_average import (
             CorruptedExactOracle, ExactRotationPath, RotationPath, angle_from_cayley, recover_probability_exact,
         )
 
@@ -1138,7 +1138,7 @@ class TestWorstToAverage:
         assert abs(float(got) - flt.probability_direct(0.0)) < 1e-12
 
     def test_reduction_parameters(self):
-        from gauge_robust_crypto.crypto.worst_to_average import (
+        from certified_majorana_circuits.crypto.worst_to_average import (
             exact_reduction_parameters, robust_reduction_parameters,
         )
 
@@ -1231,7 +1231,7 @@ class TestAttacks:
     def test_extent_formula_matches_l1_minimisation(self):
         from scipy.optimize import minimize
 
-        from gauge_robust_crypto.crypto.attacks import rotation_extent
+        from certified_majorana_circuits.crypto.attacks import rotation_extent
 
         s2 = np.sqrt(2)
         stabs = [np.array(v, complex) for v in ([1, 0], [0, 1], [1 / s2, 1 / s2], [1 / s2, -1 / s2],
@@ -1251,9 +1251,9 @@ class TestAttacks:
         assert np.allclose(rotation_extent(np.arange(8) * np.pi / 4), 1.0)  # Clifford angles
 
     def test_fourier_identity_and_exact_two_design(self):
-        from gauge_robust_crypto.core import enumerate_stabilizer_descriptions, stabilizer_statevector
-        from gauge_robust_crypto.crypto.attacks import fourier_coefficients, xeb_score
-        from gauge_robust_crypto.utils.helpers import haar_random_unitary
+        from certified_majorana_circuits.core import enumerate_stabilizer_descriptions, stabilizer_statevector
+        from certified_majorana_circuits.crypto.attacks import fourier_coefficients, xeb_score
+        from certified_majorana_circuits.utils.helpers import haar_random_unitary
 
         rng = np.random.default_rng(1)
         p, q = rng.random(32), rng.random(32)
@@ -1266,8 +1266,8 @@ class TestAttacks:
         assert np.allclose(acc[1:], 1 / 9, rtol=0, atol=1e-12)
 
     def test_low_degree_spoofers_obey_proposition_fs(self):
-        from gauge_robust_crypto.crypto import CertifiedSamplingFamily
-        from gauge_robust_crypto.crypto.attacks import (
+        from certified_majorana_circuits.crypto import CertifiedSamplingFamily
+        from certified_majorana_circuits.crypto.attacks import (
             fourier_coefficients, low_degree_sampler, low_degree_spoofing_bound, marginal_product, xeb_score,
         )
 
@@ -1287,8 +1287,8 @@ class TestAttacks:
             assert np.mean(adv[k]) <= low_degree_spoofing_bound(6, k)
 
     def test_cut_masks_match_jw_formula(self):
-        from gauge_robust_crypto.crypto import CertifiedSamplingFamily
-        from gauge_robust_crypto.crypto.attacks import cut_masks, jw_kept_fraction
+        from certified_majorana_circuits.crypto import CertifiedSamplingFamily
+        from certified_majorana_circuits.crypto.attacks import cut_masks, jw_kept_fraction
 
         for n in (6, 7, 8):
             fam = CertifiedSamplingFamily(n, n_layers=1, seed=3)
@@ -1297,8 +1297,8 @@ class TestAttacks:
                 assert abs(np.mean(a | b) - jw_kept_fraction(n, cut)) < 1e-12
 
     def test_decay_laws_match_emulation(self):
-        from gauge_robust_crypto.crypto import CertifiedSamplingFamily
-        from gauge_robust_crypto.crypto.attacks import run_attack_suite
+        from certified_majorana_circuits.crypto import CertifiedSamplingFamily
+        from certified_majorana_circuits.crypto.attacks import run_attack_suite
 
         fam = CertifiedSamplingFamily(6, n_layers=1, seed=3)
         rng = np.random.default_rng(3)
@@ -1314,7 +1314,7 @@ class TestAttacks:
         assert mean["honest"] > 1.8 and mean["omission"] < 1.3 and mean["patch"] < 1.3
 
     def test_attack_costs_exceed_exact_simulation(self):
-        from gauge_robust_crypto.crypto.attacks import attack_cost_table, near_clifford_cost_to_fidelity
+        from certified_majorana_circuits.crypto.attacks import attack_cost_table, near_clifford_cost_to_fidelity
 
         row = attack_cost_table(20, rng=np.random.default_rng(4))
         assert row["M"] == 5985
@@ -1328,7 +1328,7 @@ class TestAttacks:
         assert row["gaussian_two_term_log2_cost"] > row["near_clifford_log2_cost"]
 
     def test_gaussian_rounding_and_two_term_cost(self):
-        from gauge_robust_crypto.crypto.attacks import (
+        from certified_majorana_circuits.crypto.attacks import (
             GAUSSIAN_STEP, gaussian_two_term_cost_bits, rotation_extent, rounding_offsets,
         )
 
@@ -1344,8 +1344,8 @@ class TestAttacks:
         assert abs(gaussian_two_term_cost_bits(th) / th.size - 0.6825) < 0.01
 
     def test_q4_grid_near_clifford_law(self):
-        from gauge_robust_crypto.crypto import CertifiedSamplingFamily
-        from gauge_robust_crypto.crypto.attacks import rounding_offsets, run_attack_suite
+        from certified_majorana_circuits.crypto import CertifiedSamplingFamily
+        from certified_majorana_circuits.crypto.attacks import rounding_offsets, run_attack_suite
 
         fam = CertifiedSamplingFamily(6, n_layers=1, seed=3, angle_bits=4)
         rng = np.random.default_rng(7)
@@ -1364,8 +1364,8 @@ class TestAttacks:
 
     def test_tensor_network_amplitude(self):
         ctg = pytest.importorskip("cotengra")
-        from gauge_robust_crypto.crypto import CertifiedSamplingFamily
-        from gauge_robust_crypto.crypto.attacks import circuit_tensor_network
+        from certified_majorana_circuits.crypto import CertifiedSamplingFamily
+        from certified_majorana_circuits.crypto.attacks import circuit_tensor_network
 
         rng = np.random.default_rng(8)
         for n in (5, 6):
@@ -1379,8 +1379,8 @@ class TestAttacks:
     # --- post-selection, full-support samplers and propagation surrogates -----
 
     def test_jw_mean_weight_matches_generators(self):
-        from gauge_robust_crypto.crypto import CertifiedSamplingFamily
-        from gauge_robust_crypto.crypto.attacks import jw_mean_weight
+        from certified_majorana_circuits.crypto import CertifiedSamplingFamily
+        from certified_majorana_circuits.crypto.attacks import jw_mean_weight
 
         for n in (6, 8, 10):
             fam = CertifiedSamplingFamily(n, n_layers=1, seed=3)
@@ -1391,8 +1391,8 @@ class TestAttacks:
         """Scope of Proposition 39: the sign sampler uses only the n one-body
         correlators but outputs a point mass (full Fourier support); at n = 6
         it beats the singleton Proposition 39 bound by ~9 standard errors."""
-        from gauge_robust_crypto.crypto import CertifiedSamplingFamily
-        from gauge_robust_crypto.crypto.attacks import harmonic_number, low_degree_spoofing_bound, sign_string
+        from certified_majorana_circuits.crypto import CertifiedSamplingFamily
+        from certified_majorana_circuits.crypto.attacks import harmonic_number, low_degree_spoofing_bound, sign_string
 
         fam = CertifiedSamplingFamily(6, n_layers=1, seed=3)
         rng = np.random.default_rng(11)
@@ -1404,8 +1404,8 @@ class TestAttacks:
         assert abs(np.mean([64 * p.max() for p in P]) - harmonic_number(64)) < 0.15
 
     def test_post_selection_and_lp_optimum(self):
-        from gauge_robust_crypto.crypto import CertifiedSamplingFamily
-        from gauge_robust_crypto.crypto.attacks import (
+        from certified_majorana_circuits.crypto import CertifiedSamplingFamily
+        from certified_majorana_circuits.crypto.attacks import (
             fourier_coefficients, low_degree_spoofing_bound, run_attack_suite,
         )
 
@@ -1430,7 +1430,7 @@ class TestAttacks:
             assert mean[f"lp_low_degree_{k}"] - 1 <= low_degree_spoofing_bound(6, k)
 
     def test_post_selection_cost_table(self):
-        from gauge_robust_crypto.crypto.attacks import attack_cost_table, post_selection_fraction
+        from certified_majorana_circuits.crypto.attacks import attack_cost_table, post_selection_fraction
 
         row = attack_cost_table(60, rng=np.random.default_rng(4))
         assert abs(post_selection_fraction(60) - 0.5 / (60 * np.log(2) + 0.5772156649 - 1)) < 1e-12
@@ -1447,9 +1447,9 @@ class TestAttacks:
         weight on short monomials."""
         from math import comb
 
-        from gauge_robust_crypto.crypto import CertifiedSamplingFamily
-        from gauge_robust_crypto.crypto.attacks import heisenberg_weight_profile, majorana_length_table
-        from gauge_robust_crypto.crypto.puzzles import SamplingInstance
+        from certified_majorana_circuits.crypto import CertifiedSamplingFamily
+        from certified_majorana_circuits.crypto.attacks import heisenberg_weight_profile, majorana_length_table
+        from certified_majorana_circuits.crypto.puzzles import SamplingInstance
 
         fam = CertifiedSamplingFamily(6, n_layers=1, seed=3)
         tab = majorana_length_table(fam)
@@ -1487,7 +1487,7 @@ class TestCostBoundedCertificate:
         assert R.generate_certified(n_modes=5, seed=15, cost_bound=None).seed == 15
 
     def test_compiled_gate_cost_within_bound(self):
-        from gauge_robust_crypto.core import cubic_phase_circuit
+        from certified_majorana_circuits.core import cubic_phase_circuit
 
         c = RandomKLocalFermionHamiltonian.generate_certified(n_modes=6, seed=1)
         bound = c.compilation_cost_profile()["max_cost"]
@@ -1590,9 +1590,9 @@ class TestProofChecks:
         the trivial estimator is exactly 2^-2n sum_{S != 0} (2 x_S y_S - y_S^2);
         knowing one x_z gains 2^-2n x_z^2, whose mean over stabilizer inputs is
         2^-2n / (2^n + 1) (exact 2-design)."""
-        from gauge_robust_crypto.core import enumerate_stabilizer_descriptions, stabilizer_statevector
-        from gauge_robust_crypto.crypto.attacks import fourier_coefficients, walsh_hadamard
-        from gauge_robust_crypto.utils.helpers import haar_random_unitary
+        from certified_majorana_circuits.core import enumerate_stabilizer_descriptions, stabilizer_statevector
+        from certified_majorana_circuits.crypto.attacks import fourier_coefficients, walsh_hadamard
+        from certified_majorana_circuits.utils.helpers import haar_random_unitary
 
         rng = np.random.default_rng(9)
         n = 3
@@ -1636,9 +1636,9 @@ class TestProofChecks:
         bound: E_s[p_hat(S) p_hat(T) p_hat(S xor T)] = 2/((2^n+1)(2^n+2)) > 0 for
         every fixed V and mask, exactly over all 1080 stabilizer states at n = 3.
         (b) The Jensen step of Corollary 40: E[sum_x (2^n p)^3] = 6 d^3/((d+1)(d+2)) < 6 d."""
-        from gauge_robust_crypto.core import enumerate_stabilizer_descriptions, stabilizer_statevector
-        from gauge_robust_crypto.crypto.attacks import fourier_coefficients
-        from gauge_robust_crypto.utils.helpers import haar_random_unitary
+        from certified_majorana_circuits.core import enumerate_stabilizer_descriptions, stabilizer_statevector
+        from certified_majorana_circuits.crypto.attacks import fourier_coefficients
+        from certified_majorana_circuits.utils.helpers import haar_random_unitary
 
         d = 8
         V = haar_random_unitary(3, seed=5)
@@ -1664,8 +1664,8 @@ class TestProofChecks:
         equality at A = Pi_V O_S; exact over all 1080 stabilizer states at n = 3."""
         import itertools
 
-        from gauge_robust_crypto.core import enumerate_stabilizer_descriptions, stabilizer_statevector
-        from gauge_robust_crypto.utils.helpers import haar_random_unitary
+        from certified_majorana_circuits.core import enumerate_stabilizer_descriptions, stabilizer_statevector
+        from certified_majorana_circuits.utils.helpers import haar_random_unitary
 
         d = 8
         I2, X, Y, Z = np.eye(2), np.array([[0, 1], [1, 0]]), np.array([[0, -1j], [1j, 0]]), np.diag([1.0, -1.0])

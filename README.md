@@ -5,7 +5,7 @@
 Reference implementation for the paper *Certified Majorana Random Circuits: Universality,
 Anticoncentration, and One-Way Puzzles* by S. M. Yousuf Iqbal Tomal and Abdullah Al Shafin
 (Department of Computer Science and Engineering, BRAC University). The numerical results of the paper
-are reproduced by [`scripts/reproduce_numerics.py`](gauge_robust_crypto/scripts/reproduce_numerics.py)
+are reproduced by [`scripts/reproduce_numerics.py`](certified_majorana_circuits/scripts/reproduce_numerics.py)
 and the test suite; section, theorem and table numbers below refer to the paper.
 
 ## What the code establishes
@@ -98,19 +98,19 @@ Family-B circuits. Open problems are listed in Section IX D.
 ## Installation
 
 ```bash
-cd gauge_robust_crypto
+cd certified_majorana_circuits
 pip install -e .          # numpy and scipy only
 ```
 
-Requires Python ≥ 3.10. The Python import name is `gauge_robust_crypto`.
+Requires Python ≥ 3.10. The Python import name is `certified_majorana_circuits`.
 
 ## Quick start
 
 ```python
 import numpy as np
-from gauge_robust_crypto.circuits import RandomKLocalFermionHamiltonian
-from gauge_robust_crypto.crypto import CertifiedSamplingFamily, XHOGPuzzle, collision_statistics
-from gauge_robust_crypto.core import PauliString
+from certified_majorana_circuits.circuits import RandomKLocalFermionHamiltonian
+from certified_majorana_circuits.crypto import CertifiedSamplingFamily, XHOGPuzzle, collision_statistics
+from certified_majorana_circuits.core import PauliString
 
 # 1. Certified generation: the instance carries a proof of full su(2^n) ...
 c = RandomKLocalFermionHamiltonian.generate_certified(n_modes=6, seed=1)
@@ -134,8 +134,8 @@ print(pz.classical_soundness_threshold())    # under XQUATH: classical success <
 Encoding invariance, with the circuit rebuilt natively in each encoding:
 
 ```python
-from gauge_robust_crypto.circuits import FermiHubbardHVA
-from gauge_robust_crypto.core import EncodingType
+from certified_majorana_circuits.circuits import FermiHubbardHVA
+from certified_majorana_circuits.core import EncodingType
 
 h = FermiHubbardHVA(n_sites=2, n_layers=2, U=8.0)
 encodings = [EncodingType.JORDAN_WIGNER, EncodingType.BRAVYI_KITAEV,
@@ -147,8 +147,8 @@ print({k.value: (v["dla_dim"], round(v["m2"], 10), v["max_weight"]) for k, v in 
 ## Project structure
 
 ```
-gauge_robust_crypto/
-├── src/gauge_robust_crypto/
+certified_majorana_circuits/
+├── src/certified_majorana_circuits/
 │   ├── core/
 │   │   ├── encodings.py     # JW / parity / Bravyi-Kitaev / ternary-tree (CAR-checked), Pauli algebra, Lie closures
 │   │   ├── pauli_fast.py    # O(2^n) statevector kernels for Pauli rotations
@@ -177,7 +177,7 @@ gauge_robust_crypto/
 ## Tests, numerics and the notebook
 
 ```bash
-cd gauge_robust_crypto
+cd certified_majorana_circuits
 pytest tests/                                          # 1-3 min
 python scripts/reproduce_numerics.py                   # default sections (seeded; ~1 h)
 python scripts/reproduce_numerics.py --only w2a        # worst-to-average reduction (~2 min)
@@ -190,7 +190,7 @@ The sections `xhog` and `transvection` share one random stream and should be run
 default); the other sections can be run alone with the same results. `dla` runs only on request.
 Table III of the paper maps each result to its script section and tests.
 
-[`gauge_robust_crypto_kaggle.ipynb`](gauge_robust_crypto_kaggle.ipynb) is self-contained: it writes
+[`certified_majorana_circuits_kaggle.ipynb`](certified_majorana_circuits_kaggle.ipynb) is self-contained: it writes
 the package to disk, runs smoke tests and demonstrations, and optionally runs the heavy
 computations (exact `n = 8` Hubbard DLA, test suite, validations).
 
