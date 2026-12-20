@@ -1,5 +1,7 @@
 # Certified Majorana Circuits
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25444906.svg)](https://doi.org/10.5281/zenodo.25444906)
+
 **Certified Majorana random circuits: universality, anticoncentration, and one-way puzzles**
 
 Reference implementation for the paper *Certified Majorana Random Circuits: Universality,
